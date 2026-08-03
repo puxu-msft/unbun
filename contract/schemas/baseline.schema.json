@@ -17,11 +17,12 @@
     "size": { "type": "integer", "minimum": 0 },
     "states": {
       "type": "object",
-      "required": ["source-exec", "agent-model", "channels"],
+      "required": ["source-exec", "agent-model", "channels", "session-gc"],
       "properties": {
         "source-exec": { "const": "clean" },
         "agent-model": { "const": "clean" },
-        "channels": { "const": "clean" }
+        "channels": { "const": "clean" },
+        "session-gc": { "const": "clean" }
       }
     },
     "created_at": { "type": "string", "format": "date-time", "pattern": "Z$" },

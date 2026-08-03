@@ -16,11 +16,12 @@
     "size": { "type": "integer", "minimum": 0 },
     "observed_states": {
       "type": "object",
-      "required": ["source-exec", "agent-model", "channels"],
+      "required": ["source-exec", "agent-model", "channels", "session-gc"],
       "properties": {
         "source-exec": { "enum": ["clean", "patched", "mixed", "unsupported"] },
         "agent-model": { "enum": ["clean", "patched", "mixed", "unsupported"] },
-        "channels": { "enum": ["clean", "patched", "mixed", "unsupported"] }
+        "channels": { "enum": ["clean", "patched", "mixed", "unsupported"] },
+        "session-gc": { "enum": ["clean", "patched", "mixed", "unsupported"] }
       }
     },
     "created_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
