@@ -32,11 +32,21 @@ def install_registry(monkeypatch, *items: FakeFeature) -> None:
 
 
 def test_builtin_registry_loads_all_features_in_dependency_order():
-    assert list(features.REGISTRY) == ["source-exec", "agent-model", "channels"]
-    assert features.resolve_closure(["agent-model", "channels"]) == [
+    assert list(features.REGISTRY) == [
         "source-exec",
         "agent-model",
         "channels",
+        "session-gc",
+        "draft-retention",
+    ]
+    assert features.resolve_closure(
+        ["agent-model", "channels", "session-gc", "draft-retention"]
+    ) == [
+        "source-exec",
+        "agent-model",
+        "channels",
+        "session-gc",
+        "draft-retention",
     ]
 
 

@@ -14,6 +14,9 @@ import termios
 import time
 from pathlib import Path
 
+from cc_patch.feature_set import feature_set
+from cc_patch.features import REGISTRY
+
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
@@ -398,6 +401,7 @@ def test_multi_binary_write_returns_most_severe_exit(make_bundle, tmp_path):
                 "schema": "unbun.cc.baseline",
                 "schema_version": 1,
                 "feature_contract": "claude-v1",
+                "feature_set": feature_set(REGISTRY),
                 "path_key": path_key,
                 "embedded_version": "2.1.175",
                 "blob": f"blobs/{missing_digest}.ccbak",
@@ -405,11 +409,7 @@ def test_multi_binary_write_returns_most_severe_exit(make_bundle, tmp_path):
                 "lineage_algorithm": "claude-v1-exact-replay",
                 "lineage_sha256": missing_digest,
                 "size": invalid.stat().st_size,
-                "states": {
-                    "source-exec": "clean",
-                    "agent-model": "clean",
-                    "channels": "clean",
-                },
+                "states": {feature: "clean" for feature in REGISTRY},
                 "created_at": "2026-07-24T00:00:00.000Z",
                 "created_by": "test",
             }

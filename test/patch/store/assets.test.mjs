@@ -14,6 +14,9 @@ import {
   publishTargetMetadata,
   selectSnapshot,
 } from '../../../lib/patch/store/assets.mjs'
+import { claudeFeatureRegistry } from '../../../lib/patch/targets/claude/index.mjs'
+import { featureSet } from '../../../lib/patch/store/feature-set.mjs'
+import { cleanStates } from '../claude-fixtures.mjs'
 
 const storeCases = JSON.parse(await readFile(new URL('../../../contract/vectors/store-v1/fixtures/store-cases.json', import.meta.url), 'utf8'))
 const storeExpected = JSON.parse(await readFile(new URL('../../../contract/vectors/store-v1/fixtures/store-expected.json', import.meta.url), 'utf8'))
@@ -34,10 +37,10 @@ function hash(bytes) {
 function baselineManifest(bytes, pathKey = 'a'.repeat(64)) {
   const sha256 = hash(bytes)
   return {
-    schema: 'unbun.cc.baseline', schema_version: 1, feature_contract: 'claude-v1', path_key: pathKey,
+    schema: 'unbun.cc.baseline', schema_version: 1, feature_contract: 'claude-v1', feature_set: featureSet(claudeFeatureRegistry), path_key: pathKey,
     embedded_version: '2.1.217', blob: `blobs/${sha256}.ccbak`, sha256,
     lineage_algorithm: 'claude-v1-exact-replay', lineage_sha256: sha256, size: bytes.length,
-    states: { 'source-exec': 'clean', 'agent-model': 'clean', channels: 'clean' },
+    states: cleanStates(),
     created_at: '2026-07-23T12:34:56.000Z', created_by: 'js',
   }
 }
@@ -45,9 +48,9 @@ function baselineManifest(bytes, pathKey = 'a'.repeat(64)) {
 function snapshotManifest(bytes, slug = 'before-change', pathKey = 'a'.repeat(64)) {
   const sha256 = hash(bytes)
   return {
-    schema: 'unbun.cc.snapshot', schema_version: 1, feature_contract: 'claude-v1', path_key: pathKey,
+    schema: 'unbun.cc.snapshot', schema_version: 1, feature_contract: 'claude-v1', feature_set: featureSet(claudeFeatureRegistry), path_key: pathKey,
     embedded_version: '2.1.217', slug, blob: `blobs/${sha256}.ccsnap`, sha256, size: bytes.length,
-    observed_states: { 'source-exec': 'patched', 'agent-model': 'clean', channels: 'clean' },
+    observed_states: { ...cleanStates(), 'source-exec': 'patched' },
     created_at: '2026-07-23T12:34:56.000Z', created_by: 'js',
   }
 }
@@ -211,7 +214,7 @@ describe('content-addressed store assets', () => {
   test('classifies clean, mixed, unsupported, and existing baseline creation states', async () => {
     const root = await tempStore()
     const targetDir = path.join(root, 'target')
-    const clean = { 'source-exec': 'clean', 'agent-model': 'clean', channels: 'clean' }
+    const clean = cleanStates()
     expect(await assessBaselineCreation(targetDir, '2.1.217', clean)).toEqual({ accepted: true, existing: false })
     expect(await assessBaselineCreation(targetDir, '2.1.217', { ...clean, 'agent-model': 'mixed' })).toEqual({
       accepted: false, code: 'unsupported_or_mixed_no_baseline', exit: 1,

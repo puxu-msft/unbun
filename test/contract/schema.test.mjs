@@ -2,6 +2,18 @@ import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+const EXPECTED_FEATURE_NAMES = [
+  "source-exec",
+  "agent-model",
+  "channels",
+  "session-gc",
+  "draft-retention",
+];
+
+function cleanStates() {
+  return Object.fromEntries(EXPECTED_FEATURE_NAMES.map((name) => [name, "clean"]));
+}
+
 const ROOT = path.resolve(import.meta.dir, "../..");
 const SCHEMA_DIR = path.join(ROOT, "contract", "schemas");
 const VECTOR_DIR = path.join(ROOT, "contract", "vectors");
@@ -65,6 +77,12 @@ const validSamples = {
     schema: "unbun.cc.baseline",
     schema_version: 1,
     feature_contract: "claude-v1",
+    feature_set: {
+      digest: HASH,
+      features: [
+        { name: "agent-model", semantics_version: 1, requires: [], replay_rank: 1, reversible: true, sites: [{ kind: "schema", essential: true }] },
+      ],
+    },
     path_key: HASH,
     embedded_version: "2.1.217",
     blob: `blobs/${OTHER_HASH}.ccbak`,
@@ -72,11 +90,7 @@ const validSamples = {
     lineage_algorithm: "claude-v1-exact-replay",
     lineage_sha256: HASH,
     size: 268573680,
-    states: {
-      "source-exec": "clean",
-      "agent-model": "clean",
-      channels: "clean",
-    },
+    states: cleanStates(),
     created_at: CREATED_AT,
     created_by: "js",
   },
@@ -84,17 +98,19 @@ const validSamples = {
     schema: "unbun.cc.snapshot",
     schema_version: 1,
     feature_contract: "claude-v1",
+    feature_set: {
+      digest: HASH,
+      features: [
+        { name: "agent-model", semantics_version: 1, requires: [], replay_rank: 1, reversible: true, sites: [{ kind: "schema", essential: true }] },
+      ],
+    },
     path_key: HASH,
     embedded_version: "2.1.217",
     slug: "before-change",
     blob: `blobs/${OTHER_HASH}.ccsnap`,
     sha256: OTHER_HASH,
     size: 268573680,
-    observed_states: {
-      "source-exec": "patched",
-      "agent-model": "patched",
-      channels: "clean",
-    },
+    observed_states: { ...cleanStates(), "source-exec": "patched", "agent-model": "patched" },
     created_at: CREATED_AT,
     created_by: "python",
   },
@@ -282,6 +298,33 @@ describe("contract JSON schemas", () => {
       expect(invalidSamples[name].length).toBeGreaterThanOrEqual(4);
       for (const invalid of invalidSamples[name]) {
         expect(validate(invalid), JSON.stringify({ invalid, errors: validate.errors })).toBe(false);
+      }
+    });
+  }
+
+  // 这条用例的**缺席**让一个真实的洞在 956 项测试里全绿：schema 的 `states.required` 漏掉了
+  // 第五个 feature `draft-retention`，而正样本用 `cleanStates()` 自动生成五项，自然通过。
+  // 少一个 required 名不会让任何正样本失败——它只是**悄悄不再强制**那一项。
+  //
+  // 判据必须是补集式的：逐个删掉 registry 里的每一个 feature，每一次都**必须**被拒。
+  // 这样下一个 feature 加进来时，忘了同步 schema 会当场打红，而不是等到某个 baseline 少了
+  // 一项还被当成合法 clean baseline。
+  for (const [manifest, statesKey] of [["baseline", "states"], ["snapshot", "observed_states"]]) {
+    test(`${manifest} rejects a states map missing any single registry feature`, () => {
+      const validate = validators[manifest];
+      const sample = validSamples[manifest];
+      const names = Object.keys(sample[statesKey]);
+      // 鉴别力正控：样本里必须真的有五项，否则「逐个删」删的是空气。
+      expect(names.length).toBe(EXPECTED_FEATURE_NAMES.length);
+      expect(new Set(names)).toEqual(new Set(EXPECTED_FEATURE_NAMES));
+
+      for (const missing of names) {
+        const states = { ...sample[statesKey] };
+        delete states[missing];
+        expect(
+          validate({ ...sample, [statesKey]: states }),
+          `${manifest} accepted a states map without ${missing}`,
+        ).toBe(false);
       }
     });
   }

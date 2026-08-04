@@ -37,7 +37,9 @@ def test_detect_clean_patched_and_unsupported():
 
     assert source_exec.FEATURE.detect(clean).state == "clean"
     assert source_exec.FEATURE.detect(bytes(patched)).state == "patched"
-    assert source_exec.FEATURE.detect(b"no bun marker").state == "unsupported"
+    unsupported = source_exec.FEATURE.detect(b"no bun marker")
+    assert unsupported.state == "unsupported"
+    assert unsupported.detail_codes == (source_exec.UNSUPPORTED_CODE,)
 
 
 def test_detect_mixed_markers():

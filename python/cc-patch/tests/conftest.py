@@ -39,6 +39,11 @@ def make_bundle() -> bytearray:
         # 以在合成层面锁死「锚点不依赖变量名」这一回归防线。
         'agentTool={model:Q.enum(["sonnet","opus","haiku","fable"])'
         '.optional().describe(`Optional model override for this agent. any string ok`)};'
+        'function RG(e){let r=(us()||{}).cleanupPeriodDays??etf;if(r===0)return null;}'
+        'async function bDp(){await e.rm(i,{recursive:!0,force:!0}),w(`Cleaned up old image cache: ${i}`)}'
+        'let{q:n,ts:i}=r.data;if(Date.now()-i>qef)return;return{q:n}}'
+        'async function bYo(){return Vc("job_sweep_drafts",async()=>{'
+        'await Promise.all(e.filter((r)=>r.startsWith(".draft-")).map(async(r)=>{}))})}'
         + DECISION_JS
     )
     return bytearray(text.encode("latin-1"))

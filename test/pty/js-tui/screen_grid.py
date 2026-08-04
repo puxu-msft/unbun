@@ -10,6 +10,7 @@ import select
 import signal
 import struct
 import subprocess
+import sys
 import tempfile
 import termios
 import time
@@ -17,6 +18,9 @@ import unittest
 from pathlib import Path
 
 import pyte
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from normalizer import FEATURES
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -158,6 +162,8 @@ class TestProductionInkPty(unittest.TestCase):
                 self.assertTrue(session.screen.display[0].endswith("RIGHT-EDGE"), session.screen.display[0])
                 self.assertIn("/tmp/fixtures/stable/claude", text)
                 self.assertIn("/tmp/fixtures/canary/claude", text)
+                for feature in FEATURES:
+                    self.assertIn(f"{feature} CLEAN", text)
                 self.assertEqual(sum("Ready" in line for line in session.screen.display), 1)
                 self.assertEqual(sum("0 pending" in line for line in session.screen.display), 1)
         finally:

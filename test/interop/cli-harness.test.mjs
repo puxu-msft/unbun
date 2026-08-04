@@ -193,6 +193,24 @@ async function runVector(implementation, vectorPath) {
   })
 }
 
+test('JS contract runner derives closures from the frozen vector graph rather than the production registry', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'unbun-vector-graph-'))
+  created.push(root)
+  const vectorPath = path.join(root, 'dependency-input.json')
+  writeFileSync(vectorPath, JSON.stringify({
+    registry_order: ['base', 'independent', 'dependent'],
+    requires: { base: [], independent: [], dependent: ['base'] },
+    requests: [['dependent'], ['independent', 'dependent']],
+  }))
+
+  const javascript = await runVector('js', vectorPath)
+  expect(javascript.exitCode).toBe(0)
+  expect(javascript.output.request_sets).toEqual([
+    { request_set: ['dependent'], closed_set: ['base', 'dependent'] },
+    { request_set: ['independent', 'dependent'], closed_set: ['base', 'independent', 'dependent'] },
+  ])
+})
+
 test('JS and Python runners independently derive dependency closures', async () => {
   const vectorPath = path.join(VECTOR_ROOT, 'feature-claude-v1', 'fixtures', 'dependency-input.json')
   const expectedPath = path.join(VECTOR_ROOT, 'feature-claude-v1', 'fixtures', 'dependency-expected.json')

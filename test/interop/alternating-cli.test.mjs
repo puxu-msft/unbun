@@ -4,9 +4,10 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { PUBLIC_CLI_BOUNDARIES, runCli } from './cli-harness.mjs'
+import { statesWith } from './claude-fixtures.mjs'
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
-const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v2/synthetic-clean.bin')
 const temporaryRoots = []
 
 afterEach(async () => {
@@ -76,7 +77,7 @@ describe('alternating public CLIs on one shared store', () => {
     ['scenario A', 'javascript', 'python'],
     ['scenario B', 'python', 'javascript'],
   ]) {
-    test(`${label}: ${first} channels, ${second} agent-model, then alternating reverts`, async () => {
+    test(`${label}: both CLIs patch all feature families, then alternate reverts`, async () => {
       const context = await fixture(label.replace(' ', '-').toLowerCase())
 
       const channels = await invoke(first, context, 'patch', ['channels'])
@@ -85,44 +86,37 @@ describe('alternating public CLIs on one shared store', () => {
         applied: ['source-exec', 'channels'],
         edits: 5,
       })
-      await expectStatus(second, context, {
+      await expectStatus(second, context, statesWith({
         'source-exec': 'patched',
-        'agent-model': 'clean',
         channels: 'patched',
-      })
+      }))
 
-      const agent = await invoke(second, context, 'patch', ['agent-model'])
-      expectWrite(agent, {
+      const retention = await invoke(second, context, 'patch', ['agent-model', 'session-gc', 'draft-retention'])
+      expectWrite(retention, {
         action: 'patch',
-        applied: ['source-exec', 'agent-model', 'channels'],
-        edits: 1,
+        applied: ['source-exec', 'agent-model', 'channels', 'session-gc', 'draft-retention'],
+        edits: 5,
       })
-      await expectStatus(first, context, {
+      await expectStatus(first, context, statesWith({
         'source-exec': 'patched',
         'agent-model': 'patched',
         channels: 'patched',
-      })
+        'session-gc': 'patched',
+        'draft-retention': 'patched',
+      }))
 
-      const agentOnly = await invoke(first, context, 'revert', ['channels'])
+      const agentOnly = await invoke(first, context, 'revert', ['channels', 'session-gc', 'draft-retention'])
       expectWrite(agentOnly, {
         action: 'revert',
         applied: ['agent-model'],
-        edits: 5,
+        edits: 9,
       })
-      await expectStatus(second, context, {
-        'source-exec': 'clean',
-        'agent-model': 'patched',
-        channels: 'clean',
-      })
+      await expectStatus(second, context, statesWith({ 'agent-model': 'patched' }))
       expect((await readFile(context.binary)).toString('latin1')).toContain('@bytecode')
 
       const clean = await invoke(second, context, 'revert')
       expectWrite(clean, { action: 'revert', applied: [], edits: 1 })
-      await expectStatus(first, context, {
-        'source-exec': 'clean',
-        'agent-model': 'clean',
-        channels: 'clean',
-      })
+      await expectStatus(first, context, statesWith())
       expect(await readFile(context.binary)).toEqual(context.original)
     }, 30_000)
   }

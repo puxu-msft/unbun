@@ -19,6 +19,7 @@ DESCRIBE_SUFFIX = b".optional().describe(`Optional model override for this agent
 PROBE_WINDOW = 8_000
 UNKNOWN_VARIANT_CODE = "agent_model_variant_unsupported"
 UNKNOWN_LOOKBACK = 512
+SITES = ({"kind": "schema", "essential": True},)
 
 
 def build_replacement() -> bytes:
@@ -117,6 +118,7 @@ def _status_from_substates(substates: list[FeatureSubstate]) -> FeatureStatus:
             "unsupported",
             ["model enum: anchor not found (version structure may have changed)"],
             0,
+            detail_codes=(UNKNOWN_VARIANT_CODE,),
         )
     states = {site.state for site in recognized}
     state = states.pop() if len(states) == 1 else "mixed"
@@ -145,6 +147,7 @@ class AgentModelFeature:
     description = "Open up the enum whitelist of the Agent tool model parameter."
     requires: list[str] = []
     reversible = True
+    sites = SITES
 
     def observe_substates(self, data: bytes, base_offset: int = 0) -> list[FeatureSubstate]:
         found: list[tuple[int, int, str, str | None, str | None]] = []

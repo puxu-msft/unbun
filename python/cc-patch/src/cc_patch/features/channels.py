@@ -29,6 +29,14 @@ AMP_PAIR = b"&&"
 
 DOWNSTREAM_GATES = ('kind:"auth"', 'kind:"allowlist"', 'kind:"provider"')
 ESSENTIAL_MISSING_CODE = "channels_essential_site_missing"
+DECISION_MISSING_CODE = "channels_decision_site_missing"
+SITES = (
+    {"kind": "decision", "essential": True},
+    {"kind": "feature-flag", "essential": True},
+    {"kind": "permissions", "essential": False},
+    {"kind": "cap-strip", "essential": False},
+)
+ESSENTIAL_KINDS = frozenset(site["kind"] for site in SITES if site["essential"])
 
 
 def _locate_flag_sites(data: bytes, prefix: bytes) -> list[int]:
@@ -348,6 +356,22 @@ def _aggregate_status(substates: list[FeatureSubstate]) -> FeatureStatus:
             "unsupported",
             ["channel decision function not found (unsupported version structure)"],
             0,
+            detail_codes=(DECISION_MISSING_CODE,),
+        )
+    present_kinds = {
+        site.identity.rsplit(":", 1)[0].removeprefix("channels:")
+        for site in substates
+        if site.state != "absent"
+    }
+    missing_essential = ESSENTIAL_KINDS - present_kinds
+    if missing_essential:
+        return FeatureStatus(
+            "channels",
+            "unsupported",
+            [f"essential channels site missing: {', '.join(sorted(missing_essential))}"],
+            sum(site.state != "absent" for site in substates),
+            tuple(substates),
+            (ESSENTIAL_MISSING_CODE,),
         )
 
     details: list[str] = []
@@ -397,6 +421,7 @@ class ChannelsFeature:
     description = "Enable plugin: and server: channels, bypassing provider, policy and allowlist gates."
     requires = ["source-exec"]
     reversible = False
+    sites = SITES
 
     def observe_substates(self, data: bytes, base_offset: int = 0) -> list[FeatureSubstate]:
         grouped: list[tuple[str, list[tuple[int, int, str]], bool]] = []

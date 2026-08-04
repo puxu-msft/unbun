@@ -7,10 +7,14 @@ import {
   validateAssetManifest,
   validateManifest,
 } from '../../../lib/patch/store/manifests.mjs'
+import { claudeFeatureRegistry } from '../../../lib/patch/targets/claude/index.mjs'
+import { featureSet } from '../../../lib/patch/store/feature-set.mjs'
+import { cleanStates } from '../claude-fixtures.mjs'
 
 const HASH = 'a'.repeat(64)
 const OTHER_HASH = 'b'.repeat(64)
 const CREATED_AT = '2026-07-23T12:34:56.000Z'
+const FEATURE_SET = featureSet(claudeFeatureRegistry)
 
 const samples = {
   target: {
@@ -18,17 +22,17 @@ const samples = {
     canonical_path: '/opt/claude/2.1.217', display_name: 'claude', created_at: CREATED_AT,
   },
   baseline: {
-    schema: 'unbun.cc.baseline', schema_version: 1, feature_contract: 'claude-v1', path_key: HASH,
+    schema: 'unbun.cc.baseline', schema_version: 1, feature_contract: 'claude-v1', feature_set: FEATURE_SET, path_key: HASH,
     embedded_version: '2.1.217', blob: `blobs/${OTHER_HASH}.ccbak`, sha256: OTHER_HASH,
     lineage_algorithm: 'claude-v1-exact-replay', lineage_sha256: HASH, size: 4,
-    states: { 'source-exec': 'clean', 'agent-model': 'clean', channels: 'clean' },
+    states: cleanStates(),
     created_at: CREATED_AT, created_by: 'js', optional_diagnostic: true,
   },
   snapshot: {
-    schema: 'unbun.cc.snapshot', schema_version: 1, feature_contract: 'claude-v1', path_key: HASH,
+    schema: 'unbun.cc.snapshot', schema_version: 1, feature_contract: 'claude-v1', feature_set: FEATURE_SET, path_key: HASH,
     embedded_version: '2.1.217', slug: 'before-change', blob: `blobs/${OTHER_HASH}.ccsnap`,
     sha256: OTHER_HASH, size: 4,
-    observed_states: { 'source-exec': 'patched', 'agent-model': 'patched', channels: 'clean' },
+    observed_states: { ...cleanStates(), 'source-exec': 'patched', 'agent-model': 'patched' },
     created_at: CREATED_AT, created_by: 'js',
   },
   'lock-owner': {
@@ -66,6 +70,16 @@ describe('shared store manifests', () => {
     const marker = encoded.indexOf(Buffer.from('claude'))
     encoded[marker] = 0xff
     expect(() => parseManifest(encoded, 'target')).toThrow(expect.objectContaining({ code: 'target_identity_mismatch' }))
+  })
+
+  test('rejects a manifest whose feature_set digest differs from the current implementation', () => {
+    const tampered = structuredClone(samples.baseline)
+    tampered.feature_set.digest = '0'.repeat(64)
+    expect(() => validateManifest('baseline', tampered)).toThrow(expect.objectContaining({
+      name: 'FeatureSetMismatchError',
+      code: 'feature_set_mismatch',
+      exitCode: 1,
+    }))
   })
 
   test('revalidates baseline content, directory identity, version and clean states', async () => {

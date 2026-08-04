@@ -10,6 +10,8 @@ BUN_SOURCE_FALLBACK_MARKER = b"@source__"
 SOURCE_EXEC_CLEAN_SITE = b" " + BUN_BYTECODE_MARKER
 SOURCE_EXEC_PATCHED_SITE = b" " + BUN_SOURCE_FALLBACK_MARKER
 PROBE_WINDOW = 8_000
+UNSUPPORTED_CODE = "source_exec_variant_unsupported"
+SITES = ({"kind": "tag", "essential": True},)
 
 
 def _locate_sites(data: bytes) -> list[int]:
@@ -27,7 +29,11 @@ def _locate_sites(data: bytes) -> list[int]:
 def _status_from_substates(substates: list[FeatureSubstate]) -> FeatureStatus:
     if not substates:
         return FeatureStatus(
-            "source-exec", "unsupported", ["bun bytecode fallback: absent"], 0
+            "source-exec",
+            "unsupported",
+            ["bun bytecode fallback: absent"],
+            0,
+            detail_codes=(UNSUPPORTED_CODE,),
         )
     states = {site.state for site in substates}
     state = states.pop() if len(states) == 1 else "mixed"
@@ -53,6 +59,7 @@ class SourceExecFeature:
     description = "Force the Bun runtime to execute the patchable JavaScript source copy."
     requires: list[str] = []
     reversible = True
+    sites = SITES
 
     def observe_substates(self, data: bytes, base_offset: int = 0) -> list[FeatureSubstate]:
         substates = []

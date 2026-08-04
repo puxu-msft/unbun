@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
-const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v2/synthetic-clean.bin')
 const runners = {
   js: ['bun', path.join(import.meta.dir, 'js-transaction-runner.mjs')],
   python: ['python3', path.join(import.meta.dir, 'python-transaction-runner.py')],

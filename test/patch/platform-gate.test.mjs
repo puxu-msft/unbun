@@ -13,8 +13,9 @@ import { assertPlatformWriteEnabled } from '../../lib/patch/store/lineage.mjs'
 import { StoreError, sha256 } from '../../lib/patch/store/manifests.mjs'
 import { claudeFeatureRegistry } from '../../lib/patch/targets/claude/index.mjs'
 import { runPatchTransaction } from '../../lib/patch/transaction/transaction.mjs'
+import { CLAUDE_V2_CLEAN_URL } from './claude-fixtures.mjs'
 
-const clean = await readFile(new URL('../../contract/golden/claude-v1/synthetic-2.1.175-clean.bin', import.meta.url))
+const clean = await readFile(CLAUDE_V2_CLEAN_URL)
 const DEFAULT_MATRIX = JSON.parse(await readFile(new URL('../../contract/vectors/platform-writes-v1.json', import.meta.url), 'utf8'))
 
 // 深拷贝 DEFAULT，把指定平台 gate 提升为 enabled —— test-only seam，用于演练平台写内部。

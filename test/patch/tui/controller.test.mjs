@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createTuiController } from '../../../lib/patch/tui/controller.mjs'
+import { featureObservations } from '../claude-fixtures.mjs'
 
 function binary(state = 'clean', digest = 'entry-1') {
   return {
@@ -8,11 +9,7 @@ function binary(state = 'clean', digest = 'entry-1') {
     version: '2.1.217',
     hasBaseline: true,
     entryDigest: digest,
-    features: {
-      'source-exec': { state },
-      'agent-model': { state: 'clean' },
-      channels: { state: 'clean' },
-    },
+    features: { ...featureObservations(), 'source-exec': { state } },
   }
 }
 

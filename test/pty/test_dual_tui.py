@@ -16,11 +16,42 @@ from dual_tui_driver import (
     seed_clean_baseline,
     store_facts,
 )
-from normalizer import assert_right_edge
+from normalizer import FEATURES, assert_right_edge
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCENARIOS = json.loads((Path(__file__).with_name("scenarios.json")).read_text())["scenarios"]
+
+
+def feature_states(state: str, overrides: dict[str, str] | None = None) -> dict[str, str]:
+    return {**dict.fromkeys(FEATURES, state), **(overrides or {})}
+
+
+def expand_scenario(raw: dict[str, object]) -> dict[str, object]:
+    scenario = dict(raw)
+    steps = []
+    for raw_step in scenario["steps"]:
+        step = dict(raw_step)
+        if "wait" in step:
+            expected = dict(step["wait"])
+            if "all_features" in expected:
+                expected["features"] = feature_states(str(expected.pop("all_features")), expected.get("features"))
+            if expected.get("disabled") == "all":
+                expected["disabled"] = list(FEATURES)
+            step["wait"] = expected
+        steps.append(step)
+    scenario["steps"] = steps
+    if "final_feature_default" in scenario:
+        scenario["final_features"] = feature_states(
+            str(scenario.pop("final_feature_default")),
+            scenario.get("final_features"),
+        )
+    return scenario
+
+
+SCENARIOS = [
+    expand_scenario(scenario)
+    for scenario in json.loads((Path(__file__).with_name("scenarios.json")).read_text())["scenarios"]
+]
 
 
 class TestDualProductionTui(unittest.TestCase):

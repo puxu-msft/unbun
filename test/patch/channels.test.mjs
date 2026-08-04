@@ -27,12 +27,20 @@ function binary(decision, options) {
 }
 
 describe('claude target registry', () => {
-  test('registers the revised frozen dependency graph without touching legacy production paths', () => {
-    expect(claudeFeatureRegistry.names()).toEqual(['source-exec', 'agent-model', 'channels'])
+  test('registers every current feature in dependency order', () => {
+    expect(claudeFeatureRegistry.names()).toEqual([
+      'source-exec',
+      'agent-model',
+      'channels',
+      'session-gc',
+      'draft-retention',
+    ])
     expect(Object.fromEntries(claudeFeatureRegistry.features().map((feature) => [feature.name, feature.requires]))).toEqual({
       'source-exec': [],
       'agent-model': [],
       channels: ['source-exec'],
+      'session-gc': [],
+      'draft-retention': [],
     })
   })
 })
@@ -50,7 +58,10 @@ describe('channels feature', () => {
   })
 
   test('classifies essential absence separately from optional best-effort absence', () => {
-    expect(channelsFeature.detect(binary(input.decision_clean, { feature: 'absent' }))).toMatchObject(expected.essential_feature_flag_missing)
+    expect(channelsFeature.detect(binary(input.decision_clean, { feature: 'absent' }))).toMatchObject({
+      ...expected.essential_feature_flag_missing,
+      state: 'unsupported',
+    })
     expect(channelsFeature.detect(binary(input.decision_clean, { permissions: 'absent' }))).toMatchObject(expected.permissions_absent)
     expect(channelsFeature.detect(binary(input.decision_clean, { capStrip: 'absent' }))).toMatchObject(expected.cap_strip_absent)
   })

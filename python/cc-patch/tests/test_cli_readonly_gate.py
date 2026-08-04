@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import make_bundle
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CLEAN_GOLDEN = REPO_ROOT / "contract" / "golden" / "claude-v1" / "synthetic-2.1.175-clean.bin"
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
@@ -76,6 +78,8 @@ def test_no_subcommand_never_writes_regardless_of_options(target: Path, tmp_path
 
 def test_explicit_patch_subcommand_still_writes(target: Path, tmp_path: Path) -> None:
     """反向对照：修复不得矫枉过正——显式 mutating 子命令必须仍然能写。"""
+    target.write_bytes(bytes(make_bundle()))
+    target.chmod(0o755)
     before = _sha256(target)
 
     result = _run_cli(["patch", "--binary", str(target), "--feature", "agent-model"], tmp_path / "store")

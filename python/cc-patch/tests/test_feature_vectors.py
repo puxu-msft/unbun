@@ -45,12 +45,19 @@ def test_dependency_vectors_are_consumed_directly():
     inputs = load_vector("dependency-input.json")
     expected = load_vector("dependency-expected.json")
 
-    assert {name: feature.requires for name, feature in features.REGISTRY.items()} == inputs[
-        "requires"
-    ]
+    contract_names = set(inputs["requires"])
+    assert {
+        name: feature.requires
+        for name, feature in features.REGISTRY.items()
+        if name in contract_names
+    } == inputs["requires"]
     assert [features.resolve_closure(request) for request in inputs["requests"]] == expected[
         "closures"
     ]
+    assert {
+        name: features.REGISTRY[name].requires
+        for name in ("session-gc", "draft-retention")
+    } == {"session-gc": [], "draft-retention": []}
 
 
 @pytest.mark.parametrize("case_id", ["first-tail-multi-tag", "32mb-boundary", "overlapping-windows"])
@@ -253,7 +260,7 @@ def test_channels_essential_and_best_effort_vectors_have_structured_codes():
         [support["permissions_clean"], support["cap_strip_clean"]],
     )
     status = channels.FEATURE.detect(missing_essential)
-    assert status.state == "mixed"
+    assert status.state == "unsupported"
     assert status.detail_codes == ("channels_essential_site_missing",)
 
     best_effort_mixed = channels.FEATURE.detect(
@@ -317,10 +324,22 @@ def test_historical_golden_full_and_windowed_statuses_are_identical():
         "synthetic-2.1.175-clean.bin": "clean",
         "synthetic-2.1.175-all-patched.bin": "patched",
     }
+    # 2.1.175 的 blob 里**没有** session-gc / draft-retention 的锚点，它们报 unsupported 是
+    # **正确观测**而非缺陷——那两个机制在 2.1.175 里还不是这个形态。这条用例要守的不变量是
+    # 「windowed 与 full 逐项相等」，以及三个历史 feature 的状态；不是「全部 feature 同态」。
+    historical_features = {"source-exec", "agent-model", "channels"}
     for filename, state in expected.items():
         data = (GOLDEN_DIR / filename).read_bytes()
         windowed = probe.detect_features(data)
+        observed = {}
         for name, feature in features.REGISTRY.items():
             full = feature.detect(data)
-            assert windowed[name] == full
-            assert full.state == state
+            assert windowed[name] == full, f"windowed != full for {name} on {filename}"
+            observed[name] = full.state
+        for name in historical_features:
+            assert observed[name] == state, f"{name} on {filename}: {observed[name]} != {state}"
+        # 正控：若哪天历史 golden 被改成含新锚点，这一行会打红，逼人回来重新审 provenance。
+        for name in set(features.REGISTRY) - historical_features:
+            assert observed[name] == "unsupported", (
+                f"{name} unexpectedly supported on the frozen 2.1.175 golden: {observed[name]}"
+            )

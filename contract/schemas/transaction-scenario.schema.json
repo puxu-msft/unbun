@@ -17,17 +17,17 @@
           "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
           "entry_features": {
             "type": "array",
-            "items": { "enum": ["source-exec", "agent-model", "channels", "session-gc"] },
+            "items": { "enum": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention"] },
             "uniqueItems": true
           },
           "requested_features": {
             "type": "array",
-            "items": { "enum": ["source-exec", "agent-model", "channels", "session-gc"] },
+            "items": { "enum": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention"] },
             "uniqueItems": true
           },
           "expected_features": {
             "type": "array",
-            "items": { "enum": ["source-exec", "agent-model", "channels", "session-gc"] },
+            "items": { "enum": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention"] },
             "uniqueItems": true
           },
           "expected_edits": { "type": "integer", "minimum": 0 },

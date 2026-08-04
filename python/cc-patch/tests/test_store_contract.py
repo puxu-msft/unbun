@@ -6,6 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from cc_patch import store as store_module
+from cc_patch.feature_set import FeatureSetMismatchError, feature_set
+from cc_patch.features import REGISTRY
 from cc_patch.store import (
     ContentInspection,
     DurabilityAdapter,
@@ -79,6 +82,7 @@ def _baseline_manifest(path_key: str, data: bytes, version: str = "2.1.175") -> 
         "schema": "unbun.cc.baseline",
         "schema_version": 1,
         "feature_contract": "claude-v1",
+        "feature_set": feature_set(REGISTRY),
         "path_key": path_key,
         "embedded_version": version,
         "blob": f"blobs/{digest}.ccbak",
@@ -86,11 +90,7 @@ def _baseline_manifest(path_key: str, data: bytes, version: str = "2.1.175") -> 
         "lineage_algorithm": "claude-v1-exact-replay",
         "lineage_sha256": digest,
         "size": len(data),
-        "states": {
-            "source-exec": "clean",
-            "agent-model": "clean",
-            "channels": "clean",
-        },
+        "states": {feature: "clean" for feature in REGISTRY},
         "created_at": "2026-07-23T12:34:56.000Z",
         "created_by": "python",
     }
@@ -107,6 +107,7 @@ def _snapshot_manifest(
         "schema": "unbun.cc.snapshot",
         "schema_version": 1,
         "feature_contract": "claude-v1",
+        "feature_set": feature_set(REGISTRY),
         "path_key": path_key,
         "embedded_version": version,
         "slug": slug,
@@ -114,13 +115,16 @@ def _snapshot_manifest(
         "sha256": digest,
         "size": len(data),
         "observed_states": {
-            "source-exec": "patched",
-            "agent-model": "clean",
-            "channels": "clean",
+            feature: "patched" if feature == "source-exec" else "clean"
+            for feature in REGISTRY
         },
         "created_at": "2026-07-23T12:34:56.000Z",
         "created_by": "python",
     }
+
+
+def test_store_feature_names_are_resolved_lazily_from_the_complete_registry():
+    assert store_module._features() == tuple(REGISTRY)
 
 
 def test_store_root_precedence_and_absolute_override_rules(tmp_path):
@@ -226,6 +230,18 @@ def test_parse_valid_manifest_kinds_and_ignore_unknown_fields():
     assert STORE_EXPECTED["valid_manifests"] == {"accepted": True}
 
 
+def test_manifest_feature_set_digest_mismatch_fails_closed():
+    data = b"clean-baseline"
+    manifest = _baseline_manifest("a" * 64, data)
+    manifest["feature_set"]["digest"] = "0" * 64
+
+    with pytest.raises(FeatureSetMismatchError) as raised:
+        parse_manifest(json.dumps(manifest).encode(), kind="baseline")
+
+    assert raised.value.code == "feature_set_mismatch"
+    assert raised.value.exit_code == 1
+
+
 def test_frozen_invalid_manifest_cases_map_to_expected_codes():
     data = b"clean-baseline"
     baseline = _baseline_manifest("a" * 64, data)
@@ -290,7 +306,7 @@ def test_frozen_content_version_and_state_mismatch_use_fixture_inspector(tmp_pat
     inspection = {
         "value": ContentInspection(
             embedded_version="2.1.175",
-            states={feature: "clean" for feature in ("source-exec", "agent-model", "channels")},
+            states={feature: "clean" for feature in REGISTRY},
         )
     }
     store = StoreV1(tmp_path / "store", inspect_content=lambda _data: inspection["value"])
@@ -303,7 +319,10 @@ def test_frozen_content_version_and_state_mismatch_use_fixture_inspector(tmp_pat
 
     inspection["value"] = ContentInspection(
         "2.1.175",
-        {"source-exec": "patched", "agent-model": "clean", "channels": "clean"},
+        {
+            feature: "patched" if feature == "source-exec" else "clean"
+            for feature in REGISTRY
+        },
     )
     with pytest.raises(StoreError) as raised:
         store.read_active_baseline(key, "2.1.175")

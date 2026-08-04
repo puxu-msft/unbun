@@ -8,12 +8,13 @@ import { createAtomicWriteAdapter } from '../../lib/patch/transaction/atomic-wri
 import { StoreError, sha256 } from '../../lib/patch/store/manifests.mjs'
 import { claudeFeatureRegistry } from '../../lib/patch/targets/claude/index.mjs'
 import { runPatchTransaction } from '../../lib/patch/transaction/transaction.mjs'
+import { CLAUDE_V2_CLEAN_URL } from './claude-fixtures.mjs'
 import { enabledMatrix } from './platform-matrix-fixture.mjs'
 
 // 演练 macOS 写内部（codesign/签名漂移）需注入 enabled macos matrix；生产 gate 仍 fail-closed。
 const MACOS_ENABLED = enabledMatrix('macos')
 
-const clean = await readFile(new URL('../../contract/golden/claude-v1/synthetic-2.1.175-clean.bin', import.meta.url))
+const clean = await readFile(CLAUDE_V2_CLEAN_URL)
 
 function applyFeatures(requested) {
   let bytes = Buffer.from(clean)

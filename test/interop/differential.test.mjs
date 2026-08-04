@@ -6,7 +6,8 @@ import path from 'node:path'
 import { PUBLIC_CLI_BOUNDARIES, runCli } from './cli-harness.mjs'
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
-const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const historicalGoldenPath = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const writableGoldenPath = path.join(repositoryRoot, 'contract/golden/claude-v2/synthetic-clean.bin')
 const missingEssentialPath = path.join(repositoryRoot, 'contract/vectors/known-bad-v1/fixtures/channels-missing-essential.txt')
 const temporaryRoots = []
 
@@ -14,7 +15,7 @@ afterEach(async () => {
   await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })))
 })
 
-async function fixture(source = goldenPath) {
+async function fixture(source = historicalGoldenPath) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'unbun-cli-differential-'))
   temporaryRoots.push(root)
   const binary = path.join(root, 'claude')
@@ -57,6 +58,31 @@ function singleStatus(output) {
 }
 
 describe('public CLI differential', () => {
+  // 正向断言：`unsupported` 必须带 reason code。
+  //
+  // 这条不能靠上面那些 `toEqual` 顺带覆盖——两侧**同时**退化成空数组时 toEqual 照样通过，
+  // 而那正是最可能发生的形态（两套实现共用同一份站点规格，同源错误会一起漂）。所以要独立
+  // 断言它的**取值**，而不只是断言两侧相等。
+  test('an unsupported feature always carries a machine-readable reason code', async () => {
+    const context = await fixture()
+    const env = { UNBUN_CC_STORE: context.store }
+    const [javascript, python] = await Promise.all([
+      runCli(PUBLIC_CLI_BOUNDARIES.javascript, { args: ['status', '--binary', context.binary, '--json'], env }),
+      runCli(PUBLIC_CLI_BOUNDARIES.python, { args: ['--check', '--binary', context.binary, '--json'], env }),
+    ])
+    expect(javascript.exitCode).toBe(0)
+    expect(python.exitCode).toBe(0)
+    for (const output of [singleStatus(javascript.output), singleStatus(python.output)]) {
+      const unsupported = Object.entries(output.features).filter(([, feature]) => feature.state === 'unsupported')
+      // 鉴别力正控：历史 golden 上必须**真的**有 unsupported feature，否则这条用例空跑。
+      expect(unsupported.length).toBeGreaterThan(0)
+      for (const [slug, feature] of unsupported) {
+        expect(feature.details, `${slug} reported unsupported without a reason`).not.toEqual([])
+        expect(feature.details.every((code) => typeof code === 'string' && code.length > 0)).toBe(true)
+      }
+    }
+  }, 120_000)
+
   test('matches state, sites, detail codes, and substates for a clean golden', async () => {
     const context = await fixture()
     const env = { UNBUN_CC_STORE: context.store }
@@ -77,7 +103,9 @@ describe('public CLI differential', () => {
     for (const status of [singleStatus(javascript.output), singleStatus(python.output)]) {
       for (const feature of Object.values(status.features)) expect(Array.isArray(feature.substates)).toBe(true)
     }
-    expect(publicStatus(singleStatus(javascript.output))).toEqual(publicStatus(singleStatus(python.output)))
+    expect(publicStatus(singleStatus(javascript.output))).toEqual(
+      publicStatus(singleStatus(python.output)),
+    )
   }, 30_000)
 
   test('matches non-empty detail codes and absent substates for a frozen fault fixture', async () => {
@@ -100,7 +128,9 @@ describe('public CLI differential', () => {
     const pythonStatus = singleStatus(python.output)
     expect(javascriptStatus.features.channels.details).toEqual(['channels_essential_site_missing'])
     expect(pythonStatus.features.channels.details).toEqual(['channels_essential_site_missing'])
-    expect(publicStatus(javascriptStatus)).toEqual(publicStatus(pythonStatus))
+    expect(publicStatus(javascriptStatus)).toEqual(
+      publicStatus(pythonStatus),
+    )
   }, 30_000)
 
   test('matches substates when channels has no decision site', async () => {
@@ -120,7 +150,9 @@ describe('public CLI differential', () => {
 
     expect(javascript.exitCode).toBe(0)
     expect(python.exitCode).toBe(0)
-    expect(publicStatus(singleStatus(javascript.output))).toEqual(publicStatus(singleStatus(python.output)))
+    expect(publicStatus(singleStatus(javascript.output))).toEqual(
+      publicStatus(singleStatus(python.output)),
+    )
   }, 30_000)
 
   for (const [producer, consumer] of [
@@ -128,7 +160,7 @@ describe('public CLI differential', () => {
     ['python', 'javascript'],
   ]) {
     test(`${producer} snapshot is listed, restored, and removed by ${consumer}`, async () => {
-      const context = await fixture()
+      const context = await fixture(writableGoldenPath)
       await invoke(producer, context, 'patch', ['--feature', 'agent-model'])
       const snapshotBytes = await readFile(context.binary)
 

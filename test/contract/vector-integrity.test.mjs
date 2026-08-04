@@ -187,21 +187,26 @@ test('golden checksum inventory is complete and self-consistent', () => {
   expect(existsSync(readmePath)).toBe(true)
   expect(existsSync(sumsPath)).toBe(true)
   const lines = readFileSync(sumsPath, 'utf8').trim().split('\n')
-  expect(lines.length).toBeGreaterThanOrEqual(2)
-  const checksummed = []
+  expect(lines.length).toBeGreaterThanOrEqual(4)
+  const checksummed = { 'claude-v1': [], 'claude-v2': [] }
   for (const line of lines) {
-    const match = line.match(/^([0-9a-f]{64})  (contract\/golden\/claude-v1\/[A-Za-z0-9._-]+)$/)
+    const match = line.match(/^([0-9a-f]{64})  (contract\/golden\/(claude-v[12])\/[A-Za-z0-9._-]+)$/)
     expect(match).not.toBeNull()
     const path = join(ROOT, match[2])
-    checksummed.push(match[2].slice('contract/golden/claude-v1/'.length))
+    checksummed[match[3]].push(match[2].slice(`contract/golden/${match[3]}/`.length))
     expect(existsSync(path)).toBe(true)
     expect(sha256(readFileSync(path))).toBe(match[1])
   }
-  expect(checksummed.sort()).toEqual(readdirSync(join(GOLDEN_ROOT, 'claude-v1')).sort())
+  for (const version of Object.keys(checksummed)) {
+    expect(checksummed[version].sort()).toEqual(
+      readdirSync(join(GOLDEN_ROOT, version)).filter((name) => !name.startsWith('_')).sort(),
+    )
+  }
   const readme = readFileSync(readmePath, 'utf8')
   expect(readme).toContain('/home/xp/.claude/scripts/cc-patch/tests/golden')
   expect(readme).toContain('1031 bytes')
   expect(readme).toContain('人工审计依据')
+  expect(readme).toContain('五 feature 全 `clean`')
 })
 
 test('known-bad vectors are executable positive controls against generation-one JS', async () => {

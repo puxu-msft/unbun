@@ -1,11 +1,5 @@
 import { readFile } from 'node:fs/promises'
 
-const REGISTRY_ORDER = ['source-exec', 'agent-model', 'channels']
-const REQUIRES = {
-  'source-exec': [],
-  'agent-model': [],
-  channels: ['source-exec'],
-}
 
 function sortValue(value) {
   if (Array.isArray(value)) return value.map(sortValue)
@@ -19,24 +13,48 @@ function sortValue(value) {
   return value
 }
 
-function closeRequest(requestSet) {
+const CLAUDE_V1_GRAPH = Object.freeze({
+  order: Object.freeze(['source-exec', 'agent-model', 'channels']),
+  requires: Object.freeze({
+    'source-exec': Object.freeze([]),
+    'agent-model': Object.freeze([]),
+    channels: Object.freeze(['source-exec']),
+  }),
+})
+
+function contractGraph(document) {
+  const order = document.registry_order
+  const requires = document.requires
+  if (!Array.isArray(order) || !requires || typeof requires !== 'object' || Array.isArray(requires)) {
+    throw new TypeError('contract graph requires registry_order and requires')
+  }
+  if (new Set(order).size !== order.length || Object.keys(requires).length !== order.length) {
+    throw new Error('contract graph names must be unique and complete')
+  }
+  for (const name of order) {
+    if (!Array.isArray(requires[name])) throw new TypeError(`requires.${name} must be an array`)
+  }
+  return { order, requires }
+}
+
+function closeRequest(requestSet, graph) {
   if (!Array.isArray(requestSet)) throw new TypeError('request_set must be an array')
   const selected = new Set()
   function add(feature) {
-    if (!Object.hasOwn(REQUIRES, feature)) throw new Error(`unknown feature: ${feature}`)
+    if (!graph.order.includes(feature)) throw new Error(`unknown feature: ${feature}`)
     if (selected.has(feature)) return
-    for (const dependency of REQUIRES[feature]) add(dependency)
+    for (const dependency of graph.requires[feature]) add(dependency)
     selected.add(feature)
   }
   for (const feature of requestSet) add(feature)
-  return REGISTRY_ORDER.filter((feature) => selected.has(feature))
+  return graph.order.filter((feature) => selected.has(feature))
 }
 
-function requestSets(requests) {
+function requestSets(requests, graph) {
   if (!Array.isArray(requests)) throw new TypeError('requests must be an array')
   return requests.map((requestSet) => ({
     request_set: requestSet,
-    closed_set: closeRequest(requestSet),
+    closed_set: closeRequest(requestSet, graph),
   }))
 }
 
@@ -53,7 +71,7 @@ function evaluateVector(document) {
     return {
       ...common,
       kind: 'dependency-closure',
-      request_sets: requestSets(document.requests),
+      request_sets: requestSets(document.requests, contractGraph(document)),
     }
   }
   if (document.algorithm === 'claude-v1-exact-replay' && Array.isArray(document.targets)) {
@@ -63,7 +81,7 @@ function evaluateVector(document) {
       algorithm: document.algorithm,
       baseline: document.baseline ?? null,
       cases: document.cases ?? null,
-      targets: requestSets(document.targets),
+      targets: requestSets(document.targets, CLAUDE_V1_GRAPH),
     }
   }
   return {

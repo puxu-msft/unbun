@@ -5,9 +5,10 @@ import path from 'node:path'
 
 import { claudeFeatureRegistry } from '../../lib/patch/targets/claude/index.mjs'
 import { PUBLIC_CLI_BOUNDARIES, runCli } from './cli-harness.mjs'
+import { statesWith } from './claude-fixtures.mjs'
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
-const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v2/synthetic-clean.bin')
 const temporaryRoots = []
 
 afterEach(async () => {
@@ -103,18 +104,24 @@ describe('public CLI cross-language baseline replay', () => {
     test(`${first} creates baseline and ${second} extends, verifies, and reverts it`, async () => {
       const context = await fixture()
 
-      expect((await invoke(first, context, 'patch', ['channels'])).results[0].applied).toEqual(['source-exec', 'channels'])
-      await expectStates(second, context, { 'source-exec': 'patched', 'agent-model': 'clean', channels: 'patched' })
+      expect((await invoke(first, context, 'patch', ['channels', 'session-gc'])).results[0].applied).toEqual(['source-exec', 'channels', 'session-gc'])
+      await expectStates(second, context, statesWith({ 'source-exec': 'patched', channels: 'patched', 'session-gc': 'patched' }))
 
-      expect((await invoke(second, context, 'patch', ['agent-model'])).results[0].applied).toEqual(['source-exec', 'agent-model', 'channels'])
-      await expectStates(first, context, { 'source-exec': 'patched', 'agent-model': 'patched', channels: 'patched' })
+      expect((await invoke(second, context, 'patch', ['agent-model', 'draft-retention'])).results[0].applied).toEqual(['source-exec', 'agent-model', 'channels', 'session-gc', 'draft-retention'])
+      await expectStates(first, context, statesWith({
+        'source-exec': 'patched',
+        'agent-model': 'patched',
+        channels: 'patched',
+        'session-gc': 'patched',
+        'draft-retention': 'patched',
+      }))
 
-      expect((await invoke(first, context, 'revert', ['channels'])).results[0].applied).toEqual(['agent-model'])
-      await expectStates(second, context, { 'source-exec': 'clean', 'agent-model': 'patched', channels: 'clean' })
+      expect((await invoke(first, context, 'revert', ['channels', 'session-gc', 'draft-retention'])).results[0].applied).toEqual(['agent-model'])
+      await expectStates(second, context, statesWith({ 'agent-model': 'patched' }))
 
       expect((await invoke(second, context, 'revert')).results[0].applied).toEqual([])
       expect(await readFile(context.binary)).toEqual(context.original)
-      await expectStates(first, context, { 'source-exec': 'clean', 'agent-model': 'clean', channels: 'clean' })
+      await expectStates(first, context, statesWith())
       expect(await storeTree(context.store)).not.toEqual([])
     }, 30_000)
   }
@@ -128,7 +135,7 @@ describe('public CLI cross-language baseline replay', () => {
       await writeFile(context.binary, replayableChannelsMixed(context.original), { mode: 0o751 })
 
       await invoke(repairer, context, 'patch', ['channels'])
-      await expectStates(baselineOwner, context, { 'source-exec': 'patched', 'agent-model': 'clean', channels: 'patched' })
+      await expectStates(baselineOwner, context, statesWith({ 'source-exec': 'patched', channels: 'patched' }))
       expect(await storeTree(context.store)).toEqual(beforeStore)
     }, 30_000)
   }

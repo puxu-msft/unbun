@@ -7,6 +7,7 @@ import {
   toggleRow,
   visibleRows,
 } from '../../../lib/patch/tui/model.mjs'
+import { CLAUDE_FEATURE_NAMES, featureObservations } from '../claude-fixtures.mjs'
 
 const binaries = [
   {
@@ -15,7 +16,7 @@ const binaries = [
     hasBaseline: true,
     entryDigest: 'stable-entry',
     features: {
-      'source-exec': { state: 'clean' },
+      ...featureObservations(),
       'agent-model': { state: 'patched' },
       channels: { state: 'mixed' },
     },
@@ -26,9 +27,8 @@ const binaries = [
     hasBaseline: false,
     entryDigest: 'canary-entry',
     features: {
-      'source-exec': { state: 'unsupported' },
+      ...featureObservations('unsupported'),
       'agent-model': { state: 'clean' },
-      channels: { state: 'unsupported' },
     },
   },
 ]
@@ -37,11 +37,9 @@ describe('TUI target model', () => {
   test('groups rows by binary and filters by path or feature without dropping hidden targets', () => {
     const state = createTuiState(binaries)
     expect(state.groups).toHaveLength(2)
-    expect(state.groups[0].rows.map((row) => [row.feature, row.target])).toEqual([
-      ['source-exec', false],
-      ['agent-model', true],
-      ['channels', true],
-    ])
+    expect(state.groups[0].rows.map((row) => [row.feature, row.target])).toEqual(
+      CLAUDE_FEATURE_NAMES.map((feature) => [feature, ['agent-model', 'channels'].includes(feature)]),
+    )
 
     expect(visibleRows(state, 'stable source').map((row) => row.feature)).toEqual(['source-exec'])
     expect(visibleRows(state, 'channels').map((row) => row.path)).toEqual(['/opt/claude/stable', '/srv/claude/canary'])
@@ -78,11 +76,7 @@ describe('TUI target model', () => {
   })
 
   test('agent-model is independent while channels submits the dependency-closed final target set', () => {
-    const clean = createTuiState([{ ...binaries[0], features: {
-      'source-exec': { state: 'clean' },
-      'agent-model': { state: 'clean' },
-      channels: { state: 'clean' },
-    } }])
+    const clean = createTuiState([{ ...binaries[0], features: featureObservations() }])
     const agent = toggleRow(clean, '0:agent-model')
     expect(planTargets(agent)[0].targetFeatures).toEqual(['agent-model'])
 

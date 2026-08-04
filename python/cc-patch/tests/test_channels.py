@@ -67,7 +67,9 @@ def test_locate_patched_body_requires_skip_return_guard():
 
     broken = bytes(data).replace(b'return{action:"skip"', b'return{action:"stop"', 1)
     assert channels.locate_patched_decision_bodies(broken) == []
-    assert channels.FEATURE.detect(broken).state == "unsupported"
+    status = channels.FEATURE.detect(broken)
+    assert status.state == "unsupported"
+    assert status.detail_codes == (channels.DECISION_MISSING_CODE,)
 
 
 def test_site_classifiers_cover_clean_patched_and_mixed():

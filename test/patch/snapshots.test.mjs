@@ -12,12 +12,13 @@ import {
   restoreSnapshot,
   saveSnapshot,
 } from '../../lib/patch/transaction/snapshots.mjs'
+import { CLAUDE_V2_CLEAN_URL, cleanStates } from './claude-fixtures.mjs'
 import { enabledMatrix } from './platform-matrix-fixture.mjs'
 
 // 演练 macOS restore 内部（codesign/签名漂移）需注入 enabled macos matrix；生产 gate 仍 fail-closed。
 const MACOS_ENABLED = enabledMatrix('macos')
 
-const clean = await readFile(new URL('../../contract/golden/claude-v1/synthetic-2.1.175-clean.bin', import.meta.url))
+const clean = await readFile(CLAUDE_V2_CLEAN_URL)
 const pathKey = 'b'.repeat(64)
 
 function applyFeatures(requested) {
@@ -52,7 +53,7 @@ describe('v1 named snapshots', () => {
     const saved = await saveSnapshot({ ...input, slug: 'before-change', now: () => new Date('2026-07-23T12:34:56.000Z') })
     expect(saved.manifest).toMatchObject({
       schema: 'unbun.cc.snapshot', slug: 'before-change', embedded_version: '2.1.175', path_key: pathKey,
-      observed_states: { 'source-exec': 'clean', 'agent-model': 'patched', channels: 'clean' },
+      observed_states: { ...cleanStates(), 'agent-model': 'patched' },
     })
     expect(input.events).toEqual(['lock', 'unlock'])
     expect((await listSnapshots({ ...input })).map((item) => item.manifest.slug)).toEqual(['before-change'])
@@ -67,14 +68,23 @@ describe('v1 named snapshots', () => {
     expect((await readdir(path.join(input.targetDirectory, 'snapshots', '2.1.175', 'before-change', 'blobs'))).length).toBeGreaterThan(0)
   })
 
-  test('restores through entry re-read, atomic replace, postverify, and exact mode preservation', async () => {
-    const input = await fixture(['agent-model'])
-    await saveSnapshot({ ...input, slug: 'agent-only' })
+  test('restores both retention features through entry re-read, atomic replace, and postverify', async () => {
+    const input = await fixture(['session-gc', 'draft-retention'])
+    const saved = await saveSnapshot({ ...input, slug: 'retention' })
+    expect(saved.manifest.observed_states).toEqual({
+      ...cleanStates(),
+      'session-gc': 'patched',
+      'draft-retention': 'patched',
+    })
     await writeFile(input.binaryPath, applyFeatures(['channels']), { mode: 0o751 })
     const entry = await readFile(input.binaryPath)
-    const result = await restoreSnapshot({ ...input, slug: 'agent-only', entryDigest: sha256(entry) })
+    const result = await restoreSnapshot({ ...input, slug: 'retention', entryDigest: sha256(entry) })
     expect(result).toMatchObject({ restored: true, embeddedVersion: '2.1.175' })
-    expect(await readFile(input.binaryPath)).toEqual(applyFeatures(['agent-model']))
+    expect(await readFile(input.binaryPath)).toEqual(applyFeatures(['session-gc', 'draft-retention']))
+    expect(inspect(await readFile(input.binaryPath)).states).toMatchObject({
+      'session-gc': 'patched',
+      'draft-retention': 'patched',
+    })
     expect((await stat(input.binaryPath)).mode & 0o777).toBe(0o751)
   })
 

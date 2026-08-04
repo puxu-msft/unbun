@@ -1,10 +1,27 @@
 from __future__ import annotations
 
+import json
 import re
+import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 
-FEATURES = ("source-exec", "agent-model", "channels")
+def registry_features() -> tuple[str, ...]:
+    root = Path(__file__).resolve().parents[2]
+    script = "import { CLAUDE_FEATURE_NAMES } from './lib/patch/targets/claude/index.mjs'; process.stdout.write(JSON.stringify(CLAUDE_FEATURE_NAMES))"
+    completed = subprocess.run(
+        ["bun", "--eval", script],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    return tuple(json.loads(completed.stdout))
+
+
+FEATURES = registry_features()
 STATES = ("clean", "patched", "mixed", "unsupported")
 
 

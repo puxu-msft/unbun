@@ -10,6 +10,7 @@ import select
 import shutil
 import signal
 import struct
+from dataclasses import replace
 import subprocess
 import termios
 import time
@@ -21,7 +22,7 @@ from normalizer import ScreenFacts, assert_expected, normalize_screen
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GOLDEN = ROOT / "contract/golden/claude-v1/synthetic-2.1.175-clean.bin"
+GOLDEN = ROOT / "contract/golden/claude-v2/synthetic-clean.bin"
 MIN_DISCOVERABLE_SIZE = 10 * 1024 * 1024
 KEYS = {"enter": b"\r", "space": b" ", "escape": b"\x1b", "q": b"q", "a": b"a", "/": b"/"}
 BAD_LAYOUT_ENTRY = "test/pty/js-tui/fixtures/bad-layout.jsx"
@@ -119,7 +120,11 @@ def make_source_mixed(path: Path) -> None:
     substates = feature.observe_substates(bytes(data))
     if len(substates) < 2:
         raise AssertionError("mixed fixture requires at least two source-exec sites")
-    feature.replay_substates(data, [substates[0]], "patched")
+    desired = [
+        replace(substate, state="patched" if index == 0 else "clean")
+        for index, substate in enumerate(substates)
+    ]
+    feature.replay_substates(data, desired)
     if feature.detect(data).state != "mixed":
         raise AssertionError("official source-exec feature did not produce mixed state")
     path.write_bytes(data)

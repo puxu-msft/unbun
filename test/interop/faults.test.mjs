@@ -6,7 +6,7 @@ import path from 'node:path'
 import { PUBLIC_CLI_BOUNDARIES, runCli } from './cli-harness.mjs'
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
-const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v2/synthetic-clean.bin')
 const temporaryRoots = []
 
 afterEach(async () => {

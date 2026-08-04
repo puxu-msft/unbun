@@ -10,6 +10,9 @@ from datetime import UTC, datetime
 from pathlib import Path, PureWindowsPath
 from typing import Callable, Mapping
 
+from cc_patch.feature_set import assert_feature_set
+from cc_patch.features import REGISTRY
+
 
 _HEX64 = re.compile(r"[0-9a-f]{64}", re.ASCII)
 _VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)*", re.ASCII)
@@ -20,7 +23,11 @@ _UUID4 = re.compile(
     re.ASCII,
 )
 _FEATURE_STATES = {"clean", "patched", "mixed", "unsupported"}
-_FEATURES = ("source-exec", "agent-model", "channels")
+
+
+def _features() -> tuple[str, ...]:
+    """Resolve the roster after ``cc_patch.features`` has completed registration."""
+    return tuple(REGISTRY)
 
 
 class StoreError(RuntimeError):
@@ -217,7 +224,7 @@ def _require_states(manifest: dict, field: str, *, clean_only: bool) -> None:
     states = manifest.get(field)
     if not isinstance(states, dict):
         raise ValueError(f"invalid {field}")
-    for feature in _FEATURES:
+    for feature in _features():
         value = states.get(feature)
         if value != "clean" if clean_only else value not in _FEATURE_STATES:
             raise ValueError(f"invalid {field}.{feature}")
@@ -266,6 +273,7 @@ def _validate_manifest(manifest: dict, kind: str) -> None:
         return
     if manifest.get("feature_contract") != "claude-v1":
         raise ValueError("unsupported feature_contract")
+    assert_feature_set(REGISTRY, manifest.get("feature_set"))
     _require_pattern(manifest, "path_key", _HEX64)
     _require_pattern(manifest, "embedded_version", _VERSION)
     blob = _require_string(manifest, "blob")
@@ -579,7 +587,7 @@ class StoreV1:
         if inspection.embedded_version != manifest["embedded_version"]:
             raise StoreError(code, 2, "manifest and content versions differ")
         if manifest["schema"] == "unbun.cc.baseline":
-            if inspection.states != {feature: "clean" for feature in _FEATURES}:
+            if inspection.states != {feature: "clean" for feature in _features()}:
                 raise StoreError(code, 2, "baseline content is not all clean")
 
     def quarantine(

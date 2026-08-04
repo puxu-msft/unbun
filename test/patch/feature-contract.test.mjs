@@ -82,6 +82,22 @@ describe('FeatureRegistry dependency graph', () => {
     expect(Object.fromEntries(registry.features().map((entry) => [entry.name, entry.requires]))).toEqual(dependencyInput.requires)
   })
 
+  test('registers all current features in dependency order without changing the frozen claude-v1 graph', async () => {
+    const { claudeFeatureRegistry } = await import('../../lib/patch/targets/claude/index.mjs')
+    expect(claudeFeatureRegistry.names()).toEqual([
+      'source-exec',
+      'agent-model',
+      'channels',
+      'session-gc',
+      'draft-retention',
+    ])
+    expect(Object.fromEntries(claudeFeatureRegistry.features().map((entry) => [entry.name, entry.requires]))).toEqual({
+      ...dependencyInput.requires,
+      'session-gc': [],
+      'draft-retention': [],
+    })
+  })
+
   test('rejects duplicate and unknown features', () => {
     expect(() => new FeatureRegistry([feature('a'), feature('a')])).toThrow('duplicate')
     expect(() => new FeatureRegistry([feature('a', ['missing'])])).toThrow('unknown feature')

@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { applyFeatureTargets } from '../../../lib/patch/cli/actions.mjs'
 import { createProductionTuiAdapters } from '../../../lib/patch/tui/adapters.mjs'
+import { CLAUDE_V2_CLEAN_URL, cleanStates } from '../claude-fixtures.mjs'
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
@@ -87,11 +88,11 @@ describe('production TUI adapters', () => {
     const binary = path.join(root, 'claude')
     const previousStore = process.env.UNBUN_CC_STORE
     process.env.UNBUN_CC_STORE = path.join(root, 'store')
-    await cp(path.resolve(import.meta.dir, '../../../contract/golden/claude-v1/synthetic-2.1.175-clean.bin'), binary)
+    await cp(CLAUDE_V2_CLEAN_URL, binary)
     try {
       const adapters = createProductionTuiAdapters({ binaries: [binary] })
       const clean = (await adapters.loadRows())[0]
-      expect(clean.features['source-exec'].state).toBe('clean')
+      expect(Object.fromEntries(Object.entries(clean.features).map(([name, feature]) => [name, feature.state]))).toEqual(cleanStates())
       expect(clean.hasBaseline).toBe(false)
 
       await adapters.applyTargets({ binary, targetFeatures: ['source-exec'], entryDigest: clean.entryDigest })

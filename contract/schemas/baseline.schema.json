@@ -3,11 +3,12 @@
   "$id": "https://unbun.dev/contracts/cc/baseline.schema.json",
   "title": "unbun cc baseline manifest",
   "type": "object",
-  "required": ["schema", "schema_version", "feature_contract", "path_key", "embedded_version", "blob", "sha256", "lineage_algorithm", "lineage_sha256", "size", "states", "created_at", "created_by"],
+  "required": ["schema", "schema_version", "feature_contract", "feature_set", "path_key", "embedded_version", "blob", "sha256", "lineage_algorithm", "lineage_sha256", "size", "states", "created_at", "created_by"],
   "properties": {
     "schema": { "const": "unbun.cc.baseline" },
     "schema_version": { "const": 1 },
     "feature_contract": { "const": "claude-v1" },
+    "feature_set": { "$ref": "#/$defs/feature_set" },
     "path_key": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "embedded_version": { "type": "string", "pattern": "^[0-9]+(?:\\.[0-9]+)*$" },
     "blob": { "type": "string", "pattern": "^blobs/[0-9a-f]{64}\\.ccbak$" },
@@ -17,15 +18,53 @@
     "size": { "type": "integer", "minimum": 0 },
     "states": {
       "type": "object",
-      "required": ["source-exec", "agent-model", "channels", "session-gc"],
+      "required": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention"],
       "properties": {
         "source-exec": { "const": "clean" },
         "agent-model": { "const": "clean" },
         "channels": { "const": "clean" },
-        "session-gc": { "const": "clean" }
+        "session-gc": { "const": "clean" },
+        "draft-retention": { "const": "clean" }
       }
     },
     "created_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
     "created_by": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "feature_set": {
+      "type": "object",
+      "required": ["digest", "features"],
+      "properties": {
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/feature" }
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["name", "semantics_version", "requires", "replay_rank", "reversible", "sites"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "semantics_version": { "type": "integer", "minimum": 1 },
+        "requires": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }, "uniqueItems": true },
+        "replay_rank": { "type": "integer", "minimum": 0 },
+        "reversible": { "type": "boolean" },
+        "sites": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["kind", "essential"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "essential": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
   }
 }

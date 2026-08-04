@@ -31,6 +31,8 @@ uv run ccpatch --check
 | `source-exec` | 把 Bun 标记从 `@bytecode` 改为等长的 `@source__`，让运行时执行可补丁的 JavaScript 源码副本 | 无 | 可精确逆向 |
 | `agent-model` | 把 Agent/Task 工具 model 参数的固定枚举 `enum([...])` 等长替换为 `string()`（保留其前的 minified 变量前缀不动），允许任意后端模型名 | 无 | 可精确逆向 |
 | `channels` | 保留 channel capability 检查，同时绕过 provider、policy、session、marketplace、allowlist 等门禁，并启用 `plugin:` 与 `server:` 通道 | `source-exec` | 决策塌缩不可逆 |
+| `session-gc` | 停掉 `cleanupPeriodDays` retention sweep（会话转录、todos、logs、telemetry…）与启动时的 image-cache 清理 | 无 | 可精确逆向 |
+| `draft-retention` | 保留未发送的输入框草稿，并解除读取端的 24h 限制，使超龄草稿仍可被 agent 面板恢复 | 无 | 可精确逆向 |
 
 `agent-model` 可独立启用；只有 `channels` 会自动加入 `source-exec`。`channels` 的决策函数塌缩会用空格覆盖原门禁字节，信息不可恢复，因此绝不尝试就地逆向；revert 必须从 clean 基线重放目标 feature 子集。
 
@@ -55,7 +57,7 @@ ccpatch --check --json
 ccpatch --profile
 ```
 
-`--check` 显示每台二进制的自报版本、体积、基线状态和三个 feature 的 `clean`、`patched`、`mixed`、`unsupported` 状态。`--json` 输出完整结构化数据；`--profile` 用只读 mmap 与小窗探测逐台报告 version/status/总耗时，不执行也不修改二进制。
+`--check` 显示每台二进制的自报版本、体积、基线状态和五个 feature 的 `clean`、`patched`、`mixed`、`unsupported` 状态。`--json` 输出完整结构化数据；`--profile` 用只读 mmap 与小窗探测逐台报告 version/status/总耗时，不执行也不修改二进制。
 
 ### Store 与 lock 诊断
 

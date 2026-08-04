@@ -4,6 +4,7 @@ import hashlib
 from datetime import UTC, datetime
 from pathlib import Path
 
+from cc_patch.feature_set import feature_set
 from cc_patch.features import REGISTRY
 from cc_patch.locking import DirectoryLock
 from cc_patch.models import SnapshotInfo
@@ -28,6 +29,7 @@ def _manifest(path_key: str, data: bytes, version: str, slug: str) -> dict:
         "schema": "unbun.cc.snapshot",
         "schema_version": 1,
         "feature_contract": "claude-v1",
+        "feature_set": feature_set(REGISTRY),
         "path_key": path_key,
         "embedded_version": version,
         "slug": slug,

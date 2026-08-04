@@ -1,21 +1,21 @@
 import { appendFile } from 'node:fs/promises'
 
+import { CLAUDE_FEATURE_NAMES } from '../../../lib/patch/targets/claude/index.mjs'
 import { runJsTui } from '../../../lib/patch/tui/run.mjs'
 
 const scenario = process.env.JS_TUI_SCENARIO ?? 'standard'
 const trace = process.env.JS_TUI_TRACE
-const features = (source = 'clean', agent = 'clean', channels = 'clean') => ({
-  'source-exec': { state: source, details: [] },
-  'agent-model': { state: agent, details: [] },
-  channels: { state: channels, details: channels === 'unsupported' ? ['missing_anchor'] : [] },
-})
+const features = (overrides = {}) => Object.fromEntries(CLAUDE_FEATURE_NAMES.map((name) => {
+  const state = overrides[name] ?? 'clean'
+  return [name, { state, details: state === 'unsupported' ? ['missing_anchor'] : [] }]
+}))
 
 let generation = 0
 let rows = scenario === 'mixed'
-  ? [{ path: '/tmp/fixtures/stable/claude', version: '2.1.217', hasBaseline: true, entryDigest: 'mixed-0', features: features('mixed') }]
+  ? [{ path: '/tmp/fixtures/stable/claude', version: '2.1.217', hasBaseline: true, entryDigest: 'mixed-0', features: features({ 'source-exec': 'mixed' }) }]
   : [
       { path: '/tmp/fixtures/stable/claude', version: '2.1.217', hasBaseline: true, entryDigest: 'stable-0', features: features() },
-      { path: '/tmp/fixtures/canary/claude', version: '2.1.218', hasBaseline: false, entryDigest: 'canary-0', features: features('clean', 'clean', 'unsupported') },
+      { path: '/tmp/fixtures/canary/claude', version: '2.1.218', hasBaseline: false, entryDigest: 'canary-0', features: features({ channels: 'unsupported' }) },
     ]
 
 const adapters = {

@@ -7,7 +7,7 @@ import path from 'node:path'
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
 const cli = path.join(repositoryRoot, 'cli.mjs')
-const golden = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const golden = path.join(repositoryRoot, 'contract/golden/claude-v2/synthetic-clean.bin')
 const statusSchema = JSON.parse(await readFile(path.join(repositoryRoot, 'contract/schemas/status.schema.json'), 'utf8'))
 const errorSchema = JSON.parse(await readFile(path.join(repositoryRoot, 'contract/schemas/error.schema.json'), 'utf8'))
 const writeEnvelopeSchema = JSON.parse(await readFile(path.join(repositoryRoot, 'contract/schemas/write-envelope.schema.json'), 'utf8'))

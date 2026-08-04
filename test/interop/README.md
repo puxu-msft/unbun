@@ -39,7 +39,7 @@ bun test test/contract test/interop/cli-harness.test.mjs
 
 `js-transaction-runner.mjs` 与 `python-transaction-runner.py` 是 Tasks 4.2-4.3 在公开 CLI/TUI 接线前使用的黑盒 process adapters。它们不属于产品入口，也不实现 feature、dependency、transaction、snapshot、manifest、blob 或 lock 逻辑：每个 runner 只把 stdin 的一个 JSON request 映射到本语言仓库内的正式 transaction/store API，且不会 import、执行或调用另一种语言的实现。
 
-测试进程通过 `UNBUN_CC_STORE` 指定全新临时 store root；request 中的 `store` 必须与该环境变量完全相同。Python runner 在独立进程内让 `cc_patch.orchestrate` 从该环境初始化自己的 process-global store，因此不会污染测试宿主或后续 runner。所有 binary 都由 `contract/golden/claude-v1/synthetic-2.1.175-clean.bin` 复制到临时路径，测试不读取或写入 live binary/store。
+测试进程通过 `UNBUN_CC_STORE` 指定全新临时 store root；request 中的 `store` 必须与该环境变量完全相同。Python runner 在独立进程内让 `cc_patch.orchestrate` 从该环境初始化自己的 process-global store，因此不会污染测试宿主或后续 runner。需要建立 baseline 或写入 feature 的 binary 由 `contract/golden/claude-v2/synthetic-clean.bin` 复制到临时路径，确保 registry 中五个 feature 均可观测为 `clean`；验证历史 2.1.175 字节事实的只读 differential 仍使用 `claude-v1`，并接受新增 feature 为 `unsupported`。测试不读取或写入 live binary/store。
 
 Runner 当前从 stdin 接收一个 JSON object；未来 harness 可以扩展 argv transport。当前 action 字段为 `write-features`、`snapshot-save`、`snapshot-list`、`snapshot-restore`、`snapshot-rm`、`inspect-store`、`lock-hold` 与 `lock-cleanup`；其余字段按 action 使用 `binary`、`store`、`features`、`snapshot`、`version`、`force` 或 `release`。stdout 始终只有一行 JSON；成功退出 `0`，失败退出共享 error code 对应的 exit，stderr 保持为空。
 

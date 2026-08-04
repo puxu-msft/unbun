@@ -50,6 +50,8 @@ JavaScript/Bun 与 Python 是两套长期并行、完整且互不调用核心代
 | `source-exec` | 等长切换 Bun `@bytecode` / `@source__` 标记 | 无 | 可精确逆向 |
 | `agent-model` | 把 Agent/Task `model` schema 的 audited enum core 等长替换为 `string()`，receiver 名不进入锚点 | 无 | 可精确逆向 |
 | `channels` | 保留 capability check，塌缩 provider/policy/session/marketplace/allowlist 门禁并应用配套开关 | `source-exec` | 决策体塌缩不可逆 |
+| `session-gc` | 停掉 `cleanupPeriodDays` retention sweep（会话转录、todos、logs、telemetry…）与启动时的 image-cache 清理 | 无 | 可精确逆向 |
+| `draft-retention` | 保留未发送的输入框草稿，并解除读取端的 24h 限制，使超龄草稿仍可被 agent 面板恢复 | 无 | 可精确逆向 |
 
 `agent-model -> source-exec` 已被真实 Claude 2.1.214 临时副本 runtime oracle 证伪：仅应用 agent-model、保留 5 个 `@bytecode` marker 时，真实 Agent schema 已变为 string 并发出 `model=gpt-5.5` 子请求。`channels -> source-exec` 仍按保守 contract 保留。
 
@@ -72,7 +74,7 @@ uv run --directory python/cc-patch ccpatch patch --binary /path/to/claude --feat
 
 目标由 **canonical（realpath）路径**寻址：写入对象与 store 身份键（`path_key`）同源，因此 `bin/claude -> versions/<ver>` 这类 symlink 安装布局下，patch 作用于真实二进制、symlink 保持不变、同一目标恒得同一 store 命名空间。
 
-平台 gate：Linux 的双实现 shared transaction、runtime oracle 与 production写路径已通过；Windows 仅有 PE结构/exact replay证据，真实 runtime未验证；macOS真实 codesign equivalence未证明，因此 Windows/macOS production gate保持禁用。gate 是 **fail-closed** 的：未启用平台的写请求以 `platform_write_disabled`（exit 1）被拒且目标字节不变，其保护范围是目标二进制的 patch/revert 与 snapshot restore（store-only 操作不在其列，见 `contract/vectors/platform-writes-v1.json` 的 `aggregation_rule.scope`）。当前 live 2.1.217三 feature均patched且无clean baseline，仍只允许只读status。
+平台 gate：Linux 的双实现 shared transaction、runtime oracle 与 production写路径已通过；Windows 仅有 PE结构/exact replay证据，真实 runtime未验证；macOS真实 codesign equivalence未证明，因此 Windows/macOS production gate保持禁用。gate 是 **fail-closed** 的：未启用平台的写请求以 `platform_write_disabled`（exit 1）被拒且目标字节不变，其保护范围是目标二进制的 patch/revert 与 snapshot restore（store-only 操作不在其列，见 `contract/vectors/platform-writes-v1.json` 的 `aggregation_rule.scope`）。当前 live 2.1.217 的 `source-exec` / `agent-model` / `channels` 均 patched 且无 clean baseline，仍只允许只读 status；`session-gc` 与 `draft-retention` 在 2.1.214 / 2.1.217 / 2.1.220 上均为 clean。
 
 ## 快速上手
 

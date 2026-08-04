@@ -18,6 +18,7 @@
         "baseline_conflict",
         "baseline_invalid",
         "baseline_stale_build",
+        "feature_set_mismatch",
         "snapshot_exists",
         "snapshot_not_found",
         "snapshot_ambiguous",

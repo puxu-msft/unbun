@@ -21,6 +21,32 @@ const temporaryRoots = []
 // agent tool) still fails, because we only treat the login/auth stderr signature as "skip".
 const liveFixturePresent = existsSync(cleanFixture)
 
+// ── 执行闸门：默认**不**执行，必须显式 opt-in ──────────────────────────────────────────
+//
+// 这是本仓库里**唯一**会执行真实 Claude 二进制的测试。它此前的闸门是「二进制存在就跑」，
+// 也就是 fail-open——任何人一句 `bun test` 就会启动一个真 claude 进程。
+//
+// 2026-08-04 实测代价：一位复核者按常规跑了全量 `bun test`，因此执行了 claude 副本并撞上
+// 180 秒超时，事后无法自证真实 `~/.claude` 未被改动（后经三条独立证据确认未受损：
+// `.last-cleanup` 的 mtime 早于该窗口、2395 份超 30 天的转录仍在、最老转录停在 77 天前）。
+//
+// 靠「记得加 UNBUN_CC_CLEAN_FIXTURE=/nonexistent」是纪律，不是机制，而纪律挡不住不知情的人。
+// 现在反过来：**没有显式授权就跳过**。这条 gate 的谓词与它要防的 hazard 是同一件事——
+// 「有没有人明确说可以执行二进制」，而不是「二进制在不在」。
+const EXECUTION_OPT_IN = 'UNBUN_CC_ALLOW_BINARY_EXECUTION'
+const executionAuthorized = process.env[EXECUTION_OPT_IN] === '1'
+const oracleEnabled = liveFixturePresent && executionAuthorized
+
+if (liveFixturePresent && !executionAuthorized) {
+  // 大声跳过，不静默——静默跳过会让「从未跑过」看起来像「跑过且通过」。
+  console.warn(
+    `[runtime-oracle SKIPPED] this test executes a real Claude binary. Set ${EXECUTION_OPT_IN}=1 to `
+    + 'authorize it. Until the sandbox harness closes the host IPC surface (host unix sockets are '
+    + 'still reachable through --ro-bind /, including the docker daemon socket), running it cannot '
+    + 'be shown to leave the real ~/.claude untouched.',
+  )
+}
+
 function runtimeAuthUnavailable(oracleResult) {
   const client = oracleResult?.client || {}
   const text = `${client.stdout || ''}\n${client.stderr || ''}`
@@ -149,7 +175,19 @@ describe('public CLI agent-model runtime oracle', () => {
     }
   }, 30_000)
 
-  test.skipIf(!liveFixturePresent)('both implementations patch isolated clean copies that advertise string and send a gpt child request', async () => {
+  test.skipIf(!oracleEnabled)('both implementations patch isolated clean copies that advertise string and send a gpt child request', async () => {
+    // 纵深防御：`skipIf` 的接线若被改坏，这个 body 就会**直接跑起来**并启动真 claude——而那正是
+    // 不能发生的事。所以在 spawn 任何东西**之前**再自查一次授权。
+    //
+    // 这不是重复：`skipIf` 决定「跑不跑」，这一句决定「跑起来了也不许 spawn」。前者失效时后者
+    // 是唯一还站着的东西，而前者失效的表现恰恰是「测试跑了」——那时任何基于 skip 计数的断言
+    // 都已经太晚了。
+    if (process.env[EXECUTION_OPT_IN] !== '1') {
+      throw new Error(
+        `refusing to execute a Claude binary without ${EXECUTION_OPT_IN}=1; `
+        + 'the skipIf gate above must have been rewired incorrectly',
+      )
+    }
     expect(await sha256(cleanFixture)).toBe(cleanFixtureSha256)
     const sourceBefore = { hash: await sha256(cleanFixture), stat: await stat(cleanFixture, { bigint: true }) }
 

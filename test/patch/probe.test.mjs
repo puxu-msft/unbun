@@ -2,13 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { claudeFeatureRegistry } from '../../lib/patch/targets/claude/index.mjs'
+import { cleanStates, claudeFeatureRegistry } from '../../lib/patch/targets/claude/index.mjs'
 import { inspectClaudeBytes, normalizeSubstates, probeClaudeBinary } from '../../lib/patch/targets/claude/probe.mjs'
 import { bufferReader } from '../../lib/io/raw-reader.mjs'
 
 const ROOT = path.resolve(import.meta.dir, '../..')
 const VECTOR_ROOT = path.join(ROOT, 'contract', 'vectors', 'feature-claude-v1', 'fixtures')
 const GOLDEN_ROOT = path.join(ROOT, 'contract', 'golden', 'claude-v1')
+const V2_GOLDEN_ROOT = path.join(ROOT, 'contract', 'golden', 'claude-v2')
 const sourceInput = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'source-exec-input.json'), 'utf8'))
 const agentInput = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'agent-model-input.json'), 'utf8'))
 const channelsInput = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'channels-input.json'), 'utf8'))
@@ -44,6 +45,8 @@ function corpus() {
   cases.push(['channels/mixed', channelsCase(channelsInput.decision_patched, { feature: 'clean', permissions: 'patched', capStrip: 'clean' })])
   cases.push(['golden/clean', readFileSync(path.join(GOLDEN_ROOT, 'synthetic-2.1.175-clean.bin'))])
   cases.push(['golden/patched', readFileSync(path.join(GOLDEN_ROOT, 'synthetic-2.1.175-all-patched.bin'))])
+  cases.push(['golden-v2/clean', readFileSync(path.join(V2_GOLDEN_ROOT, 'synthetic-clean.bin'))])
+  cases.push(['golden-v2/patched', readFileSync(path.join(V2_GOLDEN_ROOT, 'synthetic-all-patched.bin'))])
   return cases
 }
 
@@ -104,16 +107,25 @@ function fixedClock(values) {
 }
 
 describe('Claude windowed probe', () => {
-  test('inspects already-read transaction bytes without reopening the target', () => {
-    const bytes = readFileSync(path.join(GOLDEN_ROOT, 'synthetic-2.1.175-clean.bin'))
-    expect(inspectClaudeBytes(bytes)).toMatchObject({
+  test('inspects historical v1 bytes with new features unsupported and v2 bytes with all features clean', () => {
+    const historical = readFileSync(path.join(GOLDEN_ROOT, 'synthetic-2.1.175-clean.bin'))
+    expect(inspectClaudeBytes(historical)).toMatchObject({
       embeddedVersion: '2.1.175',
-      states: { 'source-exec': 'clean', 'agent-model': 'clean', channels: 'clean' },
+      states: { ...cleanStates(), 'session-gc': 'unsupported', 'draft-retention': 'unsupported' },
       features: {
         'source-exec': { state: 'clean' },
         'agent-model': { state: 'clean' },
         channels: { state: 'clean' },
+        'session-gc': { state: 'unsupported' },
+        'draft-retention': { state: 'unsupported' },
       },
+    })
+
+    const current = readFileSync(path.join(V2_GOLDEN_ROOT, 'synthetic-clean.bin'))
+    expect(inspectClaudeBytes(current)).toMatchObject({
+      embeddedVersion: '2.1.175',
+      states: cleanStates(),
+      features: Object.fromEntries(claudeFeatureRegistry.names().map((name) => [name, { state: 'clean' }])),
     })
   })
 
@@ -128,7 +140,7 @@ describe('Claude windowed probe', () => {
         claudeFeatureRegistry.features().map((feature) => [feature.name, fullStatus(feature, bytes)]),
       ))
       expect(reader.closes, name).toBe(1)
-      if (name.startsWith('golden/')) expect(result.version, name).toBe('2.1.175')
+      if (name.startsWith('golden')) expect(result.version, name).toBe('2.1.175')
     }
   })
 

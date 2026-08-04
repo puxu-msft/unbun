@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import make_bundle
+
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = PACKAGE_DIR.parents[1]
 CLEAN_GOLDEN = REPO_ROOT / "contract" / "golden" / "claude-v1" / "synthetic-2.1.175-clean.bin"
@@ -49,7 +51,7 @@ def layout(tmp_path: Path):
     (tmp_path / "bin").mkdir()
     real = tmp_path / "versions" / "2.1.175"
     link = tmp_path / "bin" / "claude"
-    shutil.copyfile(CLEAN_GOLDEN, real)
+    real.write_bytes(bytes(make_bundle()))
     real.chmod(0o755)
     link.symlink_to(real)
     return real, link, tmp_path / "store"

@@ -77,6 +77,8 @@ def test_write_features_replays_effective_dependency_closure_from_clean_baseline
         "source-exec": "clean",
         "agent-model": "patched",
         "channels": "clean",
+        "session-gc": "clean",
+        "draft-retention": "clean",
     }
 
 
@@ -1113,7 +1115,7 @@ def test_write_after_snapshot_restore_uses_detected_current_state_only(binary, s
 
     orchestrate.write_features(
         path,
-        ["source-exec", "agent-model", "channels"],
+        list(REGISTRY),
         current_data=path.read_bytes(),
     )
 

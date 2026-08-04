@@ -7,8 +7,9 @@ import { closeFeatures } from '../../lib/patch/core/dependencies.mjs'
 import { sha256 } from '../../lib/patch/store/manifests.mjs'
 import { claudeFeatureRegistry } from '../../lib/patch/targets/claude/index.mjs'
 import { resolveTransactionBaseline, runPatchTransaction } from '../../lib/patch/transaction/transaction.mjs'
+import { CLAUDE_V2_CLEAN_URL, cleanStates } from './claude-fixtures.mjs'
 
-const clean = await readFile(new URL('../../contract/golden/claude-v1/synthetic-2.1.175-clean.bin', import.meta.url))
+const clean = await readFile(CLAUDE_V2_CLEAN_URL)
 const vectors = JSON.parse(await readFile(new URL('../../contract/vectors/transaction-v1.json', import.meta.url), 'utf8'))
 const knownBad = JSON.parse(await readFile(new URL('../../contract/vectors/known-bad-v1/manifest.json', import.meta.url), 'utf8'))
 
@@ -97,6 +98,34 @@ describe('shared-store v1 binary transaction', () => {
     })
   }
 
+  test('writes both retention features through the real transaction and restores clean bytes', async () => {
+    const { root, binaryPath, entry } = await fixture([])
+    const writes = []
+    const patched = await runPatchTransaction({
+      binaryPath,
+      requestedFeatures: ['session-gc', 'draft-retention'],
+      entryDigest: sha256(entry),
+      ...transactionOptions(root, writes),
+    })
+    expect(patched).toMatchObject({ applied: ['session-gc', 'draft-retention'], edits: 4 })
+    expect(writes).toHaveLength(1)
+    expect(inspect(await readFile(binaryPath)).states).toMatchObject({
+      'session-gc': 'patched',
+      'draft-retention': 'patched',
+    })
+
+    const patchedBytes = await readFile(binaryPath)
+    const reverted = await runPatchTransaction({
+      binaryPath,
+      requestedFeatures: [],
+      entryDigest: sha256(patchedBytes),
+      ...transactionOptions(root, writes),
+    })
+    expect(reverted).toMatchObject({ applied: [], edits: 4 })
+    expect(writes).toHaveLength(2)
+    expect(await readFile(binaryPath)).toEqual(clean)
+  })
+
   test('rejects a stale entry digest before writing', async () => {
     const scenario = vectors.scenarios.find((item) => item.id === 'entry-digest-mismatch')
     const { root, binaryPath, entry } = await fixture(scenario.entry_features)
@@ -137,7 +166,7 @@ describe('transaction baseline resolver', () => {
       schema: 'unbun.cc.baseline',
       embedded_version: '2.1.175',
       path_key: pathKey,
-      states: { 'source-exec': 'clean', 'agent-model': 'clean', channels: 'clean' },
+      states: cleanStates(),
     })
     const loaded = await resolveTransactionBaseline(input)
     expect(loaded.created).toBe(false)

@@ -12,6 +12,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
+from cc_patch.feature_set import feature_set
 from cc_patch.features import REGISTRY, agent_model, channels, resolve_closure
 from cc_patch.locking import DirectoryLock
 from cc_patch.models import BinaryProbe, CliError, ERROR_EXIT_CODES, WriteOutcome
@@ -58,6 +59,7 @@ def produced_contract_objects(tmp_path: Path) -> dict[str, object]:
         "schema": "unbun.cc.baseline",
         "schema_version": 1,
         "feature_contract": "claude-v1",
+        "feature_set": feature_set(REGISTRY),
         "path_key": identity.path_key,
         "embedded_version": "2.1.175",
         "blob": f"blobs/{digest}.ccbak",
@@ -76,6 +78,7 @@ def produced_contract_objects(tmp_path: Path) -> dict[str, object]:
         "schema": "unbun.cc.snapshot",
         "schema_version": 1,
         "feature_contract": "claude-v1",
+        "feature_set": feature_set(REGISTRY),
         "path_key": identity.path_key,
         "embedded_version": "2.1.175",
         "slug": "before-change",
@@ -214,7 +217,7 @@ def test_known_bad_corpus_does_not_recur_in_python(vector: dict, tmp_path: Path)
     if vector_id == "collapsed-error-exit":
         # 此语料是 JS generation-one catch-all exit 1 的正向负样本；Python 保留完整错误 catalog，将完整性错误映射为 exit 2。
         data = (VECTOR_ROOT / "known-bad-v1/fixtures/channels-missing-essential.txt").read_bytes()
-        assert channels.FEATURE.detect(data).state == "mixed"
+        assert channels.FEATURE.detect(data).state == "unsupported"
         assert ERROR_EXIT_CODES[vector["expected_code"]] == expected["desired_integrity_exit"]
         return
 

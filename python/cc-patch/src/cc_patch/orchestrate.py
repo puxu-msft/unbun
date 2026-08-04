@@ -9,6 +9,7 @@ from pathlib import Path
 
 from cc_patch import atomicio, snapshots, transaction
 from cc_patch.codesign import maybe_resign_macos
+from cc_patch.feature_set import feature_set
 from cc_patch.features import REGISTRY, resolve_closure
 from cc_patch.lineage import ExactReplayAdapter, PlatformGate, assert_platform_write_enabled, prove_exact_replay
 from cc_patch.locking import DirectoryLock
@@ -218,6 +219,7 @@ def _baseline_manifest(
         "schema": "unbun.cc.baseline",
         "schema_version": 1,
         "feature_contract": "claude-v1",
+        "feature_set": feature_set(REGISTRY),
         "path_key": path_key,
         "embedded_version": version,
         "blob": f"blobs/{digest}.ccbak",

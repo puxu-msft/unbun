@@ -21,10 +21,17 @@
       "additionalProperties": {
         "type": "object",
         "required": ["slug", "state", "details", "sites", "substates"],
+        "allOf": [
+          {
+            "$comment": "unsupported 必须说明理由。details 是 status --json 里唯一回答「为什么 unsupported」的字段；任一实现在这条路径上退化成空数组，schema 会直接打红，不必依赖两侧差分恰好覆盖到。",
+            "if": { "properties": { "state": { "const": "unsupported" } }, "required": ["state"] },
+            "then": { "properties": { "details": { "type": "array", "minItems": 1 } } }
+          }
+        ],
         "properties": {
           "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
           "state": { "enum": ["clean", "patched", "mixed", "unsupported"] },
-          "details": { "type": "array" },
+          "details": { "type": "array", "items": { "type": "string" } },
           "sites": { "type": "integer", "minimum": 0 },
           "substates": {
             "type": "array",

@@ -6,7 +6,7 @@ import path from 'node:path'
 import { PUBLIC_CLI_BOUNDARIES, runCli } from './cli-harness.mjs'
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
-const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v1/synthetic-2.1.175-clean.bin')
+const goldenPath = path.join(repositoryRoot, 'contract/golden/claude-v2/synthetic-clean.bin')
 const temporaryRoots = []
 
 afterEach(async () => {
@@ -65,7 +65,7 @@ describe('public CLI cross-language snapshot assets', () => {
   for (const [producer, consumer] of [['javascript', 'python'], ['python', 'javascript']]) {
     test(`${producer} saves and ${consumer} lists, restores, and removes`, async () => {
       const context = await fixture()
-      await invoke(producer, context, patchArgs(context.binary, 'patch', ['agent-model']))
+      await invoke(producer, context, patchArgs(context.binary, 'patch', ['session-gc', 'draft-retention']))
       const snapshotBytes = await readFile(context.binary)
       const saved = await invoke(producer, context, snapshotArgs(producer, context.binary, 'save', 'shared'))
       expect(saved).toMatchObject({ success: true, action: 'snapshot-save', errors: [] })
@@ -80,6 +80,13 @@ describe('public CLI cross-language snapshot assets', () => {
       const restored = await invoke(consumer, context, snapshotArgs(consumer, context.binary, 'restore', 'shared'))
       expect(restored).toMatchObject({ success: true, action: 'snapshot-restore', errors: [] })
       expect(await readFile(context.binary)).toEqual(snapshotBytes)
+      const restoredStatusArgs = producer === 'javascript'
+        ? ['status', '--binary', context.binary, '--json']
+        : ['--check', '--binary', context.binary, '--json']
+      const restoredStatus = await invoke(producer, context, restoredStatusArgs)
+      const restoredFeatures = (Array.isArray(restoredStatus) ? restoredStatus[0] : restoredStatus).features
+      expect(restoredFeatures['session-gc'].state).toBe('patched')
+      expect(restoredFeatures['draft-retention'].state).toBe('patched')
 
       const removed = await invoke(consumer, context, snapshotArgs(consumer, context.binary, 'rm', 'shared'))
       expect(removed).toMatchObject({ success: true, action: 'snapshot-rm', errors: [] })

@@ -49,7 +49,9 @@ def test_detect_clean_patched_unsupported_and_mixed():
 
     assert agent_model.FEATURE.detect(clean).state == "clean"
     assert agent_model.FEATURE.detect(bytes(patched)).state == "patched"
-    assert agent_model.FEATURE.detect(b"no model enum").state == "unsupported"
+    unsupported = agent_model.FEATURE.detect(b"no model enum")
+    assert unsupported.state == "unsupported"
+    assert unsupported.detail_codes == (agent_model.UNKNOWN_VARIANT_CODE,)
     assert agent_model.FEATURE.detect(mixed).state == "mixed"
 
 

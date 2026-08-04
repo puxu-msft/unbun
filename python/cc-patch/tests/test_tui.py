@@ -10,11 +10,7 @@ from cc_patch.tui import app as tui_app
 
 
 def _fake_quick_status(_view):
-    return {
-        "source-exec": "clean",
-        "agent-model": "clean",
-        "channels": "clean",
-    }
+    return {slug: "clean" for slug in tui_app.REGISTRY}
 
 
 async def test_group_headers_are_disabled_and_feature_options_are_indented(
@@ -31,18 +27,20 @@ async def test_group_headers_are_disabled_and_feature_options_are_indented(
     async with app.run_test() as pilot:
         await pilot.pause()
         feature_list = app.query_one(OptionList)
-        assert feature_list.option_count == 8
+        group_size = len(tui_app.REGISTRY) + 1
+        assert feature_list.option_count == group_size * 2
         assert feature_list.get_option_at_index(0).disabled is True
-        assert feature_list.get_option_at_index(4).disabled is True
-        prompts = [str(feature_list.get_option_at_index(index).prompt) for index in range(8)]
-        assert "claude-a" in prompts[0]
-        assert "claude-b" in prompts[4]
-        assert [prompt.strip().split()[2] for prompt in prompts[1:4]] == [
-            "source-exec",
-            "agent-model",
-            "channels",
+        assert feature_list.get_option_at_index(group_size).disabled is True
+        prompts = [
+            str(feature_list.get_option_at_index(index).prompt)
+            for index in range(group_size * 2)
         ]
-        assert all(prompt.startswith("    ") for prompt in prompts[1:4])
+        assert "claude-a" in prompts[0]
+        assert "claude-b" in prompts[group_size]
+        assert [prompt.strip().split()[2] for prompt in prompts[1:group_size]] == list(
+            tui_app.REGISTRY
+        )
+        assert all(prompt.startswith("    ") for prompt in prompts[1:group_size])
 
 
 async def test_space_toggle_and_cancel(monkeypatch, tmp_path):
@@ -109,7 +107,7 @@ async def test_clearing_all_selected_features_runs_full_revert(monkeypatch, tmp_
     app = tui_app.CcPatchApp([binary])
     async with app.run_test() as pilot:
         await pilot.pause()
-        assert app.selected == {0, 1, 2}
+        assert app.selected == set(range(len(tui_app.REGISTRY)))
         await pilot.press("a")
         assert app.selected == set()
         await pilot.press("enter")
@@ -140,9 +138,9 @@ async def test_only_changed_binary_is_reverted_in_multi_binary_view(monkeypatch,
     app = tui_app.CcPatchApp(binaries)
     async with app.run_test() as pilot:
         await pilot.pause()
-        for index in range(3):
+        for index in range(len(tui_app.REGISTRY)):
             await pilot.press("space")
-            if index < 2:
+            if index < len(tui_app.REGISTRY) - 1:
                 await pilot.press("down")
         await pilot.press("enter")
         await app.workers.wait_for_complete()
@@ -285,7 +283,7 @@ async def test_filter_preserves_hidden_selection(monkeypatch, tmp_path):
 
         input_widget.value = ""
         await pilot.pause()
-        assert feature_list.option_count == 4
+        assert feature_list.option_count == len(tui_app.REGISTRY) + 1
         assert str(feature_list.get_option_at_index(2).prompt).strip().startswith("[x]")
 
 
@@ -451,9 +449,9 @@ async def test_enter_directly_runs_selected_target_in_worker(monkeypatch, tmp_pa
     async with app.run_test() as pilot:
         await pilot.pause()
         await pilot.press("space")
-        await pilot.press("down")
-        await pilot.press("down")
-        await pilot.press("down")
+        for _ in range(len(tui_app.REGISTRY) + 1):
+            await pilot.press("down")
+        await pilot.press("up")
         await pilot.press("space")
         await pilot.press("enter")
         await app.workers.wait_for_complete()
@@ -540,7 +538,7 @@ async def test_enter_is_ignored_while_initial_probe_is_loading(monkeypatch, tmp_
         await app.workers.wait_for_complete()
         await pilot.pause()
         assert app._loading is False
-        assert app.query_one(OptionList).option_count == 4
+        assert app.query_one(OptionList).option_count == len(tui_app.REGISTRY) + 1
 
 
 async def test_worker_guard_error_is_visible_and_nonfatal(monkeypatch, tmp_path):
