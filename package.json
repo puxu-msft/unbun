@@ -16,6 +16,14 @@
     "react": "19.2.8"
   },
   "scripts": {
+    "check:prose-wrap": "bun scripts/prose-wrap.mjs --check",
     "test": "bun test"
+  },
+  "devDependencies": {
+    "acorn-jsx": "5.3.2",
+    "prettier": "3.9.6",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
   }
 }

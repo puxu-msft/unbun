@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "category_priority": [
+    "task-support-source-or-config",
+    "protocol-or-golden-excluded",
+    "generated-artifact-excluded",
+    "third-party-excluded",
+    "non-text-excluded",
+    "editable-prose-source"
+  ],
+  "task_support_paths": [
+    "package.json",
+    "bun.lock",
+    "README.md",
+    "exp/prose-wrap/README.md",
+    "exp/prose-wrap/parser-poc.mjs",
+    "exp/prose-wrap/scope.json",
+    "scripts/prose-wrap.mjs",
+    "test/prose-wrap.test.mjs",
+    "docs/prose-wrap-markdown.md",
+    "docs/prose-wrap-js.md",
+    "docs/prose-wrap-python-shell.md",
+    "docs/prose-wrap-residuals.json"
+  ],
+  "protocol_or_golden_prefixes": [
+    "contract/golden/",
+    "python/cc-patch/tests/golden/"
+  ],
+  "protocol_or_golden_paths": [
+    "bun.lock",
+    "contract/golden/SHA256SUMS",
+    "contract/vectors/known-bad-v1/fixtures/channels-missing-essential.txt",
+    "contract/vectors/known-bad-v1/fixtures/generation-one-binary.txt",
+    "contract/vectors/known-bad-v1/fixtures/hardcoded-receiver-s.txt"
+  ],
+  "editable_extensions": [
+    ".md",
+    ".mjs",
+    ".js",
+    ".cjs",
+    ".jsx",
+    ".py",
+    ".sh"
+  ],
+  "editable_root_paths": [
+    "cli.mjs",
+    "INSTALL.md"
+  ],
+  "editable_prefixes": [
+    ".claude/",
+    "archive/",
+    "contract/",
+    "docs/",
+    "exp/",
+    "lib/",
+    "python/cc-patch/",
+    "scripts/",
+    "test/"
+  ],
+  "third_party_paths": [],
+  "notes": {
+    "generated-artifact-excluded": "Generated artifacts are classified by explicit protocol/golden prefixes above; generator source remains editable but only parser-confirmed comments may change.",
+    "non-text-excluded": "Any tracked file not matched by task support, immutable protocol/golden, third-party, or editable prose is non-text/data excluded."
+  }
+}
