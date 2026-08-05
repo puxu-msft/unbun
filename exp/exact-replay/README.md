@@ -1,4 +1,6 @@
-# Exact replay proof PoC
+# Exact Replay Proof PoC
+
+当前 lineage 与 shared store 规范见 [`../../docs/shared-store.md`](../../docs/shared-store.md)，contract 资产见 [`../../docs/contracts.md`](../../docs/contracts.md)。本实验的 synthetic ELF-like、PE 和 Mach-O fixtures 证明受限格式/replay性质，不证明真实 Windows runtime 或 macOS codesign equivalence；不得据此放开 production write gate。
 
 Phase 1 Tasks 1.1 through 1.4 freeze the fixture corpus and result contract, implement independent JavaScript and Python synthetic exact replay PoCs, and cross-check every case through their process boundaries. Both PoC boundaries now have `maturity=mature-poc`: they independently replay from the frozen clean baseline, compare complete bytes before success, and emit schema-valid results with matching exit semantics and hashes. They remain PoCs rather than production patch paths.
 

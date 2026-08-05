@@ -10,6 +10,7 @@ import jsx from 'acorn-jsx'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
+import {trackedFiles as repositoryTrackedFiles, classifyTrackedFile as classifyRepositoryFile, scopeInventory as repositoryScopeInventory} from './lib/repository-roster.mjs'
 
 const ROOT = path.resolve(import.meta.dir, '..')
 const AcornJsx = Parser.extend(jsx())
@@ -206,22 +207,12 @@ export function applyFixes(source, findings) {
 
 export function trackedFiles() {
   const rosterPath = path.join(ROOT, 'exp/prose-wrap/tracked-files.json')
-  const roster = JSON.parse(readFileSync(rosterPath, 'utf8')).files
   try {
-    const gitFiles = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split('\n').filter(Boolean)
-    const expected = [...roster].sort()
-    const actual = [...gitFiles].sort()
-    if (JSON.stringify(expected) !== JSON.stringify(actual)) {
-      const missing = expected.filter((file) => !new Set(actual).has(file))
-      const added = actual.filter((file) => !new Set(expected).has(file))
-      throw new Error(`tracked-file roster drift: missing=[${missing.join(', ')}] added=[${added.join(', ')}]`)
-    }
-    return gitFiles
+    return repositoryTrackedFiles({root: ROOT, mode: 'worktree', rosterPath})
   } catch (caught) {
-    // `git archive` intentionally has no .git directory. Only that objective condition may fall back to the committed roster; real roster drift and other git errors stay fail-loud.
+    // `git archive` intentionally has no .git directory. Only missing Git metadata may fall back; roster drift remains fail-loud.
     if (caught.message?.startsWith('tracked-file roster drift:')) throw caught
-    return roster
+    return repositoryTrackedFiles({root: ROOT, mode: 'archive', rosterPath})
   }
 }
 
@@ -234,26 +225,14 @@ function matchesPrefix(file, prefixes) {
 }
 
 export function classifyTrackedFile(file, config = scopeConfig()) {
-  if (config.task_support_paths.includes(file)) return 'task-support-source-or-config'
-  // Generator source under a golden directory is developer source, not the generated artifact itself.
-  if (config.editable_override_paths.includes(file)) return 'editable-prose-source'
-  if (config.protocol_or_golden_paths.includes(file) || matchesPrefix(file, config.protocol_or_golden_prefixes)) {
-    return 'protocol-or-golden-excluded'
-  }
-  if (config.third_party_paths.includes(file)) return 'third-party-excluded'
-  const extension = path.extname(file)
-  const editableRoot = config.editable_root_paths.includes(file)
-  const editableTree = matchesPrefix(file, config.editable_prefixes)
-  if ((editableRoot || editableTree) && config.editable_extensions.includes(extension)) return 'editable-prose-source'
-  return 'non-text-excluded'
+  return classifyRepositoryFile(file, config)
 }
 
 export function scopeInventory(files = trackedFiles()) {
   const config = scopeConfig()
-  const entries = files.map((file) => ({ file, category: classifyTrackedFile(file, config) }))
-  const counts = Object.fromEntries(config.category_priority.map((category) => [category, 0]))
-  for (const entry of entries) counts[entry.category] = (counts[entry.category] ?? 0) + 1
-  return { entries, counts }
+  const inventory = repositoryScopeInventory({files, config})
+  const counts = Object.fromEntries(config.category_priority.map((category) => [category, inventory.counts[category] ?? 0]))
+  return {entries: inventory.entries, counts}
 }
 
 export function immutableHashes(inventory = scopeInventory()) {
@@ -308,11 +287,11 @@ export function fingerprintFindings(findings) {
   })
 }
 
-function residualLedger() {
+export function residualLedger() {
   const files = [
-    'docs/prose-wrap-markdown-residuals.json',
-    'docs/prose-wrap-js-residuals.json',
-    'docs/prose-wrap-python-residuals.json',
+    'scripts/prose-wrap-residuals/markdown.json',
+    'scripts/prose-wrap-residuals/javascript.json',
+    'scripts/prose-wrap-residuals/python-shell.json',
   ]
   return files.flatMap((file) => {
     const absolute = path.join(ROOT, file)
@@ -344,7 +323,7 @@ function residualLedger() {
         return { ...entry, kind: normalizedKind, previous: normalizedPrevious, next: normalizedNext, occurrence, ledger: file }
       })
     } catch (caught) {
-      if (caught.code === 'ENOENT') return []
+      if (caught.code === 'ENOENT') throw new Error(`required residual ledger is missing: ${file}`, {cause: caught})
       throw caught
     }
   })

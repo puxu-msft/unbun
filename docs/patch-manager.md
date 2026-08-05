@@ -1,0 +1,131 @@
+# Claude Code 双实现补丁管理器
+
+| 属性 | 值 |
+|---|---|
+| 本文回答 | JavaScript 与 Python 补丁器如何独立实现同一产品行为 |
+| 权威范围 | Feature、probe、依赖、transaction、CLI/TUI 边界和互操作不变量 |
+| 不负责 | Shared store 字段定义、平台证据细节、历史实施流水 |
+| 最近核对 | 2026-08-06 |
+| 核对依据 | `lib/patch/`、`python/cc-patch/src/cc_patch/`、`contract/`、`test/interop/` |
+
+## 两套第一等实现
+
+- JavaScript/Bun 入口：`unbun cc`，TUI 使用 Ink。
+- Python 入口：`ccpatch`，TUI 使用 Textual。
+
+两边分别拥有 feature、probe、dependency closure、store、lineage、transaction、CLI、JSON 和 TUI 核心。它们不 import、执行或通过 subprocess 调用对方核心。共享的是规格、schemas、vectors、golden、磁盘协议和公开进程边界测试。
+
+结果不一致时，任何一边都不自动成为真相。使用独立 fixture、真实二进制只读事实、runtime oracle 或已冻结规格裁决。
+
+## 当前 Feature
+
+| Feature | 作用 | 依赖 | 可逆性 |
+|---|---|---|---:|
+| `source-exec` | 等长切换 Bun source marker | 无 | 是 |
+| `agent-model` | 把受审计 model enum core 等长替换为 `string()` | 无 | 是 |
+| `channels` | 保留 capability check，解除后续注册门禁 | `source-exec` | 否 |
+| `session-gc` | 停止 retention cutoff 和其它会话 image-cache 清理 | 无 | 是 |
+| `draft-retention` | 停止草稿 sweep 并解除读取 TTL | 无 | 是 |
+
+Feature 名册会增长。两边必须同步，shared store 用 feature-set digest 阻止名册或字节语义不同的实现互相消费资产。
+
+## Feature 接口
+
+每套实现提供同等语义：
+
+```text
+name / title / description / requires / reversible / sites
+detect(full_bytes) -> status
+probe_windows(reader) -> windows
+detect_windows(windows) -> status
+observe_substates(bytes) -> complete vector
+replay_substates(clean, vector) -> expected bytes
+apply(mutable_bytes) -> edit count
+reverse(mutable_bytes) -> edit count  # 仅 reversible
+```
+
+状态为 `clean`、`patched`、`mixed` 或 `unsupported`。`apply` 和 `reverse` 必须先完整识别所有 essential sites，再修改任一字节；不能留下半补丁。
+
+## Probe 不变量
+
+Windowed probe 是性能路径，不是近似语义：
+
+- Candidate discovery 必须证明闭合；不确定时回退 full detect。
+- Source marker census 覆盖整个文件。
+- Agent-model 和 channels 允许跳过 decoy，但必须枚举全部有效 sites。
+- 跨窗口 feature 先合并原始 sites，再决定 identity 和 absent 占位。
+- Windowed 与 full 的 state、sites、detail codes 和完整 substates 逐项相同。
+
+## 依赖与目标集合
+
+Apply 自动加入依赖并按 registry 的确定性拓扑顺序 replay。移除仍被启用 feature 依赖的基础 feature 时拒绝，不隐式级联。TUI 和 CLI 只提交最终 target set；transaction 层统一解析依赖、baseline 和写入。
+
+`agent-model -> source-exec` 已被真实临时副本 runtime oracle 证伪。`channels -> source-exec` 仍按保守 contract 保留，必要性尚未获得同等级独立行为证据。
+
+## Transaction 边界
+
+写动作始终从 matching clean baseline 重放 final target set，不逐 feature 就地叠补丁，也不信任邻接 backup。Transaction 负责：
+
+- 平台 write gate。
+- Canonical target identity。
+- Cooperative lock。
+- Baseline 建立与 exact replay lineage。
+- 原子 temp／replace、mode 和 codesign。
+- 写后 probe、完整后验和失败回滚。
+- 多目标错误聚合与最高 severity exit。
+
+CLI/TUI 不直接操作 store 或 binary bytes。
+
+## CLI 与 TUI
+
+显式 status／profile 始终只读。裸非 TTY 入口只读；裸 TTY 进入全功能 TUI。显式 patch、revert 和 snapshot restore 是写入口。
+
+两个 TUI 共享行为场景：路径／feature filter、逐行切换、只切可见项的 `a`、unsupported disabled、依赖闭包、mixed replay、提交后重新 probe、再次提交和终端恢复。Screen-grid PTY oracle 验证真实布局，不只断言 ANSI bytes。
+
+## Interop 发布门
+
+发布矩阵至少覆盖：
+
+1. JS 建 baseline，Python 消费；反向同样成立。
+2. 一边 patch channels，另一边追加 agent-model，再交替移除并 revert all。
+3. Snapshot save/list/restore/rm 双向消费。
+4. Shared lock contention 和显式 stale cleanup。
+5. Same-version different-build 拒绝。
+6. JSON schema、错误 code 和 exit severity 一致。
+7. 两边对真实安装 binary 做只读 probe 差分。
+8. 临时副本 runtime oracle 和逐字节 revert。
+9. 两套 TUI 运行相同 PTY 场景。
+
+同实现 round-trip 和“两侧各自单测全绿”不能替代跨实现 E2E。
+
+## False-Green 防线
+
+- Frozen golden 不在日常测试中由被测实现生成。
+- Known-bad fixtures 必须继续击败归档的一代实现。
+- Normalization 只能去除时间、临时根、PID、hostname 等无关噪音；不得删除 state、sites、details、hash、code 或 boundary identity。
+- Clean checkout 从 committed HEAD 安装依赖并跑完整 suite。
+- Runtime oracle 缺前置条件时大声跳过，不伪造通过。
+- 每个正样本先机械证明被检结构存在，避免空跑。
+
+## 待改进事项
+
+### Claude 2.1.222 `channels` variant
+
+2026-08-06 只读跨版本 probe 发现 Claude `2.1.222` 的 `source-exec`、`agent-model`、`session-gc` 和 `draft-retention` 均可识别，但 `channels` 返回 `unsupported`、sites=0，detail code 为 `channels_decision_site_missing`。JavaScript 与 Python 的全 registry 跨版本测试都据此失败，说明它是双侧共享的站点规格兼容缺口，不是实现分歧。
+
+临时边界：2.1.222 上禁止应用或恢复 `channels`，其它已支持 feature 仍按各自状态工作。修复应先对该版本做只读静态取证，新增 audited decision variant 和双侧 fixture，再要求 full/windowed state、sites、details、substates 一致；不得为让测试绿而把 decision site 降为 optional 或模糊匹配。
+
+### 其它证据缺口
+
+- `channels -> source-exec` 的必要性需要独立 channel 行为 oracle。
+- Windows 和 macOS production write gate 等待平台证据。
+- 完整真实大小 clean build 的双实现交替 smoke 尚未成为常规 deterministic gate。
+
+稳定入口分别为 [`channels-source-exec-dependency`](roadmap.md#channels-source-exec-dependency)、[`platform-windows-runtime`](roadmap.md#platform-windows-runtime)、[`platform-macos-codesign`](roadmap.md#platform-macos-codesign) 和 [`real-size-alternating-smoke`](roadmap.md#real-size-alternating-smoke)；历史来源保留在 agents archive。
+
+## 相关文档
+
+- [Shared store](shared-store.md)
+- [Contract 资产](contracts.md)
+- [平台支持](platform-support.md)
+- [CLI 参考](cli-reference.md)

@@ -11,10 +11,20 @@ import {
   compareImmutableHashes,
   classifyTrackedFile,
   scopeInventory,
+  residualLedger,
   verifyImmutableBaseline,
 } from '../scripts/prose-wrap.mjs'
 
 describe('prose-wrap detector', () => {
+  test('loads all required residual ledgers from the producer-adjacent directory', () => {
+    const ledgers = new Set(residualLedger().map((entry) => entry.ledger))
+    expect(ledgers).toEqual(new Set([
+      'scripts/prose-wrap-residuals/markdown.json',
+      'scripts/prose-wrap-residuals/javascript.json',
+      'scripts/prose-wrap-residuals/python-shell.json',
+    ]))
+  })
+
   test('marks sentence-internal Markdown breaks as blocking fixes', () => {
     const source = 'This deliberately long sentence keeps explaining the same idea without ending\nand continues on the next physical line.\n'
     expect(source).toContain('ending\nand')

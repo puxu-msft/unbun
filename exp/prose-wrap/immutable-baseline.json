@@ -3,7 +3,7 @@
   "hashes": {
     ".claude/settings.json": "305171bcc0c48f6be37c2d146c154407eaa2e6a6ff8742ff6b1efb6e5d76c96a",
     ".gitignore": "5c69167b072d4ef3ab85fe24366883decfb3645696fecacc544efbc9c972facc",
-    "contract/golden/README.md": "96377e9796087228a2db52ac9da92836a83f9d01aacd2878c358af8329341395",
+    "contract/golden/README.md": "ee8fb5057b423c29e3babf6ff8313c64d3a909151418b3ea4bcb6623db9e5763",
     "contract/golden/SHA256SUMS": "4beabe6b358153db986f403457f7cac24278ca94a001fba66edbeb39bb264e0b",
     "contract/golden/claude-v1/synthetic-2.1.175-all-patched.bin": "3a8abf7b34a7c77f94d87e4939e380d6c075d85f6bedbc387c8ac0d5c9fee650",
     "contract/golden/claude-v1/synthetic-2.1.175-clean.bin": "0a067e12954675a56d6a2aa25c4180c1746005d5cd9e438607d0fb913355ff61",
@@ -40,12 +40,12 @@
     "contract/vectors/lineage-v1/fixtures/lineage-cases.json": "23a160e1a9d23168e36be2f48a7e3cb85adcf73cfe72f6a797badc17b54b5466",
     "contract/vectors/lineage-v1/fixtures/lineage-expected.json": "8657410def6af624b96cdf0b6a7864508c8c1c56b3dbc6f165bc7104384cb874",
     "contract/vectors/lineage-v1/manifest.json": "59565eae2933de38f11bd2108350e23fb4dd61dbfd10ee4075d129cac591b505",
-    "contract/vectors/platform-writes-v1.json": "197fea6c179c4ef94c749c58397ee682b00002ee330a984a0f9ddf0a7d888b77",
+    "contract/vectors/platform-writes-v1.json": "45577a088713ef5d7c75f471a13847df8115a141b0faca23514d65d38a179b56",
     "contract/vectors/store-v1/fixtures/store-cases.json": "b60d927ae6790b166ba369b11bb6eb89f904271d7dd44a8038ff4d45ab798015",
     "contract/vectors/store-v1/fixtures/store-expected.json": "19c9482b56c2a77dd2cb6c6d7b0ec1f563a78ae7fd21b90bc5c86aa42c31d53d",
     "contract/vectors/store-v1/manifest.json": "b8ee4b2c2a2667c6e6d2c187eaae76fbe0b8abd02f7251229d796dc9981f2b8b",
     "contract/vectors/transaction-v1.json": "ee981dc962749605d231c4fa5996c640c5eb47a377aaae0066170ce2e73e7517",
-    "docs/session-gc/oracle-result.json": "d6a4ab5535b18f8c19d930783fa6eda816babe8398d738daf6d7d6b8ec085d11",
+    "docs/agents/session-retention/archive-2026-08-05/oracle-result.json": "d6a4ab5535b18f8c19d930783fa6eda816babe8398d738daf6d7d6b8ec085d11",
     "exp/exact-replay/fixtures/macho/manifest.json": "a38b3db0993d40a4f37b25581a21c7dc86cae919f259fcab706ac6f5750fa5ce",
     "exp/exact-replay/fixtures/macho/platform-gate.json": "072abaaab45092b317a87990ccacfc211bdd682abde1701b304ace47682fa542",
     "exp/exact-replay/fixtures/macho/source-header.bin": "2abf3ca7eaa43f4557d10d61fa77ea0b73856212328f9b1e635325ed192dae2e",
@@ -72,13 +72,14 @@
     "exp/js-tui-poc/package.json": "fdf5e72fa4f71fa3d112848a61f7e880f93261c68f7991305179f63c058e1e47",
     "python/cc-patch/SOURCE_BASELINE.sha256": "9d366f6ad23286ba8b54a9c4dfb0573644682f3a9aecea0312981814bb18931b",
     "python/cc-patch/pyproject.toml": "f69a1b130484db66cce700def30a686b2c69f056bbe29e44e7bf11f78a8678df",
-    "python/cc-patch/src/cc_patch/data/platform-writes-v1.json": "197fea6c179c4ef94c749c58397ee682b00002ee330a984a0f9ddf0a7d888b77",
+    "python/cc-patch/src/cc_patch/data/platform-writes-v1.json": "45577a088713ef5d7c75f471a13847df8115a141b0faca23514d65d38a179b56",
     "python/cc-patch/tests/golden/synthetic-2.1.175-all-patched.bin": "3a8abf7b34a7c77f94d87e4939e380d6c075d85f6bedbc387c8ac0d5c9fee650",
     "python/cc-patch/tests/golden/synthetic-2.1.175-clean.bin": "0a067e12954675a56d6a2aa25c4180c1746005d5cd9e438607d0fb913355ff61",
     "python/cc-patch/tests/golden/synthetic-all-patched.bin": "bbb422289a88823e89775d92db236496c41bae3f373a0d2995e7cfc3428cfe89",
     "python/cc-patch/tests/golden/synthetic-clean.bin": "22c51f23f9c92c7d7079137799e0179773fbcc3afebc4c6e1035adf80af9fac9",
     "python/cc-patch/uv.lock": "65e903645ed9635aab73effd88b7ce3368d972604e4f5cd2cfa554cbbcd853c9",
     "test/fixtures/.gitignore": "05b91671949ca7226e83d31ea0e768e859c25eeb38e22f153daa1a7ed66aba06",
-    "test/pty/scenarios.json": "d4fa2b6c541ada47ee1f30189764739f40ecde5f0e8f07b928c3b8fa3aa2cd64"
+    "test/pty/scenarios.json": "d4fa2b6c541ada47ee1f30189764739f40ecde5f0e8f07b928c3b8fa3aa2cd64",
+    "docs/agents/documentation-architecture/archive-2026-08-06/migration-receipt.json": "2c0d002036391051791ce844ca118ee0412dad7abacd568638bf90cd3850400f"
   }
 }

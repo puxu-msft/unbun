@@ -1,0 +1,104 @@
+# unbun 当前架构
+
+| 属性 | 值 |
+|---|---|
+| 本文回答 | 系统由哪些子系统组成，它们在哪里，如何交换数据 |
+| 权威范围 | 当前代码的 system／container 视图 |
+| 不负责 | Bun 字节布局细节、shared store wire format、历史设计过程 |
+| 最近核对 | 2026-08-06 |
+| 核对依据 | `cli.mjs`、`lib/`、`python/cc-patch/`、`contract/`、`test/interop/` |
+
+## 系统边界
+
+unbun 包含三个并列子系统：
+
+1. **通用 Bun SFX 静态工具**：`extract`、`assets`、`split`、`layout`、`diff` 和 `rebuild`。静态命令只读取目标文件，不执行目标二进制。
+2. **Claude Code 只读运行时内省**：`cc run`、`cc introspect` 和 `cc patch-loader-hook`。它们复制目标、对副本打等长 loader-hook 桩并运行副本；live binary 保持只读。
+3. **Claude Code 双实现补丁管理器**：JavaScript/Bun 的 `unbun cc` 与 Python 的 `ccpatch`。两套实现各自实现 feature、probe、store、transaction、CLI 和 TUI，只通过共享 contract 与磁盘 store 互操作。
+
+## 顶层组件
+
+| 组件 | 位置 | 职责 |
+|---|---|---|
+| CLI 分发 | `cli.mjs` | 路由通用命令和 `cc` 命名空间 |
+| ELF／raw reader | `lib/bun-binary.mjs`、`lib/io/`、`lib/patch/io/` | 提供按需字节读取和 ELF metadata |
+| Bun module graph | `lib/module-graph.mjs` | 定位 trailer、解码 blob 记录并自证边界 |
+| 静态工具 | `lib/extract.mjs`、`lib/split.mjs`、`lib/layout.mjs`、`lib/diff.mjs` | 生成 app、模块、布局和结构 diff |
+| JS patch manager | `lib/patch/` | JavaScript feature、store、transaction、CLI、Ink TUI |
+| Python patch manager | `python/cc-patch/src/cc_patch/` | Python feature、store、transaction、CLI、Textual TUI |
+| 语言中立 contract | `contract/` | Schemas、vectors、golden 和平台矩阵 |
+| 跨实现测试 | `test/interop/`、`test/pty/` | 公开 CLI、store、fault、runtime 和 TUI 互操作 |
+
+## 通用 SFX 数据流
+
+```mermaid
+flowchart TD
+  binary["Bun SFX binary"] --> reader["raw/ELF reader"]
+  reader --> graph["StandaloneModuleGraph decoder"]
+  graph --> extract["extract entry bundle"]
+  graph --> assets["extract non-entry blobs"]
+  extract --> beautify["esbuild beautify"]
+  extract --> split["Acorn module split"]
+  reader --> layout["layout accounting"]
+  graph --> layout
+  split --> index["modules/index.json"]
+  index --> diff["structural diff"]
+```
+
+`split.mjs` 消费已经提取的 app 源，不静态依赖 `extract.mjs`；`cli.mjs` 负责编排二进制输入的完整数据流。格式知识只定居在 module graph 层，下游不重复解码原始记录。
+
+## 双实现边界
+
+JavaScript 与 Python 的内部组织可以不同，但必须对以下可观察边界一致：
+
+- Feature 名称、metadata、依赖和状态。
+- Windowed probe 与 full probe 的 state、sites、details 和 substates。
+- Shared store identity、manifest、blob、snapshot 和 lock。
+- Transaction 结果、错误 code、退出码和回滚后验。
+- CLI JSON envelope 和 TUI 提交的最终 target feature set。
+
+两套实现不得 import、subprocess 调用或通过 RPC 复用对方的 feature／store／transaction 核心。`contract/` 和 frozen fixtures 是共同输入，不是某一实现的输出投影。
+
+## 写入边界
+
+读、执行副本和修改 live target 是三个独立能力面：
+
+| 能力 | 是否执行目标 | 是否写 live target |
+|---|---:|---:|
+| 通用静态命令 | 否 | 否 |
+| `cc run`／`cc introspect` | 只执行临时副本 | 否 |
+| `status`／`profile`／store root／snapshot list | 否 | 否 |
+| 显式 `patch`／`revert`／snapshot restore | 否 | 是，受平台 gate、baseline、lock 和 transaction 保护 |
+
+裸非 TTY 入口只读。生产写权限只能由显式 mutating 子命令授予。
+
+## 性能结构
+
+Raw reader 使用 mmap 主路径和 pread 回落，避免把完整 250MB 级二进制常驻为单一 Buffer。Windowed probe 先做闭合的锚点 census，再合并小窗；无法证明 candidate 完整时回退 full detect。Windowed 与 full 的结构化结果必须逐项相同。
+
+`split` 的主要成本是解析完整入口 bundle，而不是写文件。Acorn 仍是当前实现，因为替代 parser 的端到端 AST 物化成本或 Bun 兼容边界不满足要求；实验记录保存在 agents archive。
+
+## 安全与错误传播
+
+- 外部命令使用 argv 数组，不拼 shell 字符串。
+- 路径身份与写入对象都使用 canonical path。
+- Baseline 在 binary 之前持久化并重新验证。
+- Lock release、codesign 或 rollback 错误不能覆盖主体错误。
+- 未启用平台和未知 binary variant 均 fail closed。
+- Archive 代码不被 production import。
+
+## 首轮系统评审沉淀
+
+首次 L0～L5 分层评审验证了六条承重不变量：clean baseline 是恢复真相源、baseline 不进入 launcher 扫描区、不可逆 channels 无 baseline 时拒绝猜造、双实现只通过磁盘协议互操作、平台写 gate fail closed、canonical path 同时决定写入对象和 identity。
+
+评审同时证明“按实现分线”不足以覆盖合并态：JavaScript 侧修复的 symlink blocker 在 Python 侧原样存活，直到 merged-state review 才发现。因此，单侧 blocker 默认要求另一侧证否，跨实现 seam必须进入整体复核。
+
+## 待改进事项
+
+当前平台缺口、跨实现边界语义和写路径内存放大集中记录在 [`roadmap.md`](roadmap.md)。本文只保留架构影响摘要，不维护第二份待办清单。
+
+## 相关文档
+
+- [Bun SFX 格式](bun-sfx-format.md)
+- [CLI 参考](cli-reference.md)
+- [文档索引](README.md)

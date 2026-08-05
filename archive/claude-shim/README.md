@@ -1,10 +1,10 @@
-> **ARCHIVED** — PoC/实验 provenance，勿运行。能力已迁入 `tools/unbun/`（`lib/` + `cli.mjs`）。见 [`../../docs/spec.md`](../../docs/spec.md)。
+> **ARCHIVED** — PoC/实验 provenance，勿运行。能力已迁入 `tools/unbun/`（`lib/` + `cli.mjs`）。见 [`../../docs/architecture.md`](../../docs/architecture.md)。
 
 # claude-shim — 极简入口 + 从抽取的外置资源运行 claude
 
 在学习研究时，我们已经从 `claude` binary \(229MB\) 提取了 app.js + .node ELF 的外置资源。本实验尝试构造一个极简 shim 入口，它找到方式从外置资源加载运行，就像原先的 `claude` 一样。
 
-详见上级 [FINDINGS.md](../FINDINGS.md)(提取 / 注入 / thin-loader / 标准 bun 复刻 / 体积构成 / 字节码不保护源码)。
+详见上级 [FINDINGS.md](../../docs/bun-sfx-format.md)(提取 / 注入 / thin-loader / 标准 bun 复刻 / 体积构成 / 字节码不保护源码)。
 
 ## 方法一 thin-loader
 

@@ -1,0 +1,164 @@
+# unbun 路线图与待改进事项
+
+| 属性 | 值 |
+|---|---|
+| 本文回答 | 哪些事项仍开放、证据是什么、下一动作和验收 oracle 是什么 |
+| 权威范围 | 全项目唯一 improvement registry |
+| 不负责 | 已关闭缺陷历史、当前架构全文、一次性任务清单 |
+| 最近核对 | 2026-08-06 |
+
+## 状态词
+
+- `open`：证据足以据此行动，下一步可执行。
+- `blocked`：目标成立，但缺平台、fixture、授权或先决决定。
+- `deferred`：当前不实施，带现象触发的 observation endpoint。
+- `needs-decision`：存在会改变契约或用户可观察行为的真实分叉。
+- `unverified`：只有可疑观察，尚无同题 failure scenario／oracle。
+- `closed`／`not-a-defect`：只在来源归档中保留，不占当前路线图。
+
+## 平台证据
+
+### `platform-windows-runtime`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `platform-evidence` |
+| state | `blocked` |
+| topic | `dual-patch-manager` |
+| 当前行为 | PE32+ parser 和 synthetic exact replay 已证明；production implementation 存在；真实 Windows runtime 未运行，write gate 为 `disabled-pending-runtime` |
+| 临时边界 | Windows target mutation 保持禁用；store-only 操作不受该 gate 管理 |
+| 下一动作 | 在 Windows 主机运行双向 baseline/snapshot/lock、real temporary Claude runtime、binary-in-use quarantine 和逐字节 revert |
+| acceptance_oracle | 两套公开 CLI 交替写同一 temporary target/store，错误和最终 bytes 一致；原件 hash 不变 |
+| source_backlinks | `CC-P1`、platform vector |
+
+### `platform-macos-codesign`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `platform-evidence` |
+| state | `blocked` |
+| topic | `dual-patch-manager` |
+| 当前行为 | Thin Mach-O parser 和 synthetic normalization proven；真实 ad-hoc codesign equivalence 未证明，gate 为 `disabled-not-proven` |
+| 临时边界 | macOS target mutation 保持禁用 |
+| 下一动作 | 在 macOS 对同一 clean temporary binary 比较原签名、移签名、patch、ad-hoc resign、revert 和 failure rollback |
+| acceptance_oracle | 两侧归一化 bytes、feature states、lineage 和可执行后验一致 |
+| source_backlinks | `CC-P2`、platform vector |
+
+## Feature 与兼容性
+
+### `channels-source-exec-dependency`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `needs-decision` |
+| state | `blocked` |
+| topic | `dual-patch-manager` |
+| 当前行为 | Contract 保留 `channels -> source-exec`；必要性没有同等级 channel 注册行为证据 |
+| 临时边界 | 保守保留依赖，不据未证明观察移除 |
+| 下一动作 | 用隔离 channel endpoint 和 clean temporary Claude 比较 channels-only 与 channels+source-exec 的注册和消息流 |
+| acceptance_oracle | Capability registration 和受控消息流直接证明有／无依赖，不以 marker 状态替代 |
+| source_backlinks | `CC-P3`、source-exec runtime findings |
+
+### `claude-2-1-222-channels-variant`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `open` |
+| topic | `dual-patch-manager` |
+| failure_scenario | 只读 probe Claude 2.1.222 时，`channels` 返回 `unsupported`、sites=0、`channels_decision_site_missing`；其它四个 feature 均支持 |
+| evidence_revision | installed Claude 2.1.222，2026-08-06；JS/Python 全 registry cross-version tests 独立收敛 |
+| 临时边界 | 2.1.222 上禁止应用或恢复 channels；不得把 decision site 降为 optional |
+| 下一动作 | 静态取证新的 decision grammar，新增 audited variant 和双侧独立 fixture |
+| acceptance_oracle | JS/Python full/windowed 对 2.1.222 报非 unsupported、sites>0，details/substates 一致；mutation 焊死旧 grammar 时新 fixture变红 |
+| source_backlinks | `migration-found-claude-2-1-222-channels` |
+
+### `real-size-alternating-smoke`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `platform-evidence` |
+| state | `deferred` |
+| topic | `dual-patch-manager` |
+| 当前行为 | 完整交替矩阵使用 deterministic frozen fixture；真实大小 binary 只覆盖只读差分和 agent-model temporary runtime |
+| 下一动作 | 获得可安全复制的当前 clean build后，在 temporary store跑channels→agent-model→移除channels→revert all |
+| acceptance_oracle | 两套 CLI 全程交替，最终逐字节等于 clean；记录 wall clock、RSS和原件hash |
+| observation_endpoint | 出现真实大小 fixture 或 synthetic 与真实 I/O 行为分歧时执行 |
+| source_backlinks | `CC-P4` |
+
+## 跨实现语义
+
+### `boundary-input-contract`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `needs-decision` |
+| state | `open` |
+| topic | `repository-review` |
+| failure_scenario | 无效路径、目录、垃圾 bytes 等边界输入下，两套公开入口的 exit、`probe_error` 和 feature projection 存在分歧 |
+| 当前建议 | 以结构化 `probe_error` 和 schema 已留字段为候选方向；不能由任一实现既有行为自动成为规范 |
+| 下一动作 | 冻结边界输入 differential corpus，逐项决定统一语义，再双侧实现 |
+| acceptance_oracle | 每个 corpus case 的 JSON shape、code、exit 和是否写盘双侧一致，known-bad mutation能击穿 |
+| source_backlinks | `L4-02`、`L4-06/07` |
+
+### `windows-store-root-validation`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `open` |
+| topic | `repository-review` |
+| 当前行为 | Review 记录 win32 store root 校验仍需对账 |
+| 下一动作 | 用 Windows path vectors 和公开 store root command复现，区分 parser实现与 platform runtime缺口 |
+| acceptance_oracle | Drive/UNC/Unicode/未展开变量输入双侧同结果；真实 Windows host复核 platform-specific 行为 |
+| source_backlinks | `L4-06` |
+
+## 性能与稳定性
+
+### `write-memory-amplification`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `unverified` |
+| state | `open` |
+| topic | `repository-review` |
+| 观察 | 250MB 写事务曾观测约 3.48GB 峰值 RSS，约 13 倍放大 |
+| 分量 | 单机历史测量，足以建立性能调查，不足以断言当前根因或所有平台表现 |
+| 下一动作 | 在固定 fixture 下分段测 reader、baseline copy、replay、temp、post-verify 的 allocation/RSS；区分并发和缓存 |
+| acceptance_oracle | 可重现实验定位主要分配阶段；优化后结果 bytes和rollback语义不变，峰值有明确回归阈值 |
+| source_backlinks | `L3B-11` |
+
+### `extract-beautify-memory`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `maintenance` |
+| state | `deferred` |
+| topic | `bun-sfx-tooling` |
+| 当前行为 | Raw reader已按需读取；extract峰值仍由esbuild beautify完整物化大app主导 |
+| 下一动作 | 评估惰性／流式输出或可选跳过beautify，不改变extract权威app bytes |
+| observation_endpoint | 用户报告内存压力，或更大bundle使当前流程无法完成 |
+| acceptance_oracle | 同一app输出可解析、manifest相同、峰值降低；失败显式传播 |
+| source_backlinks | `P4` remaining option |
+
+### `experimental-pty-flake`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `open` |
+| topic | `repository-review` |
+| failure_scenario | `exp/js-tui-poc/pty.test.mjs` 在全量并发下历史上约1/3偶发失败，单独连跑5/5通过；它被顶层 `bun test` 扫入发布判据 |
+| 临时边界 | 单次全量绿不能作为无条件时序证据；生产PT​​Y suite与PoC suite分开报告 |
+| 下一动作 | 复现并记录缺失screen state／进程时序，决定隔离测试还是修等待条件，不能只增timeout |
+| acceptance_oracle | 全量并发和单独重复均稳定；positive control仍能打红，终端恢复不退化 |
+| source_backlinks | L4 merged review flake |
+
+## 已关闭的性能选择
+
+- Full binary reader 已改为 mmap 主、pread 回落；不是开放路线图项。
+- Oxc eager AST 在当前 Bun工具端到端比Acorn慢，lazy/raw transfer在Bun不可用；保留Acorn是已评估决定，不是待办。
+
+## 新事项登记规则
+
+新增条目必须给稳定 ID、statement kind、state、failure scenario或缺失的证据环、临时边界、下一动作、acceptance oracle和来源 backlinks。只有标题或“以后优化”不构成可执行路线图。

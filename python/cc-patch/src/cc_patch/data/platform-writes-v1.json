@@ -34,7 +34,7 @@
             "python"
           ],
           "evidence": [
-            "docs/shared-store-format.md",
+            "docs/shared-store.md",
             "contract/vectors/store-v1/manifest.json",
             "test/interop/alternating-cli.test.mjs",
             "test/interop/baseline-replay.test.mjs",
@@ -57,7 +57,7 @@
           "agent_model_dependency": "refuted",
           "channels_dependency": "contract-preserved-runtime-not-independently-proven",
           "evidence": [
-            "docs/source-exec-runtime-findings.md",
+            "docs/agents/dual-patch-manager/archive-2026-08-05/source-exec-runtime-dependency-findings.md",
             "exp/agent-model-runtime/runtime_probe.py",
             "contract/vectors/feature-claude-v1/fixtures/dependency-expected.json"
           ]
@@ -95,7 +95,7 @@
             "python"
           ],
           "evidence": [
-            "docs/shared-store-format.md",
+            "docs/shared-store.md",
             "contract/vectors/store-v1/manifest.json",
             "test/contract/vector-integrity.test.mjs"
           ]
@@ -145,7 +145,7 @@
             "python"
           ],
           "evidence": [
-            "docs/shared-store-format.md",
+            "docs/shared-store.md",
             "contract/vectors/store-v1/manifest.json",
             "test/contract/vector-integrity.test.mjs"
           ]

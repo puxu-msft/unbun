@@ -1,7 +1,7 @@
 # patch-the-claude-binary
 
 > **ARCHIVED**（2026-07-10 归档）— 本文是 `unbun` 工具的**前身探索文档**，已被 [`tools/unbun/`](../) 取代。**现状：部分沿用、部分被证伪。** ① 本文探索的能力（提取内嵌 bundle + 美化、二进制无完整性闸、等长 loader-hook 注入只读探针、标准 `bun` 直跑提取物、`bun build --compile` 重打包、dump 内嵌资产）已**升级为版本无关、可测、可组合**的正式实现，迁入 [`../lib/`](../lib) + [`../cli.mjs`](../cli.mjs)（Stage 0-5 全完成）——各归档脚本的具体去向见其头部 `ARCHIVED` banner。
-> ② 但本文对**二进制尾部结构**的模型（「其后到 EOF 是 TOC」「最后 48 字节是自引用 footer 指针」）经实测**被证伪**：真 `StandaloneModuleGraph`（`Offsets` 头 + 52 字节定长记录）落在 `.bun` section 内、`---- Bun! ----` trailer **之前**（不到 EOF），那 48 字节实为 ELF section header table。权威事实见 [`../docs/FINDINGS-phase0.md`](../docs/FINDINGS-phase0.md)、当前设计见 [`../docs/spec.md`](../docs/spec.md)。
+> ② 但本文对**二进制尾部结构**的模型（「其后到 EOF 是 TOC」「最后 48 字节是自引用 footer 指针」）经实测**被证伪**：真 `StandaloneModuleGraph`（`Offsets` 头 + 52 字节定长记录）落在 `.bun` section 内、`---- Bun! ----` trailer **之前**（不到 EOF），那 48 字节实为 ELF section header table。权威事实见 [`../docs/bun-sfx-format.md`](../docs/bun-sfx-format.md)、当前设计见 [`../docs/architecture.md`](../docs/architecture.md)。
 > **正文保留作历史，未重写**；被证伪句已加删除线并就地注解。
 
 已知：
@@ -25,7 +25,7 @@
 
 文件末尾有魔数 `---- Bun! ----`（2.1.191 在 byte 239390536 处），~~其后到 EOF 是一张**模块/资产表（TOC）**，每条记录是 `{ 绝对偏移 u64, 长度 u64, …flags }`，最后 48 字节是自引用 footer 指针~~。最后 48 字节实测：
 
-> ❌ **实测证伪**（见 [`../docs/FINDINGS-phase0.md`](../docs/FINDINGS-phase0.md) B1/P0-a 核验）：那 48 字节是 ELF `.shstrtab` 的 `Elf64_Shdr`（ELF section header table）、**非 Bun footer**；真 module-graph（`Offsets` 头 + 52 字节定长记录）落在 `.bun` section 内、`---- Bun! ----` trailer magic **之前**，并不延伸到 EOF、也无「自指针 footer」。下方 hexdump 与「footer 自指针 / TOC 到 EOF」推断均属被证伪的旧模型，保留仅作历史。
+> ❌ **实测证伪**（见 [`../docs/bun-sfx-format.md`](../docs/bun-sfx-format.md) B1/P0-a 核验）：那 48 字节是 ELF `.shstrtab` 的 `Elf64_Shdr`（ELF section header table）、**非 Bun footer**；真 module-graph（`Offsets` 头 + 52 字节定长记录）落在 `.bun` section 内、`---- Bun! ----` trailer magic **之前**，并不延伸到 EOF、也无「自指针 footer」。下方 hexdump 与「footer 自指针 / TOC 到 EOF」推断均属被证伪的旧模型，保留仅作历史。
 
 ```
 0000 0000 0000 0000          # 0

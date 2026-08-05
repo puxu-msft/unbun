@@ -1,5 +1,7 @@
 # P6 spike — 换 acorn → 更快解析器？评估结论：**保 acorn**
 
+当前解析架构见 [`../../docs/architecture.md`](../../docs/architecture.md)，Bun SFX 格式见 [`../../docs/bun-sfx-format.md`](../../docs/bun-sfx-format.md)。本实验只比较 parser 可行性与端到端成本，不是 production benchmark；输入、运行时和 AST materialization 路径变化后必须重新测量。
+
 `split` 的绝对主导耗时是 `splitModules` 用 acorn 全解析 19MB app 源（~3s），也是测试套件 ~29s 的真凶。本 spike 评估用更快的解析器（`Bun.Transpiler` / `oxc-parser` / `@swc/core`）替代 acorn 拿模块边界。
 
 **结论：没有可行候选更快——保 acorn。** 真正理由不是「纯 JS 永胜 Rust」，而是两条对本工具的硬约束：oxc 默认 eager 路端到端比 acorn 更慢（访问 `.program` 触发整棵 ESTree 物化），而唯一能绕开它的 lazy/raw-transfer 剪枝路**在 Bun 上直接抛错不可用**、且即便在 node 上也暴露 native 非 ESTree AST（要重写整个识别层）。详见下。

@@ -3,7 +3,7 @@
 
 它要裁决的是本次工作里**唯一一个「判错会导致静默数据丢失」的假设**：两个 feature 声明 `requires: []`，依据是「锚点与 agent-model 同处一个模块 blob，而 agent-model 已被真机实测证明源码补丁在保留 `@bytecode` marker 时照样生效」。
 
-那是**结构性推断加旁证**，不是对 retention 路径本身的测量。反证也确实存在：retention 相关的字符串常量在 bytecode 区**有副本**，而 agent-model 的 describe 文本没有（见 `docs/session-gc/findings.md` §4）。若该模块运行时真的走 bytecode，源码补丁**静默失效**——用户以为会话受保护，实际照删。
+那是**结构性推断加旁证**，不是对 retention 路径本身的测量。反证也确实存在：retention 相关的字符串常量在 bytecode 区**有副本**，而 agent-model 的 describe 文本没有（见 `docs/session-retention.md` §4）。若该模块运行时真的走 bytecode，源码补丁**静默失效**——用户以为会话受保护，实际照删。
 
 ## 它凭什么算数
 

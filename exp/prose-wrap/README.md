@@ -1,4 +1,8 @@
-# Prose-wrap parser PoC
+# Prose-wrap Parser PoC
+
+本实验选择能提供 source ranges 的成熟 parser，并记录它们能证明和不能证明的边界。当前维护流程见 [`../../docs/development.md`](../../docs/development.md)，测试与 oracle 见 [`../../docs/testing.md`](../../docs/testing.md)。初次全仓清理报告已归入 [`../../docs/agents/prose-quality/archive-2026-08-05/`](../../docs/agents/prose-quality/archive-2026-08-05/README.md)。
+
+Residual ledgers 已移至 `scripts/prose-wrap-residuals/`；本目录保留 parser PoC、scope、tracked roster 和 immutable baseline。
 
 本实验决定全项目硬换行清理能否复用成熟 parser 提供 source range，而不是手写多语言 lexer。Parser 只回答「这段字节是不是 Markdown prose／源码注释／Python docstring」，不回答「作者是否为了列宽折行」；后者仍需 gold corpus、高置信规则和人工残余账。
 
@@ -22,7 +26,7 @@
 
 ```bash
 bun exp/prose-wrap/parser-poc.mjs
-bunx prettier docs/session-gc/findings.md --prose-wrap never --no-config --no-editorconfig
+bunx prettier docs/session-retention.md --prose-wrap never --no-config --no-editorconfig
 ```
 
 `parser-poc.mjs` 的结果是 parser 覆盖率 oracle，不是硬换行完成证明。初次全仓清理仍须对 parser 观察到的每个物理 break 建立闭合 ledger。

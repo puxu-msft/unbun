@@ -205,7 +205,7 @@ describe('public CLI agent-model runtime oracle', () => {
       console.warn(
         '[runtime-oracle SKIPPED] clean claude is present but not authenticated '
         + `(client stderr: ${JSON.stringify((cleanOracle.result?.client?.stderr || '').slice(0, 120))}). `
-        + 'This release gate requires a logged-in session; see docs/dual-implementation-acceptance.md. '
+        + 'This release gate requires a logged-in session; see docs/agents/dual-patch-manager/archive-2026-08-05/implementation-acceptance.md. '
         + 'Run in an authenticated environment to exercise it.',
       )
       return

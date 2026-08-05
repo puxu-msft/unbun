@@ -1,4 +1,6 @@
-# Agent model runtime dependency probe
+# Agent Model Runtime Dependency Probe
+
+当前 feature 依赖见 [`../../docs/patch-manager.md`](../../docs/patch-manager.md)，runtime oracle 安全边界见 [`../../docs/testing.md`](../../docs/testing.md)。本实验执行真实 Claude 临时副本，只能在显式授权和隔离条件下运行；默认测试不执行它，也不修改 live binary。
 
 This experiment runs three temporary copies of a clean Claude Code binary against an isolated localhost Anthropic Messages mock:
 
