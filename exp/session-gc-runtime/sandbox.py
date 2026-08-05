@@ -416,6 +416,26 @@ def fingerprint_real_claude_dir() -> str:
     return digest.hexdigest()
 
 
+def count_stale_transcripts(days: int = 30) -> int:
+    """真实 `~/.claude/projects` 下 mtime 超过 `days` 天的转录数。
+
+    这是比全目录指纹**更有鉴别力**的事后核对：默认 retention cutoff 就是 30 天，一次真 sweep
+    会把它们全删光；而正常会话只新增转录，不会让这个数下降。指纹则会被本会话自己的写入淹没。
+    """
+    root = REAL_CLAUDE_DIR / "projects"
+    if not root.exists():
+        return 0
+    cutoff = __import__("time").time() - days * 24 * 3600
+    count = 0
+    for path in root.rglob("*.jsonl"):
+        try:
+            if path.lstat().st_mtime < cutoff:
+                count += 1
+        except OSError:
+            continue
+    return count
+
+
 if __name__ == "__main__":
     import json
     import tempfile

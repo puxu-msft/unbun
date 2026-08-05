@@ -10,6 +10,11 @@ GOLDEN_VERSION = "2.1.175"
 # 历史 2.1.175 那对**冻结不动**，它是从退役实现逐字节核对迁入的证据。跨 feature apply 的
 # oracle 改用五 feature 的 claude-v2 对：它是 v1 clean 字节的严格超集（前 1031 字节逐字节
 # 相同），差异恰好是追加的四段新站点。
+#
+# 这里读的是 `tests/golden/` 下的私有副本而不是 `contract/golden/claude-v2/` 源。副本不是疏漏：
+# `test_contract_consumption.py::test_shared_golden_sha256sums_are_verified_and_private_copies_match`
+# 遍历 `SHA256SUMS` 的每一行，要求每个 shared golden 都有逐字节相同的私有副本，任一侧单独变动
+# 都会失败。改 contract 侧 golden 时必须同步 `cp` 过来。
 HISTORICAL_CLEAN_GOLDEN = GOLDEN_DIR / f"synthetic-{GOLDEN_VERSION}-clean.bin"
 HISTORICAL_ALL_PATCHED_GOLDEN = GOLDEN_DIR / f"synthetic-{GOLDEN_VERSION}-all-patched.bin"
 CLEAN_GOLDEN = GOLDEN_DIR / "synthetic-clean.bin"

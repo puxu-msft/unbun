@@ -63,9 +63,10 @@ function countOccurrences(buf, needle, start, end) {
 }
 
 let mini // 含注入 magic 的 fixture 路径（共享 FS 缓存、跨 test-run 复用）
+// hook 超时同 `test/split.test.mjs` 的说明：冷启动重活不该受 5 秒默认 hook 超时约束。
 beforeAll(() => {
   mini = cachedMiniFixture({ doubleMagic: true }).miniPath
-})
+}, 120_000)
 
 test('injected literal magic lands in .bun window before the real trailer (≥2 occurrences)', () => {
   const { buf, sections } = bufAndSections(mini)

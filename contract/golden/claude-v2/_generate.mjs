@@ -20,11 +20,28 @@ const HISTORICAL_CLEAN = new URL('../claude-v1/synthetic-2.1.175-clean.bin', imp
 
 // 逐字复刻真机 2.1.220 的 minified 形态。片段之间留填充，使锚点不落在彼此的文法窗里互相干扰。
 const FILLER = 'x'.repeat(96)
+
+// image-cache 站点的日志函数名。**刻意取一个不同于所有已审计拼写的名字**：真机 2.1.214 是
+// `T(`，2.1.217/2.1.220 是 `w(`，JS 本地合成语料用 `qq7(`。这个 feature 曾经真的把 `w` 焊进
+// 文法，于是 2.1.214 被误报 `unsupported`，而两侧单元测试全绿——夹具都从同一版本复制而来。
+//
+// 取独立名字之后，golden 与其他语料构成双向 oracle：实现若焊死真机／本地拼写，golden 变红；
+// 若反过来焊死 golden 这个名字，其他合成语料变红。任何单一名字都能被写死，两个不同来源的
+// 名字不能同时被同一个常量满足。
+//
+// 这份枚举只声明**截至当前已审计**的拼写，不冒充未来所有 Claude build 的完备集合。将来审计新
+// build 发现第三种真机拼写时，先把它追加到这个具名集合，再判断 golden 是否仍独立。具名常量让
+// 文档与生成期闸门引用同一个概念，避免散落的手写两元素数组被误读成「任一未来拼写」。
+const AUDITED_NON_GOLDEN_LOGGER_SPELLINGS = Object.freeze(['T', 'w', 'qq7'])
+
+// 多字符且含数字，顺带证明文法没有假设 logger 是单字符。它把两个 golden 各撑到 2012 字节。
+const IMAGE_CACHE_LOGGER = '$z9'
 const SNIPPETS = [
   // session-gc:cutoff
   'function RG(e){let r=(us()||{}).cleanupPeriodDays??etf;if(r===0)return null;if(e!==void 0&&e<r)r=e;let n=r*24*60*60*1000;return new Date(Date.now()-n)}',
   // session-gc:image-cache
-  'for(let o of n){if(o.name===r)continue;let i=V_n.join(t,o.name);try{await e.rm(i,{recursive:!0,force:!0}),w(`Cleaned up old image cache: ${i}`)}catch{}}',
+  'for(let o of n){if(o.name===r)continue;let i=V_n.join(t,o.name);try{await e.rm(i,{recursive:!0,force:!0}),'
+  + IMAGE_CACHE_LOGGER + '(`Cleaned up old image cache: ${i}`)}catch{}}',
   // draft-retention:read-ttl 与 draft-retention:sweep 共用锚点，必须保持相邻且顺序不变
   'let{q:n,collapsed:o,ts:i}=r.data;if(Date.now()-i>qef)return;return{q:n,collapsed:o??[]}}'
   + 'async function bYo(){return Vc("job_sweep_drafts",async()=>{let e;try{e=await Ibt.readdir(BN())}catch{return}'
@@ -61,6 +78,15 @@ async function build() {
   }
   if (patched.length !== clean.length) throw new Error('patched golden changed length')
   if (!clean.subarray(0, historical.length).equals(historical)) throw new Error('clean golden is not a superset of the historical bytes')
+
+  // logger 名的多样性是这份 golden 的**鉴别力来源**，不是无关细节：一旦有人把它改回已审计
+  // 语料用过的拼写，golden 就再也区分不出「文法通用」与「文法焊死了那个名字」，而这个退化
+  // **完全静默**——两侧套件照样全绿。所以在生成期把它挡住。
+  for (const spelling of AUDITED_NON_GOLDEN_LOGGER_SPELLINGS) {
+    if (IMAGE_CACHE_LOGGER === spelling) {
+      throw new Error(`image-cache logger must differ from every audited non-golden spelling (got ${spelling})`)
+    }
+  }
 
   return { clean, patched, historicalLength: historical.length }
 }

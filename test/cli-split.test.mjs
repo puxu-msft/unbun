@@ -24,9 +24,10 @@ afterAll(() => {
 
 // 读 257MB binary + 权威切 ~19MB 一次，缓存 app 供各例复用（split 内部仍解析一次 ~19MB，可接受）。
 let app
+// hook 超时同 `test/split.test.mjs` 的说明：冷启动重活不该受 5 秒默认 hook 超时约束。
 beforeAll(() => {
   app = extractApp(defaultBinary()).app
-})
+}, 120_000)
 
 const smallBundle = (handles) => `(function(exports){var h=(e,t)=>()=>(e&&(t=e(e=0)),t);var ${handles.map((h, i) => `${h}=h(()=>${i})`).join(',')};})`
 

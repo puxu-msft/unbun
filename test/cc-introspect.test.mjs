@@ -31,9 +31,10 @@ afterAll(() => {
 })
 
 let mini // path to the built fixture SFX (shared FS cache, gitignored/ephemeral)
+// hook 超时同 `test/split.test.mjs` 的说明：冷启动重活不该受 5 秒默认 hook 超时约束。
 beforeAll(() => {
   mini = cachedMiniFixture().miniPath
-})
+}, 120_000)
 
 // 名归一：blob 名带 `/$bunfs/root/`，embeddedFiles 名已是 basename —— 双方都取 basename 比对。
 const norm = (n) => basename(String(n))

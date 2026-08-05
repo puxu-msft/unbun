@@ -1,4 +1,4 @@
 3a8abf7b34a7c77f94d87e4939e380d6c075d85f6bedbc387c8ac0d5c9fee650  contract/golden/claude-v1/synthetic-2.1.175-all-patched.bin
 0a067e12954675a56d6a2aa25c4180c1746005d5cd9e438607d0fb913355ff61  contract/golden/claude-v1/synthetic-2.1.175-clean.bin
-376ccf61d0bf9c464203b7139dac10df70964e9612cdd4ea310aabeca050fc43  contract/golden/claude-v2/synthetic-all-patched.bin
-18f55933cc76f95c6ea9ea76bb6e3c30cf1bd12ded27ea999195f169852bfa2a  contract/golden/claude-v2/synthetic-clean.bin
+bbb422289a88823e89775d92db236496c41bae3f373a0d2995e7cfc3428cfe89  contract/golden/claude-v2/synthetic-all-patched.bin
+22c51f23f9c92c7d7079137799e0179773fbcc3afebc4c6e1035adf80af9fac9  contract/golden/claude-v2/synthetic-clean.bin

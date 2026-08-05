@@ -57,6 +57,48 @@ function validateBoundary(boundary) {
   }
 }
 
+// ── uv 环境预热：让 stderr 断言只测被测对象，不测 runner ───────────────────────────────
+//
+// Python 边界是 `uv run --directory python/cc-patch ccpatch`。在一份**全新检出**里，uv 的第一次
+// 调用会顺带建 venv 并把过程打到 **stderr**：
+//
+//   Creating virtual environment at: .venv
+//   Built cc-patch @ file:///.../python/cc-patch
+//   Installed 23 packages in 36ms
+//
+// 于是 `expect(python.stderr).toBe('')` 这类断言在**每台新机器的第一次运行**必失败，第二次起
+// 必通过。实测（2026-08-05）在 `git archive HEAD` 解出的新副本里 100% 可复现，不是 flake。
+//
+// 它之所以危险不在于那一次红，而在于**唯一的应对方式看起来是「再跑一次」**——那会把干净检出
+// 验收闸门训练成可以忽略的东西，而它恰恰是唯一能证明「不依赖本机残留」的判据。
+//
+// 修在这里而不是放宽断言：断言的**主张**是「Python CLI 没有诊断输出」，而它实际**检查**的是
+// 「整个 uv 子进程的 stderr 为空」——runner 的引导噪声不属于被测对象。过滤 stderr 会同时盖住
+// 真实诊断；正确的做法是让边界为自己的环境就绪负责，把噪声挪到任何断言之前。
+//
+// 预热只跑一次（模块级 promise），失败**不吞**——环境真起不来时应当在第一个用例上炸掉并带上
+// uv 的原始输出，而不是退化成一堆看不懂的 stderr 断言失败。
+let uvWarmup = null
+function warmUpPythonBoundary(boundary) {
+  if (boundary.implementation !== 'python' || boundary.command[0] !== 'uv') return null
+  uvWarmup ??= new Promise((resolve, reject) => {
+    const child = spawn('uv', ['run', '--directory', 'python/cc-patch', 'python', '-c', ''], {
+      cwd: ROOT,
+      env: process.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    const chunks = []
+    child.stdout.on('data', (chunk) => chunks.push(chunk))
+    child.stderr.on('data', (chunk) => chunks.push(chunk))
+    child.once('error', reject)
+    child.once('close', (code) => {
+      if (code === 0) return resolve()
+      reject(new Error(`uv environment warm-up failed (exit ${code}):\n${Buffer.concat(chunks).toString('utf8')}`))
+    })
+  })
+  return uvWarmup
+}
+
 export async function runCli(boundary, {
   args = [],
   cwd = boundary.cwd ?? ROOT,
@@ -66,6 +108,7 @@ export async function runCli(boundary, {
   normalize = {},
 } = {}) {
   validateBoundary(boundary)
+  await warmUpPythonBoundary(boundary)
   const [executable, ...commandArgs] = boundary.command
   const childEnv = { ...process.env, ...boundary.env, ...env }
   for (const name of unsetEnv) delete childEnv[name]

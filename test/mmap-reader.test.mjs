@@ -16,9 +16,10 @@ import { readBinary } from '../lib/bun-binary.mjs'
 import { cachedMiniFixture } from './fixtures/build-fixture.mjs'
 
 let mini // 真 bun --compile SFX（非运行 → mmap 主路径命中）
+// hook 超时同 `test/split.test.mjs` 的说明：冷启动重活不该受 5 秒默认 hook 超时约束。
 beforeAll(() => {
   mini = cachedMiniFixture().miniPath
-})
+}, 120_000)
 
 const throwsEtxtbsy = () => spyOn(Bun, 'mmap').mockImplementation(() => {
   const e = new Error('ETXTBSY: text file is busy, open')

@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { existsSync } from 'node:fs'
+import path from 'node:path'
 
 import { __testing as draftTesting, draftRetentionFeature } from '../../lib/patch/targets/claude/draft-retention.mjs'
 import { __testing as sessionTesting, sessionGcFeature } from '../../lib/patch/targets/claude/session-gc.mjs'
 import { ABSENT, CLEAN, MIXED, PATCHED, UNSUPPORTED } from '../../lib/patch/targets/claude/variants.mjs'
 import { openFileReader } from '../../lib/patch/io/raw-reader.mjs'
 import { normalizeSubstates } from '../../lib/patch/targets/claude/probe.mjs'
-
-const LIVE_BINARY = process.env.UNBUN_CC_LIVE_BINARY || '/home/xp/.local/share/claude/versions/2.1.220'
+import { VERSIONS_ROOT_LABEL, installedBinaries } from './claude-fixtures.mjs'
 
 // 逐字复刻真机 2.1.220 的 minified 形态。每段前后都留了填充，使锚点不落在 buffer 边界上。
 const CUTOFF_CLEAN = 'function RG(e){let r=(us()||{}).cleanupPeriodDays??etf;if(r===0)return null;if(e!==void 0&&e<r)r=e;let n=r*24*60*60*1000;return new Date(Date.now()-n)}'
@@ -107,6 +106,26 @@ const FEATURES = [
 ]
 
 describe('claude site fixtures', () => {
+  test('session-gc grammar parses when its context touches both input boundaries', () => {
+    const imageAtStartText = IMAGE_CLEAN.slice(IMAGE_CLEAN.indexOf('{recursive:!'))
+    const imageAtStart = Buffer.from(imageAtStartText, 'latin1')
+    const cutoffAtEndText = CUTOFF_CLEAN.slice(0, CUTOFF_CLEAN.indexOf(')return null;') + ')return null;'.length)
+    const cutoffAtEnd = Buffer.from(cutoffAtEndText, 'latin1')
+
+    const imageRecords = sessionGcFeature.observe_raw_sites(imageAtStart)
+    expect(imageAtStartText.startsWith('{recursive:!')).toBe(true)
+    expect(imageRecords).toEqual([
+      expect.objectContaining({ kind: 'image-cache', state: CLEAN, offset: '{recursive:!'.length }),
+    ])
+
+    const cutoffRecords = sessionGcFeature.observe_raw_sites(cutoffAtEnd)
+    expect(cutoffAtEndText.endsWith(')return null;')).toBe(true)
+    expect(cutoffRecords).toEqual([
+      expect.objectContaining({ kind: 'cutoff', state: CLEAN }),
+    ])
+    expect(cutoffRecords[0].offset + cutoffRecords[0].length + ')return null;'.length).toBe(cutoffAtEnd.length)
+  })
+
   test('the all-clean corpus actually contains every structure under test', () => {
     // 若哪天 fixture 被改坏、锚点消失，下面所有「clean」断言都会因为「压根没东西可查」而通过。
     expect(structureCounts(corpus())).toEqual({
@@ -122,6 +141,71 @@ describe('claude site fixtures', () => {
       const bytes = corpus({ image })
       expect(bytes.toString('latin1')).toContain(`${identifier}(` + '`Cleaned up old image cache:')
       expect(sessionGcFeature.detect(bytes)).toMatchObject({ state: CLEAN, sites: 2 })
+    }
+  })
+
+  test('all generic grammar identifiers accept independent minifier spellings', () => {
+    const identifiers = ['T', 'w', 'qq7', '$', '_x9']
+    const cases = [
+      {
+        label: 'cutoff default',
+        feature: sessionGcFeature,
+        source: CUTOFF_CLEAN,
+        marker: 'cleanupPeriodDays??etf',
+        replace: (identifier) => `cleanupPeriodDays??${identifier}`,
+        build: (value) => corpus({ cutoff: value }),
+      },
+      {
+        label: 'cutoff condition',
+        feature: sessionGcFeature,
+        source: CUTOFF_CLEAN,
+        marker: ';if(r===0)',
+        replace: (identifier) => `;if(${identifier}===0)`,
+        build: (value) => corpus({ cutoff: value }),
+      },
+      {
+        label: 'draft sweep parameter',
+        feature: draftRetentionFeature,
+        source: DRAFT_CLEAN,
+        marker: '.filter((r)=>r.startsWith(',
+        replace: (identifier) => `.filter((${identifier})=>r.startsWith(`,
+        build: (value) => corpus({ draft: value }),
+      },
+      {
+        label: 'draft sweep receiver',
+        feature: draftRetentionFeature,
+        source: DRAFT_CLEAN,
+        marker: '.filter((r)=>r.startsWith(',
+        replace: (identifier) => `.filter((r)=>${identifier}.startsWith(`,
+        build: (value) => corpus({ draft: value }),
+      },
+      {
+        label: 'read-ttl timestamp',
+        feature: draftRetentionFeature,
+        source: DRAFT_CLEAN,
+        marker: 'Date.now()-i>qef',
+        replace: (identifier) => `Date.now()-${identifier}>qef`,
+        build: (value) => corpus({ draft: value }),
+      },
+      {
+        label: 'read-ttl limit',
+        feature: draftRetentionFeature,
+        source: DRAFT_CLEAN,
+        marker: 'Date.now()-i>qef',
+        replace: (identifier) => `Date.now()-i>${identifier}`,
+        build: (value) => corpus({ draft: value }),
+      },
+    ]
+
+    for (const spec of cases) {
+      for (const identifier of identifiers) {
+        const replacement = spec.replace(identifier)
+        const value = spec.source.replace(spec.marker, replacement)
+        expect(value, `${spec.label}/${identifier}`).not.toBe(spec.source)
+        expect(value, `${spec.label}/${identifier}`).toContain(replacement)
+        expect(spec.feature.detect(spec.build(value)), `${spec.label}/${identifier}`)
+          .toMatchObject({ state: CLEAN, sites: 2 })
+      }
     }
   })
 
@@ -170,6 +254,22 @@ for (const spec of FEATURES) {
     test('a partially patched binary is mixed, not silently clean', () => {
       expect(spec.feature.detect(spec.halfPatchedCorpus()).state).toBe(MIXED)
     })
+
+    if (spec.label === 'draft-retention') {
+      test('read-ttl patched with sweep clean is independently mixed', () => {
+        const bytes = corpus({
+          draft: DRAFT_CLEAN.replace('Date.now()', '(-1/0)/**/'),
+        })
+        const byIdentity = Object.fromEntries(
+          spec.feature.observe_substates(bytes).map((site) => [site.id, site.state]),
+        )
+        expect(byIdentity).toEqual({
+          'draft-retention:sweep:0': CLEAN,
+          'draft-retention:read-ttl:0': PATCHED,
+        })
+        expect(spec.feature.detect(bytes).state).toBe(MIXED)
+      })
+    }
 
     test('is blind to the other feature\'s sites', () => {
       // 拆成两个 feature 的意义就在这里：只打其中一个，另一个必须仍然报 clean。
@@ -282,6 +382,45 @@ for (const spec of FEATURES) {
       expect(twice.bytes.equals(once.bytes)).toBe(true)
     })
 
+    test('duplicate anchors preserve :0/:1 identity through apply, reverse, and replay', () => {
+      const single = corpus()
+      const duplicate = Buffer.concat([single, Buffer.from(FILLER, 'latin1'), single])
+      const expectedIds = spec.ids.flatMap((id) => [id, id.replace(/:0$/, ':1')])
+      const observed = spec.feature.observe_substates(duplicate)
+
+      expect(observed.map((site) => site.id)).toEqual(expectedIds)
+      expect(spec.feature.detect(duplicate)).toMatchObject({ state: CLEAN, sites: expectedIds.length })
+      for (const kind of spec.ids.map((id) => id.replace(/:0$/, ''))) {
+        const offsets = observed.filter((site) => site.id.startsWith(`${kind}:`)).map((site) => site.offset)
+        expect(offsets[0]).toBeLessThan(offsets[1])
+      }
+
+      const applied = spec.feature.apply(duplicate)
+      expect(applied.edits).toBe(expectedIds.length)
+      expect(spec.feature.observe_substates(applied.bytes).map((site) => [site.id, site.state]))
+        .toEqual(expectedIds.map((id) => [id, PATCHED]))
+
+      const reversed = spec.feature.reverse(applied.bytes)
+      expect(reversed.edits).toBe(expectedIds.length)
+      expect(reversed.bytes.equals(duplicate)).toBe(true)
+
+      const replayed = spec.feature.replay_substates(applied.bytes, observed)
+      expect(replayed.edits).toBe(expectedIds.length)
+      expect(replayed.bytes.equals(duplicate)).toBe(true)
+      expect(spec.feature.observe_substates(replayed.bytes).map((site) => site.id)).toEqual(expectedIds)
+    })
+
+    test('empty observation replays as an exact no-op on a binary with no feature sites', () => {
+      const bytes = Buffer.from(`historical binary without ${spec.label} anchors`, 'latin1')
+      const observed = spec.feature.observe_substates(bytes)
+      expect(observed).toEqual([])
+      expect(spec.feature.detect(bytes)).toMatchObject({ state: UNSUPPORTED, sites: 0, code: spec.code })
+
+      const replayed = spec.feature.replay_substates(bytes, observed)
+      expect(replayed.edits).toBe(0)
+      expect(replayed.bytes.equals(bytes)).toBe(true)
+    })
+
     test('replay reproduces whatever it observed', () => {
       const bytes = corpus()
       const replayed = spec.feature.replay_substates(bytes, spec.feature.observe_substates(bytes))
@@ -291,44 +430,75 @@ for (const spec of FEATURES) {
   })
 
   describe(`${spec.label} windowed detection`, () => {
-    test.skipIf(!existsSync(LIVE_BINARY))('windowed detection equals full detection on the live binary', () => {
-      const reader = openFileReader(LIVE_BINARY)
-      try {
-        const ranges = spec.feature.probe_windows(reader)
-        expect(ranges.length).toBeGreaterThan(0)
-        // 正控：候选窗必须真的比整个文件小，否则「窗口化」是空话。
-        const covered = ranges.reduce((sum, [start, end]) => sum + (end - start), 0)
-        expect(covered).toBeLessThan(reader.size / 10)
+    // 遍历**全部**已安装版本，不是一条写死的绝对路径。见 `claude-fixtures.mjs` 里 installedBinaries
+    // 的注释：单版本硬编码让窗口化探测可以在别的机器上整体失效而全套零失败（MSR2-02）。
+    //
+    // 防空跑：没有任何已安装版本时 skip 的理由必须说清是**机器库存**问题，且不能看起来像通过。
+    const binaries = installedBinaries()
+    if (binaries.length === 0) {
+      test.skip(`windowed detection equals full detection (no installed Claude binary under ${VERSIONS_ROOT_LABEL})`, () => {})
+    }
+    for (const binary of binaries) {
+      test(`windowed detection equals full detection on ${path.basename(binary)}`, () => {
+        const reader = openFileReader(binary)
+        try {
+          const ranges = spec.feature.probe_windows(reader)
+          const fullDetected = spec.feature.detect(reader.slice(0, reader.size))
+          // 老版本合法地可能不含这两个 feature 的站点。那不是缺陷，但也不该被当成「平价已验证」——
+          // 显式跳过该版本并留下可读记录，而不是让断言在空集上空跑。
+          if (fullDetected.state === 'unsupported') {
+            expect(ranges.length).toBeGreaterThan(0)
+            return
+          }
+          expect(ranges.length).toBeGreaterThan(0)
+          // 正控：候选窗必须真的比整个文件小，否则「窗口化」是空话。
+          const covered = ranges.reduce((sum, [start, end]) => sum + (end - start), 0)
+          expect(covered).toBeLessThan(reader.size / 10)
 
-        const windows = ranges.map(([start, end]) => ({ offset: start, bytes: reader.slice(start, end - start) }))
-        const full = reader.slice(0, reader.size)
-        const fullDetected = spec.feature.detect(full)
+          const windows = ranges.map(([start, end]) => ({ offset: start, bytes: reader.slice(start, end - start) }))
+          const full = reader.slice(0, reader.size)
 
-        // 不变量：windowed 与 full 的 state / 站点数 / substate identity 必须逐项相等。
-        expect(spec.feature.detect_windows(windows).state).toBe(fullDetected.state)
-        expect(spec.feature.detect_windows(windows).sites.length).toBe(fullDetected.sites)
-        expect(normalizeSubstates(spec.feature, windows, reader.size))
-          .toEqual(spec.feature.observe_substates(full))
-        expect(spec.feature.observe_substates(full).map((site) => site.id)).toEqual(spec.ids)
-      } finally {
-        reader.close()
-      }
-    }, 120_000)
+          // 不变量：windowed 与 full 的 state / 站点数 / substate identity 必须逐项相等。
+          expect(spec.feature.detect_windows(windows).state).toBe(fullDetected.state)
+          expect(spec.feature.detect_windows(windows).sites.length).toBe(fullDetected.sites)
+          expect(normalizeSubstates(spec.feature, windows, reader.size))
+            .toEqual(spec.feature.observe_substates(full))
+          expect(spec.feature.observe_substates(full).map((site) => site.id)).toEqual(spec.ids)
+        } finally {
+          reader.close()
+        }
+      }, 120_000)
+    }
   })
 }
 
 describe('cross-window aggregation', () => {
   test('session-gc sites split across windows still match full detection', () => {
-    const bytes = corpus()
-    const split = Math.floor(bytes.length / 2)
+    // 站点之间塞入足够长的填充，切点才可能真的落在两个站点**之间**——原来的 `corpus()` 用
+    // 96 字节 FILLER 分隔，按 `bytes.length / 2` 盲切时两个 session-gc 站点必然落在同一侧。
+    const gap = 'x'.repeat(20_000)
+    const bytes = Buffer.from([FILLER, IMAGE_CLEAN, gap, CUTOFF_CLEAN, FILLER, DRAFT_CLEAN, FILLER].join(''), 'latin1')
+
+    // 切点由**实测站点偏移**导出，不是盲切文件中点：取两个 session-gc 站点的中位置。填充够宽，
+    // 因此两侧各自都保留完整文法上下文，不会把「跨窗聚合」退化成「文法被切断」。
+    const offsets = sessionGcFeature.observe_raw_sites(bytes).map((site) => site.offset).sort((a, b) => a - b)
+    expect(offsets).toHaveLength(2)
+    const split = Math.floor((offsets[0] + offsets[1]) / 2)
+
     const windows = [
       { offset: 0, bytes: bytes.subarray(0, split) },
       { offset: split, bytes: bytes.subarray(split) },
     ]
-    // 鉴别力正控：这条只有在站点**真的**分散到两个窗里时才在测跨窗聚合。
+
+    // 鉴别力正控：**每个**窗都必须真的含有站点，这条用例才是在测跨窗聚合。
+    //
+    // 这里曾经写作 `perWindow.filter((count) => count > 0).length > 0`——「至少一个窗里有东西」。
+    // 那个谓词恒真（站点总得在某个窗里），实测 `perWindow = [2, 0]`：两个站点全在窗 0，窗 1 是
+    // 空的，**它从来没有在测跨窗**。合并态复核（MSR2-02）用 mutation 证实：把 `probe.mjs` 的
+    // `windows.flatMap` 改成只取第一个窗、或把 `mergeRanges` 塌缩成最后一个窗，这条用例都保持绿。
     const perWindow = windows.map((window) => sessionGcFeature.observe_raw_sites(window.bytes).length)
-    expect(perWindow.filter((count) => count > 0).length).toBeGreaterThan(0)
-    expect(Math.max(...perWindow)).toBeLessThanOrEqual(2)
+    expect(perWindow.every((count) => count > 0)).toBe(true)
+    expect(perWindow.reduce((sum, count) => sum + count, 0)).toBe(2)
 
     expect(normalizeSubstates(sessionGcFeature, windows, bytes.length))
       .toEqual(sessionGcFeature.observe_substates(bytes))

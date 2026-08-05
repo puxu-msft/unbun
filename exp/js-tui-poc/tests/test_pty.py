@@ -73,15 +73,30 @@ class InkSession:
             self._drain(0.02)
 
     def wait_for(self, pattern: str, timeout: float = 4.0) -> str:
+        return self.wait_for_all([pattern], timeout=timeout)
+
+    def wait_for_all(self, patterns: list[str], timeout: float = 4.0) -> str:
+        """等到**同一帧**里全部 pattern 命中，返回那一帧。
+
+        为什么需要「全部」而不是「任一」：这些断言检查的 token 分布在不同屏幕行上，而各行的
+        重绘并不同步。只等其中一个再对另一个下断言，等于用 A 的到达当作 B 的到达——**等待谓词
+        与断言谓词不是同一件事**。
+
+        实测（2026-08-05）：`test_dynamic_filter_space_and_visible_bulk_toggle` 等结果行渲染、
+        却断言模式行，而结果行在 `MODE:FILTER` 下就已存在，于是快照可能在模式切换落屏之前取到。
+        并发负载下约 1/3 复现，长期被记为「PTY 时序敏感、非功能缺陷」——实际与负载无关，负载
+        只是放大器。凡是断言的 token 未被等待谓词覆盖的地方，都带着同一个竞态。
+        """
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             self._drain(0.1)
             text = self.text
-            if re.search(pattern, text):
+            if all(re.search(pattern, text) for pattern in patterns):
                 return text
             if self.process.poll() is not None:
                 break
-        raise AssertionError(f"missing {pattern!r} in screen:\n{self.text}\nraw tail={bytes(self.output[-500:])!r}")
+        missing = [pattern for pattern in patterns if not re.search(pattern, self.text)]
+        raise AssertionError(f"missing {missing!r} in screen:\n{self.text}\nraw tail={bytes(self.output[-500:])!r}")
 
     def _drain(self, timeout: float) -> None:
         readable, _, _ = select.select([self.master], [], [], timeout)
@@ -149,14 +164,17 @@ class TestInkPty(unittest.TestCase):
             session.wait_for(r"MODE:FILTER FILTER:-")
             session.type_text("source")
             session.send(b"\r")
-            text = session.wait_for(r"MODE:COMMAND FILTER:source")
+            text = session.wait_for_all([r"MODE:COMMAND FILTER:source", r"VISIBLE:2", r"stable source-exec"])
             self.assertIn("VISIBLE:2", text)
             self.assertIn("stable source-exec", text)
             self.assertIn("canary source-exec", text)
             self.assertNotIn("agent-model", text)
 
             session.send(b"a")
-            text = session.wait_for(r"> \[x\] /opt/claude/stable source-exec")
+            text = session.wait_for_all([
+                r"> \[x\] /opt/claude/stable source-exec",
+                r"\[ \] /srv/claude/canary source-exec STATE:unsupported DISABLED",
+            ])
             self.assertIn("[ ] /srv/claude/canary source-exec STATE:unsupported DISABLED", text)
 
             session.send(b" ")
@@ -166,10 +184,20 @@ class TestInkPty(unittest.TestCase):
             session.wait_for(r"MODE:FILTER FILTER:-")
             session.type_text("canary source")
             session.send(b"\r")
-            text = session.wait_for(r"> \[ \] /srv/claude/canary source-exec STATE:unsupported DISABLED")
-            self.assertIn("MODE:COMMAND FILTER:canary source", text)
+            # 等待条件必须覆盖**被断言的那件事**。这里原来等的是结果行渲染、断言的却是模式行——
+            # 而那一行在 `MODE:FILTER` 下就已经渲染，于是快照可能在模式切换落屏之前取到，断言
+            # 读到 `MODE:FILTER FILTER:canary source` 而失败。并发负载下约 1/3 复现，长期被记为
+            # 「PTY 时序敏感」；实际是等待谓词与断言谓词不是同一件事，与负载无关，负载只是放大器。
+            text = session.wait_for_all([
+                r"MODE:COMMAND FILTER:canary source",
+                r"> \[ \] /srv/claude/canary source-exec STATE:unsupported DISABLED",
+            ])
+            self.assertIn("> [ ] /srv/claude/canary source-exec STATE:unsupported DISABLED", text)
             session.send(b" ")
-            text = session.wait_for(r"EVENT:UNSUPPORTED_DISABLED")
+            text = session.wait_for_all([
+                r"EVENT:UNSUPPORTED_DISABLED",
+                r"\[ \] /srv/claude/canary source-exec STATE:unsupported DISABLED",
+            ])
             self.assertIn("[ ] /srv/claude/canary source-exec STATE:unsupported DISABLED", text)
         finally:
             session.close()
@@ -182,7 +210,10 @@ class TestInkPty(unittest.TestCase):
             session.wait_for(r"> \[x\] /opt/claude/stable source-exec STATE:clean")
             session.send(b"\r")
             session.wait_for(r"PHASE:APPLYING REFRESH:0")
-            text = session.wait_for(r"PHASE:DONE REFRESH:1")
+            text = session.wait_for_all([
+                r"PHASE:DONE REFRESH:1",
+                r"> \[x\] /opt/claude/stable source-exec STATE:patched",
+            ])
             self.assertIn("> [x] /opt/claude/stable source-exec STATE:patched", text)
         finally:
             session.close()

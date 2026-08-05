@@ -28,9 +28,10 @@ import { cachedMiniFixture } from './fixtures/build-fixture.mjs'
 const tmp = (p) => mkdtempSync(join(tmpdir(), p))
 
 let mini // 真 bun --compile SFX（共享 FS 缓存、跨文件复用）
+// hook 超时同 `test/split.test.mjs` 的说明：冷启动重活不该受 5 秒默认 hook 超时约束。
 beforeAll(() => {
   mini = cachedMiniFixture().miniPath
-})
+}, 120_000)
 
 // 计数辅助：同时 spy Bun.mmap（主路径）+ fs.openSync（回落路径），只数「以 path 为第一参」的访问
 // （滤掉 buildFixture / 写盘等无关 open）。spy 保留原实现（真映射/真开 fd），只在 fn() 执行期计数，事后

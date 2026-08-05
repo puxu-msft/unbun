@@ -15,10 +15,16 @@ import { Parser } from 'acorn'
 // ② E5 的确定性判据仍**独立重算**一次 splitModules 做 b（缓存的 split 作 a）——两次独立运行同 hash 才算
 // 确定性成立，绝不拿同一对象自比而空转。
 let app, split
+// hook 超时显式给足：这里做的是**冷启动重活**，不是性能断言。
+// `bun:test` 的 hook 默认超时是 5 秒，而本文件的 beforeAll 在冷缓存下要读 257MB 真机二进制 /
+// 编译夹具，注释里自己写着 ~3s 量级——余量按设计就是勉强的，任何并发负载都会把它推过线。
+// 实测（2026-08-05）干净检出第一轮 `test/split.test.mjs` 报 `a beforeEach/afterEach hook timed
+// out`，该文件 6 个用例整体未运行，而汇总只显示一条 `✗ (unnamed)`：**冷启动开销落在被计时的
+// hook 里**，与被测代码无关。同批六个文件同形态，一并给足。
 beforeAll(() => {
   app = extractApp(defaultBinary()).app
   split = splitModules(app)
-})
+}, 120_000)
 
 function bundle(body) {
   return `(function(exports){${body}})`

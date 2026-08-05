@@ -10,6 +10,9 @@ const ROOT = path.resolve(import.meta.dir, '../..')
 const VECTOR_ROOT = path.join(ROOT, 'contract', 'vectors', 'feature-claude-v1', 'fixtures')
 const dependencyInput = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'dependency-input.json'), 'utf8'))
 const dependencyExpected = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'dependency-expected.json'), 'utf8'))
+const claudeFeatureMetadata = JSON.parse(
+  readFileSync(path.join(ROOT, 'contract', 'vectors', 'claude-feature-metadata-v1.json'), 'utf8'),
+)
 
 const REQUIRED_METHODS = [
   'detect',
@@ -96,6 +99,26 @@ describe('FeatureRegistry dependency graph', () => {
       'session-gc': [],
       'draft-retention': [],
     })
+  })
+
+  test('matches the shared metadata vector for session-gc and draft-retention', async () => {
+    const { claudeFeatureRegistry } = await import('../../lib/patch/targets/claude/index.mjs')
+    expect(claudeFeatureMetadata.schema_version).toBe(1)
+    expect(Array.isArray(claudeFeatureMetadata.features)).toBe(true)
+    expect(claudeFeatureMetadata.features.map((entry) => entry.name)).toEqual([
+      'session-gc',
+      'draft-retention',
+    ])
+    expect(claudeFeatureMetadata.features.map((expected) => {
+      const actual = claudeFeatureRegistry.get(expected.name)
+      return {
+        name: actual.name,
+        title: actual.title,
+        description: actual.description,
+        requires: actual.requires,
+        reversible: actual.reversible,
+      }
+    })).toEqual(claudeFeatureMetadata.features)
   })
 
   test('rejects duplicate and unknown features', () => {

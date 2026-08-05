@@ -62,11 +62,19 @@ def run_cli(args: list[str], store: Path) -> subprocess.CompletedProcess:
 
 
 def probe(binary: Path, tmproot: Path, label: str) -> dict:
-    """在沙箱内跑一次 oracle。整个 harness 里唯一执行 claude 的地方。"""
+    """在沙箱内跑一次 oracle。整个 harness 里唯一执行 claude 的地方。
+
+    `oracle.py` 必须先复制进 TMPROOT：它的原位置在 `/home/xp/src/unbun/exp/` 下，而沙箱把整个
+    `/home/xp` 用空 tmpfs 盖住了——那正是屏障要做的事。仓库内的任何路径在沙箱里都不可见，
+    可写根是唯一的通道。
+    """
     root = tmproot / f"run-{label}"
     root.mkdir()
+    inner_oracle = tmproot / "oracle.py"
+    if not inner_oracle.exists():
+        shutil.copy2(ORACLE, inner_oracle)
     result = sandbox.run(
-        ["python3", str(ORACLE), str(binary), str(root)],
+        ["python3", str(inner_oracle), str(binary), str(root)],
         tmproot=tmproot,
         timeout=180.0,
     )
@@ -141,7 +149,11 @@ def main() -> int:
         print(f"clean binary 不存在：{args.clean_binary}", file=sys.stderr)
         return 2
 
-    fingerprint_before = sandbox.fingerprint_real_claude_dir()
+    # 全目录指纹在本会话运行期间**没有鉴别力**：这个会话自己就在持续往 ~/.claude/projects 写
+    # 转录，指纹必然变化，留着它只会制造假警报。改用一个真能区分的谓词：**超过 30 天的转录
+    # 数量**。默认 cutoff 是 30 天，真跑过一次 sweep 会把它们全删光；而正常会话只会新增转录，
+    # 不会让这个计数下降。
+    stale_before = sandbox.count_stale_transcripts()
 
     with tempfile.TemporaryDirectory(dir="/tmp", prefix="unbun-sgc-oracle-") as raw:
         tmproot = Path(raw)
@@ -182,7 +194,7 @@ def main() -> int:
         results = {label: probe(path, tmproot, label) for label, path in variants.items()}
         verdict = classify(results["clean"], results["patched"], results["reverted"])
 
-    fingerprint_after = sandbox.fingerprint_real_claude_dir()
+    stale_after = sandbox.count_stale_transcripts()
     report = {
         **verdict,
         "patch_log": patch_log,
@@ -193,8 +205,11 @@ def main() -> int:
             "ipc_visible_sockets": len(ipc.visible_sockets),
             "ipc_docker_reachable": ipc.docker_reachable,
         },
-        # 事后核对，不是防护层——它检测不了同尺寸且恢复 mtime 的改写。
-        "real_claude_dir_unchanged": fingerprint_before == fingerprint_after,
+        # 事后核对，不是防护层。判据是「超 30 天的转录一个都没少」——真 sweep 会把它们全删光，
+        # 而本会话正常写转录只会让这个数不降。全目录指纹在会话运行期间无鉴别力，故不用它。
+        "stale_transcripts_before": stale_before,
+        "stale_transcripts_after": stale_after,
+        "real_claude_untouched": stale_after >= stale_before,
     }
     text = json.dumps(report, ensure_ascii=False, indent=2)
     print(text)
