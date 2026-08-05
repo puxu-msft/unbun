@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ARCHIVED — PoC/实验 provenance，勿运行。见 tools/unbun/
-# exp-bytecode-source-protection.sh — bun `--bytecode` 能不能「只装字节码」从而保护源码?
-# 结论(bun 1.3.14 实测):不能。源码始终内嵌,且 load-bearing(嵌套函数运行时从源码惰性解析)。
+# exp-bytecode-source-protection.sh — bun `--bytecode` 能不能「只装字节码」从而保护源码? 结论(bun 1.3.14 实测):不能。源码始终内嵌,且 load-bearing(嵌套函数运行时从源码惰性解析)。
 #
 # 三个实验:
 #   ① --bytecode 构建是否内嵌源码?            -> 是(grep 命中源码)
@@ -9,9 +8,7 @@
 #   ③ 源码 load-bearing 吗(损坏能否仍跑)?    -> 改成非法源码,二进制直接启动失败 => 不可剥离
 #   旁证:--minify 只改标识符名、逻辑仍是可读 JS,是 bun 唯一的(弱)混淆手段。
 #
-# 关键洞见:JSC 字节码缓存只覆盖顶层/急切编译代码;嵌套函数体首次调用时仍从源码解析。
-# 故 bun 必须保留源码,`--bytecode` 是**启动缓存**(把解析从运行期挪到构建期),**不是源码保护**。
-# 这也正解释了为何 claude 二进制必须内含那份 16.6MB 源码(我们能提取出来在裸 bun 上跑)。
+# 关键洞见:JSC 字节码缓存只覆盖顶层/急切编译代码;嵌套函数体首次调用时仍从源码解析。故 bun 必须保留源码,`--bytecode` 是**启动缓存**(把解析从运行期挪到构建期),**不是源码保护**。这也正解释了为何 claude 二进制必须内含那份 16.6MB 源码(我们能提取出来在裸 bun 上跑)。
 set -euo pipefail
 command -v bun >/dev/null || { echo "need bun in PATH" >&2; exit 1; }
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; cd "$W"

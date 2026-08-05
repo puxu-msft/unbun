@@ -7,11 +7,9 @@ from cc_patch.models import ProbeSlice
 from tests.test_cross_version_anchors import installed_versions
 
 
-# 从 registry 派生，不写死本轮恰好新增的两个 feature。这个项目已踩过同一坑：写死前三项的 golden
-# 用例在加入第四、第五个 feature 后静默漏测，而相对硬编码元组自洽的计数断言仍会全绿。
+# 从 registry 派生，不写死本轮恰好新增的两个 feature。这个项目已踩过同一坑：写死前三项的 golden 用例在加入第四、第五个 feature 后静默漏测，而相对硬编码元组自洽的计数断言仍会全绿。
 #
-# 当前五个 feature 都实现窗口契约；筛选保留接口意图，若未来出现不支持窗口化的 feature，不应强迫
-# 它参加本 oracle。`assert FEATURES` 防止接口漂移使筛选结果为空、整个循环空跑。
+# 当前五个 feature 都实现窗口契约；筛选保留接口意图，若未来出现不支持窗口化的 feature，不应强迫它参加本 oracle。`assert FEATURES` 防止接口漂移使筛选结果为空、整个循环空跑。
 FEATURES = tuple(
     feature
     for feature in features.REGISTRY.values()

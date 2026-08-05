@@ -61,8 +61,7 @@ function probeLabel(bin, feature) {
 }
 
 // runInteractiveSelect — TTY 下弹 @clack multiselect 选子集，破坏性写再 confirm 二次确认。
-//   features 是要施加的特性列表（一次可多个）；菜单标签逐个二进制探测**每个特性**的状态（如
-//   `2.1.207  channels:patched agent-model:clean`），便于一眼看清该二进制各特性现状。
+//   features 是要施加的特性列表（一次可多个）；菜单标签逐个二进制探测**每个特性**的状态（如   `2.1.207  channels:patched agent-model:clean`），便于一眼看清该二进制各特性现状。
 //   返回选中的 bin 列表；用户取消（Esc/Ctrl-C）→ 返回 null（调用方据此优雅退出，不改任何文件）。
 //   opts.assumeYes 跳过 confirm（-y/--yes，用于半自动脚本仍想看菜单的场景）。
 export async function runInteractiveSelect({ candidates, features, op, assumeYes = false } = {}) {

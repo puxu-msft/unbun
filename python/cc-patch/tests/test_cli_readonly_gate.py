@@ -1,11 +1,8 @@
 """L3C-01 回归：写权限只能由显式 mutating 子命令授予。
 
-Blocker 原状：`command = args.command or "patch"` 让无子命令调用在非 TTY 下默认 patch 全部
-feature——`ccpatch --binary X` 实测把 clean golden 从 0a067e… 改写成 3a8abf…，直接违反
-「裸非 TTY 只读」不变量（JS 侧同形调用是只读 status）。
+Blocker 原状：`command = args.command or "patch"` 让无子命令调用在非 TTY 下默认 patch 全部 feature——`ccpatch --binary X` 实测把 clean golden 从 0a067e… 改写成 3a8abf…，直接违反「裸非 TTY 只读」不变量（JS 侧同形调用是只读 status）。
 
-这些测试走**真实 subprocess**（而非直接调 main_entry），因为该 Blocker 恰恰藏在参数分发 +
-TTY 判定的接缝里；旧测试只覆盖「完全无参数」的裸调用，因而假绿。
+这些测试走**真实 subprocess**（而非直接调 main_entry），因为该 Blocker 恰恰藏在参数分发 + TTY 判定的接缝里；旧测试只覆盖「完全无参数」的裸调用，因而假绿。
 """
 
 from __future__ import annotations

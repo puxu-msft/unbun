@@ -196,8 +196,7 @@ function touchCacheDir(dir) {
 //      新鲜、不被逐出；别的进程刚 rename 上架 / 刚 touch 的键其 mtime 也新 → 同样豁免（绝不误删在用键）；
 //   ③ 淘汰是**尽力而为的非关键清理**：单个键 stat/删除失败（被占用 / 权限 / 竞态中被别的进程 rename 走）→
 //      吞掉该错继续，绝不因淘汰失败让测试红（缓存构建/命中路径的错仍 fail-loud，只有这条清理旁路吞错）。
-// 只跳过 `.` 前缀项（含别的进程在建的 `.build-XXXX` 临时目录）——绝不碰在建目录。root/maxAgeMs/now
-// 参数化仅供测试注入（默认打到真 CACHE_ROOT）。
+// 只跳过 `.` 前缀项（含别的进程在建的 `.build-XXXX` 临时目录）——绝不碰在建目录。root/maxAgeMs/now 参数化仅供测试注入（默认打到真 CACHE_ROOT）。
 // 诚实的残余窗口（已知、可接受）：②的「命中即 touch」保鲜发生在 withCachedDir 的 existsSync 命中之后，
 // 故存在一个 TOCTOU 微窗——若某键已冷却超 7 天，进程 B 正好首次命中它、而进程 A 在 B 的 existsSync 与
 // B 真正 exec 该二进制之间跑 evictStale，A 会视其仍陈旧而删之 → B 随后 exec 撞 ENOENT。触发条件极窄

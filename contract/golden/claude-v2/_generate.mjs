@@ -1,9 +1,7 @@
 #!/usr/bin/env bun
 // 生成 claude-v2 golden 对。
 //
-// 为什么新增一对而不是改历史那对：`claude-v1/synthetic-2.1.175-*.bin` 是从退役实现逐字节核对
-// 迁入的**历史证据**，往里加新 feature 的锚点会毁掉它的 provenance。新 feature 在那份 blob 上
-// 报 `unsupported` 是**正确观测**，不是缺陷。
+// 为什么新增一对而不是改历史那对：`claude-v1/synthetic-2.1.175-*.bin` 是从退役实现逐字节核对迁入的**历史证据**，往里加新 feature 的锚点会毁掉它的 provenance。新 feature 在那份 blob 上报 `unsupported` 是**正确观测**，不是缺陷。
 //
 // 本对的构造刻意是历史 clean 字节的**严格超集**：原样前缀 + 追加四段新站点的 minified 片段。
 // 于是 `cmp` 出来的差异恰好是新增的锚点，人工复核成本极低。
@@ -21,17 +19,11 @@ const HISTORICAL_CLEAN = new URL('../claude-v1/synthetic-2.1.175-clean.bin', imp
 // 逐字复刻真机 2.1.220 的 minified 形态。片段之间留填充，使锚点不落在彼此的文法窗里互相干扰。
 const FILLER = 'x'.repeat(96)
 
-// image-cache 站点的日志函数名。**刻意取一个不同于所有已审计拼写的名字**：真机 2.1.214 是
-// `T(`，2.1.217/2.1.220 是 `w(`，JS 本地合成语料用 `qq7(`。这个 feature 曾经真的把 `w` 焊进
-// 文法，于是 2.1.214 被误报 `unsupported`，而两侧单元测试全绿——夹具都从同一版本复制而来。
+// image-cache 站点的日志函数名。**刻意取一个不同于所有已审计拼写的名字**：真机 2.1.214 是 `T(`，2.1.217/2.1.220 是 `w(`，JS 本地合成语料用 `qq7(`。这个 feature 曾经真的把 `w` 焊进文法，于是 2.1.214 被误报 `unsupported`，而两侧单元测试全绿——夹具都从同一版本复制而来。
 //
-// 取独立名字之后，golden 与其他语料构成双向 oracle：实现若焊死真机／本地拼写，golden 变红；
-// 若反过来焊死 golden 这个名字，其他合成语料变红。任何单一名字都能被写死，两个不同来源的
-// 名字不能同时被同一个常量满足。
+// 取独立名字之后，golden 与其他语料构成双向 oracle：实现若焊死真机／本地拼写，golden 变红；若反过来焊死 golden 这个名字，其他合成语料变红。任何单一名字都能被写死，两个不同来源的名字不能同时被同一个常量满足。
 //
-// 这份枚举只声明**截至当前已审计**的拼写，不冒充未来所有 Claude build 的完备集合。将来审计新
-// build 发现第三种真机拼写时，先把它追加到这个具名集合，再判断 golden 是否仍独立。具名常量让
-// 文档与生成期闸门引用同一个概念，避免散落的手写两元素数组被误读成「任一未来拼写」。
+// 这份枚举只声明**截至当前已审计**的拼写，不冒充未来所有 Claude build 的完备集合。将来审计新 build 发现第三种真机拼写时，先把它追加到这个具名集合，再判断 golden 是否仍独立。具名常量让文档与生成期闸门引用同一个概念，避免散落的手写两元素数组被误读成「任一未来拼写」。
 const AUDITED_NON_GOLDEN_LOGGER_SPELLINGS = Object.freeze(['T', 'w', 'qq7'])
 
 // 多字符且含数字，顺带证明文法没有假设 logger 是单字符。它把两个 golden 各撑到 2012 字节。
@@ -57,8 +49,7 @@ async function build() {
   const appended = Buffer.from(SNIPPETS.map((snippet) => FILLER + snippet).join('') + FILLER, 'latin1')
   const clean = Buffer.concat([historical, appended])
 
-  // all-patched 由**生产实现**依拓扑序 apply 出来，而不是手写 patched 字节。手写会让 golden 与
-  // 实现同源出错、一起绿；由实现生成再由**另一套实现**验证，才是有意义的 oracle。
+  // all-patched 由**生产实现**依拓扑序 apply 出来，而不是手写 patched 字节。手写会让 golden 与实现同源出错、一起绿；由实现生成再由**另一套实现**验证，才是有意义的 oracle。
   let patched = Buffer.from(clean)
   for (const name of claudeFeatureRegistry.topologicalNames()) {
     patched = claudeFeatureRegistry.get(name).apply(patched).bytes
@@ -79,9 +70,7 @@ async function build() {
   if (patched.length !== clean.length) throw new Error('patched golden changed length')
   if (!clean.subarray(0, historical.length).equals(historical)) throw new Error('clean golden is not a superset of the historical bytes')
 
-  // logger 名的多样性是这份 golden 的**鉴别力来源**，不是无关细节：一旦有人把它改回已审计
-  // 语料用过的拼写，golden 就再也区分不出「文法通用」与「文法焊死了那个名字」，而这个退化
-  // **完全静默**——两侧套件照样全绿。所以在生成期把它挡住。
+  // logger 名的多样性是这份 golden 的**鉴别力来源**，不是无关细节：一旦有人把它改回已审计语料用过的拼写，golden 就再也区分不出「文法通用」与「文法焊死了那个名字」，而这个退化 **完全静默**——两侧套件照样全绿。所以在生成期把它挡住。
   for (const spelling of AUDITED_NON_GOLDEN_LOGGER_SPELLINGS) {
     if (IMAGE_CACHE_LOGGER === spelling) {
       throw new Error(`image-cache logger must differ from every audited non-golden spelling (got ${spelling})`)

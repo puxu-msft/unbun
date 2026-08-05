@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """在沙箱**内部**执行的 retention oracle：起 mock server、播种假 HOME、跑一次 claude、收集结果。
 
-本文件由 `run_oracle.py` 通过 `sandbox.py` 的 bwrap 包装调用，**不要直接运行**——直接运行会
-在没有隔离屏障的情况下执行 claude 二进制，违反用户的硬约束。
+本文件由 `run_oracle.py` 通过 `sandbox.py` 的 bwrap 包装调用，**不要直接运行**——直接运行会在没有隔离屏障的情况下执行 claude 二进制，违反用户的硬约束。
 
 ## 为什么 mock server 必须在沙箱内
 
@@ -10,19 +9,15 @@
 
 ## 存活机制：为什么不能直接跑完就看
 
-retention sweep 由 `setTimeout(t2, 5000).unref()` 调度。**`.unref()` 意味着这个 timer 不会独自
-维持 event loop**——headless `-p` 命令若在 5 秒内跑完就直接退出，sweep 从未运行，而「文件还在」
-会被误读成「补丁生效了」。那是一次彻底的空跑。
+retention sweep 由 `setTimeout(t2, 5000).unref()` 调度。**`.unref()` 意味着这个 timer 不会独自维持 event loop**——headless `-p` 命令若在 5 秒内跑完就直接退出，sweep 从未运行，而「文件还在」会被误读成「补丁生效了」。那是一次彻底的空跑。
 
-所以 mock server **故意拖住响应**，直到观察到 sweep 已经跑过（`.last-cleanup` 出现），或达到硬
-上限。这样：
+所以 mock server **故意拖住响应**，直到观察到 sweep 已经跑过（`.last-cleanup` 出现），或达到硬上限。这样：
 
   * clean 变体：sweep 跑过 ⇒ 400 天前的文件消失（**正控**，必须发生）
   * patched 变体：sweep 跑过 ⇒ 文件仍在
   * 两者都没跑过 ⇒ 记 `inconclusive`，**不记通过**
 
-三态必须分开：`进程提前退出` / `跑到超时仍未触发` / `触发了但删除行为不符预期`。前两者是
-inconclusive，只有第三者才是真失败。
+三态必须分开：`进程提前退出` / `跑到超时仍未触发` / `触发了但删除行为不符预期`。前两者是 inconclusive，只有第三者才是真失败。
 """
 
 from __future__ import annotations
@@ -48,8 +43,7 @@ CANARY = "unbun-oracle-canary-unsent-draft"
 def seed_home(home: Path) -> dict[str, str]:
     """播种假 HOME，返回 {标签: 路径} 供事后判定。
 
-    刻意**不**预置 `.last-cleanup`：它存在且新鲜时 sweep 会被推迟 10 分钟，那样整个 oracle 会
-    静默变成空跑。
+    刻意**不**预置 `.last-cleanup`：它存在且新鲜时 sweep 会被推迟 10 分钟，那样整个 oracle 会静默变成空跑。
     """
     claude = home / ".claude"
     slug = "-oracle-project"

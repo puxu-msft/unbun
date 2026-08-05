@@ -22,8 +22,7 @@ _SEL_ON = "[x]"
 _SEL_OFF = "[ ]"
 # feature 名列宽 = 最长 feature 名，用于状态列对齐。
 _FEATURE_COL_WIDTH = max(len(slug) for slug in REGISTRY)
-# 状态 -> (徽章英文词, 语义色名)。徽章以「主题背景色 on 状态色」渲染成填充药丸；
-# 英文词本身即无色终端下的双通道回退（不依赖颜色也能读懂）。
+# 状态 -> (徽章英文词, 语义色名)。徽章以「主题背景色 on 状态色」渲染成填充药丸；英文词本身即无色终端下的双通道回退（不依赖颜色也能读懂）。
 _STATUS_DISPLAY = {
     "clean": ("CLEAN", "success"),
     "patched": ("PATCHED", "warning"),
@@ -224,8 +223,7 @@ class CcPatchApp(App):
     def _status_badge(self, state: str) -> Text:
         """把状态渲染成填充药丸徽章：状态色背景 + 终端背景色文字。
 
-        用 Rich 的 ``reverse`` 在渲染期交换前景/背景，故无需知道主题 background
-        具体值，且随主题自适应。英文词是无色终端下的双通道回退（不依赖颜色也能读懂）。
+        用 Rich 的 ``reverse`` 在渲染期交换前景/背景，故无需知道主题 background 具体值，且随主题自适应。英文词是无色终端下的双通道回退（不依赖颜色也能读懂）。
         """
         word, color_name = _STATUS_DISPLAY.get(state, (state.upper(), "error"))
         color = self._semantic_color(color_name)
@@ -512,8 +510,7 @@ class CcPatchApp(App):
                 outcome,
                 None,
             )
-        # 写盘完成后，在同一 worker 线程内只读重探，拿到刷新后的 feature 现实态，
-        # 避免另起 worker 造成竞态；探测失败则回退旧行，不掀翻 App。
+        # 写盘完成后，在同一 worker 线程内只读重探，拿到刷新后的 feature 现实态，避免另起 worker 造成竞态；探测失败则回退旧行，不掀翻 App。
         refresh_error: str | None = None
         try:
             rows = self._load_rows()
@@ -604,8 +601,7 @@ class CcPatchApp(App):
         summary = f"Done: {len(outcomes)} / {len(outcomes) + len(errors)} succeeded (exit code {exit_code})"
         if errors:
             summary += " | errors: " + "; ".join(errors)
-        # 用重探结果刷新列表与选中集，令展示反映写盘后的现实态；随后停留在 TUI，
-        # 用户可继续勾选执行下一批，或 q/esc 退出。
+        # 用重探结果刷新列表与选中集，令展示反映写盘后的现实态；随后停留在 TUI，用户可继续勾选执行下一批，或 q/esc 退出。
         if rows is not None:
             self.rows = rows
             self.selected = {

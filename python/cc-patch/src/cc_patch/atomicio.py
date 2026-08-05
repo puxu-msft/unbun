@@ -39,8 +39,7 @@ def baseline_path(binary: Path, version: str) -> Path:
     """Return the version-keyed clean baseline outside launcher-scanned directories."""
     if not is_valid_version_format(version):
         raise ValueError(f"Invalid version format: {version!r}")
-    # Backups must stay outside Claude's versions/ directory. The launcher applies
-    # semver coercion and may otherwise select a backup as the executable binary.
+    # Backups must stay outside Claude's versions/ directory. The launcher applies semver coercion and may otherwise select a backup as the executable binary.
     return BACKUP_DIR / f"{_binary_tag(binary)}__{version}.ccbak"
 
 

@@ -8,19 +8,31 @@
     "non-text-excluded",
     "editable-prose-source"
   ],
+  "editable_override_paths": [
+    "contract/golden/claude-v2/_generate.mjs",
+    "python/cc-patch/tests/golden/_generate.py"
+  ],
   "task_support_paths": [
-    "package.json",
-    "bun.lock",
     "README.md",
+    "bun.lock",
+    "docs/prose-wrap-js-residuals.json",
+    "docs/prose-wrap-js.md",
+    "docs/prose-wrap-markdown-residuals.json",
+    "docs/prose-wrap-markdown.md",
+    "docs/prose-wrap-plan.md",
+    "docs/prose-wrap-python-residuals.json",
+    "docs/prose-wrap-python-shell.md",
+    "docs/prose-wrap-review-disposition.md",
     "exp/prose-wrap/README.md",
+    "exp/prose-wrap/immutable-baseline.json",
     "exp/prose-wrap/parser-poc.mjs",
     "exp/prose-wrap/scope.json",
+    "exp/prose-wrap/tracked-files.json",
+    "package.json",
+    "scripts/prose-wrap-python.py",
+    "scripts/prose-wrap-shell.py",
     "scripts/prose-wrap.mjs",
-    "test/prose-wrap.test.mjs",
-    "docs/prose-wrap-markdown.md",
-    "docs/prose-wrap-js.md",
-    "docs/prose-wrap-python-shell.md",
-    "docs/prose-wrap-residuals.json"
+    "test/prose-wrap.test.mjs"
   ],
   "protocol_or_golden_prefixes": [
     "contract/golden/",

@@ -80,11 +80,7 @@ class SourceExecFeature:
     def probe_windows(self, view: bytes) -> list[tuple[int, int]] | None:
         """全文件锚点 census：对每个有效 `// @bun` 命中开一个 ±8,000 的小窗。
 
-        旧实现只扫首尾各 32,000,000 bytes，中段的标记会被**静默漏掉**——而
-        ``candidates_complete`` 只检查候选是否跨越 discovery 边界、不检查「有没有从未
-        扫过的区域」，所以连 fail-closed 回落都不会触发，直接违反「不允许返回较少站点
-        的快速近似」。改为全文件反查：``find`` 走 mmap 只触及页缓存，比回落整读再
-        逐字节解码便宜得多。
+        旧实现只扫首尾各 32,000,000 bytes，中段的标记会被**静默漏掉**——而 ``candidates_complete`` 只检查候选是否跨越 discovery 边界、不检查「有没有从未扫过的区域」，所以连 fail-closed 回落都不会触发，直接违反「不允许返回较少站点的快速近似」。改为全文件反查：``find`` 走 mmap 只触及页缓存，比回落整读再逐字节解码便宜得多。
         """
         windows: list[tuple[int, int]] = []
         tag = 0

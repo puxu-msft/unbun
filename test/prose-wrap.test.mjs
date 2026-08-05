@@ -3,10 +3,15 @@ import { describe, expect, test } from 'bun:test'
 import {
   analyzeJavaScript,
   analyzeMarkdown,
+  analyzePython,
+  analyzeShell,
   applyFixes,
+  applyResidualLedger,
   classifyBreak,
+  compareImmutableHashes,
   classifyTrackedFile,
   scopeInventory,
+  verifyImmutableBaseline,
 } from '../scripts/prose-wrap.mjs'
 
 describe('prose-wrap detector', () => {
@@ -38,11 +43,39 @@ describe('prose-wrap detector', () => {
     expect(applyFixes(source, findings)).toBe(source)
   })
 
+  test('does not inject spaces at Chinese or Markdown-marker joins', () => {
+    for (const [source, expected] of [
+      ['这是一句被列宽切断的中文\n句子。\n', '这是一句被列宽切断的中文句子。\n'],
+      ['会在\n**入参解析层**被拒。\n', '会在**入参解析层**被拒。\n'],
+      ['中文说明\n`identifier`继续。\n', '中文说明`identifier`继续。\n'],
+      ['参见\n[链接](target)继续。\n', '参见[链接](target)继续。\n'],
+    ]) {
+      const findings = analyzeMarkdown('sample.md', source)
+      expect(findings).toHaveLength(1)
+      expect(applyFixes(source, findings)).toBe(expected)
+    }
+  })
+
   test('handles blockquote and list-item paragraph continuation markers', () => {
     const source = '> This quote is deliberately long and continues without a sentence ending\n> onto another physical line.\n\n- This item is deliberately long and continues without a sentence ending\n  onto another physical line.\n'
     const findings = analyzeMarkdown('sample.md', source)
     expect(findings.map((finding) => finding.category)).toEqual(['fix', 'fix'])
     expect(applyFixes(source, findings)).toBe('> This quote is deliberately long and continues without a sentence ending onto another physical line.\n\n- This item is deliberately long and continues without a sentence ending onto another physical line.\n')
+  })
+
+  test('handles multiline block comments without confusing strings or JSDoc structure', () => {
+    const source = [
+      'const fake = "/* not a comment */"',
+      '/* This block comment continues without ending',
+      ' * on another physical line. */',
+      '/**',
+      ' * @param value structural JSDoc',
+      ' */',
+      '',
+    ].join('\n')
+    const findings = analyzeJavaScript('sample.mjs', source)
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'js-block-comment-break', category: 'fix' }))
+    expect(findings.some((finding) => finding.previous.includes('@param') && finding.category === 'fix')).toBe(false)
   })
 
   test('uses parser comment ranges and ignores comment-looking JS strings', () => {
@@ -60,8 +93,47 @@ describe('prose-wrap detector', () => {
     expect(applyFixes(source, findings)).toContain('"// this is a string, not a comment"')
   })
 
-  test('classifies numbered comment steps as structural, not fixes', () => {
+  test('uses Python tokenize and AST ranges without treating ordinary strings as docstrings', () => {
+    const source = [
+      '"ordinary triple-like text is not a docstring"',
+      '# This Python comment continues without ending',
+      '# on another physical line.',
+      '',
+      'def example():',
+      '    """This docstring sentence continues without ending',
+      '    on another physical line."""',
+      '    return "# ordinary string"',
+      '',
+    ].join('\n')
+    const findings = analyzePython('sample.py', source)
+    expect(findings.map((finding) => finding.kind)).toEqual([
+      'python-line-comment-break',
+      'python-docstring-break',
+    ])
+    expect(findings.every((finding) => finding.category === 'fix')).toBe(true)
+    const fixed = applyFixes(source, findings)
+    expect(fixed).toContain('# This Python comment continues without ending on another physical line.')
+    expect(fixed).toContain('"""This docstring sentence continues without ending on another physical line."""')
+    expect(fixed).toContain('return "# ordinary string"')
+  })
+
+  test('scans shell comments but excludes heredoc bodies', () => {
+    const source = [
+      '# This shell comment continues without ending',
+      '# on another physical line.',
+      "cat <<'EOF'",
+      '# heredoc text is data, not a shell comment',
+      'EOF',
+      '',
+    ].join('\n')
+    const findings = analyzeShell('sample.sh', source)
+    expect(findings).toHaveLength(1)
+    expect(findings[0]).toMatchObject({ kind: 'shell-comment-break', category: 'fix' })
+  })
+
+  test('classifies numbered steps and key/value records as structural, not fixes', () => {
     expect(classifyBreak('1. First step', '2. Second step')).toBe('structural')
+    expect(classifyBreak('delivery_complete: true', 'finding_total: 15')).toBe('structural')
     expect(classifyBreak('The first sentence is complete.', 'The second is complete.')).toBe('intentional-boundary')
   })
 
@@ -72,10 +144,37 @@ describe('prose-wrap detector', () => {
     expect(twice).toBe(once)
   })
 
+  test('rejects duplicate and non-contiguous residual identities', () => {
+    const finding = {
+      file: 'sample.mjs',
+      kind: 'js-line-comment-break',
+      category: 'intentional-boundary',
+      previous: 'One complete sentence.',
+      next: 'Another complete sentence.',
+    }
+    const residual = { ...finding, reason: 'intentional' }
+    expect(() => applyResidualLedger([finding], [residual, residual])).toThrow('duplicate residual fingerprint')
+    expect(() => applyResidualLedger([finding], [{ ...residual, occurrence: 1 }])).toThrow('non-contiguous residual occurrences')
+  })
+
+  test('detects modified, missing, and newly tracked immutable data', () => {
+    expect(compareImmutableHashes(
+      { same: 'a', changed: 'b', missing: 'c' },
+      { same: 'a', changed: 'x', added: 'd' },
+    )).toEqual([
+      { file: 'changed', expected: 'b', actual: 'x' },
+      { file: 'missing', expected: 'c', actual: null },
+      { file: 'added', expected: null, actual: 'd' },
+    ])
+    expect(verifyImmutableBaseline()).toEqual([])
+  })
+
   test('classifies every tracked file exactly once with task support first', () => {
     expect(classifyTrackedFile('scripts/prose-wrap.mjs')).toBe('task-support-source-or-config')
     expect(classifyTrackedFile('test/prose-wrap.test.mjs')).toBe('task-support-source-or-config')
     expect(classifyTrackedFile('lib/module-graph.mjs')).toBe('editable-prose-source')
+    expect(classifyTrackedFile('contract/golden/claude-v2/_generate.mjs')).toBe('editable-prose-source')
+    expect(classifyTrackedFile('python/cc-patch/tests/golden/_generate.py')).toBe('editable-prose-source')
     expect(classifyTrackedFile('contract/vectors/known-bad-v1/fixtures/hardcoded-receiver-s.txt')).toBe('protocol-or-golden-excluded')
     expect(classifyTrackedFile('contract/golden/claude-v2/synthetic-clean.bin')).toBe('protocol-or-golden-excluded')
     const inventory = scopeInventory(['scripts/prose-wrap.mjs', 'lib/module-graph.mjs', 'bun.lock'])

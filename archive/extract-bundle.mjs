@@ -4,13 +4,8 @@
 //
 // Supersedes the printable-run-scatter approach in ../../cc-internals/tools/extract.mjs.
 //
-// Insight: `claude` is a Bun single-file executable (`bun build --compile`). The ENTIRE app is
-// embedded as ONE CommonJS module — a single contiguous UTF-8 run near the end of the binary,
-// wrapped as `// @bun @bun-cjs\n(function(exports,require,module,__filename,__dirname){ ... })`.
-// It is valid JavaScript that `node --check` parses as-is. So instead of scanning the whole binary
-// for hundreds of printable fragments (which interleave the app with bytecode/docs/assets and force
-// fragile byte-offset windowing), we just grab that single largest contiguous printable run and
-// re-emit it from an AST with esbuild — giving a single, complete, re-parseable, line-numbered file.
+// Insight: `claude` is a Bun single-file executable (`bun build --compile`). The ENTIRE app is embedded as ONE CommonJS module — a single contiguous UTF-8 run near the end of the binary, wrapped as `// @bun @bun-cjs\n(function(exports,require,module,__filename,__dirname){ ... })`.
+// It is valid JavaScript that `node --check` parses as-is. So instead of scanning the whole binary for hundreds of printable fragments (which interleave the app with bytecode/docs/assets and force fragile byte-offset windowing), we just grab that single largest contiguous printable run and re-emit it from an AST with esbuild — giving a single, complete, re-parseable, line-numbered file.
 //
 // Usage: node extract-bundle.mjs [/path/to/binary] [outdir]
 //   defaults: binary = $(readlink -f $(command -v claude)),

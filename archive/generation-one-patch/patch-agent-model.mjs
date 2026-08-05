@@ -1,12 +1,8 @@
 // lib/patch-agent-model.mjs — 放开 Claude Code `Agent`/`Task` 工具 `model` 入参的枚举白名单。
 //
-// 吸收自 ~/.claude/scripts/agent-patch/patch.py（JS 重写、纳入 bun test）。新版 CC 把 model 参数校验成
-// 一个 zod 枚举 `model:E.enum(["sonnet","opus","haiku","fable"])`，内联 `Agent(model="gpt-5.5")` 会在
-// **入参解析层**被拒。本模块把这处 `E.enum([...])` **等长**改成 `E.string()`（放开为任意字符串），
-// 用块注释补齐到与原枚举等长 → 二进制 size 分毫不变、Bun 尾部 TOC 偏移全不动。
+// 吸收自 ~/.claude/scripts/agent-patch/patch.py（JS 重写、纳入 bun test）。新版 CC 把 model 参数校验成一个 zod 枚举 `model:E.enum(["sonnet","opus","haiku","fable"])`，内联 `Agent(model="gpt-5.5")` 会在 **入参解析层**被拒。本模块把这处 `E.enum([...])` **等长**改成 `E.string()`（放开为任意字符串），用块注释补齐到与原枚举等长 → 二进制 size 分毫不变、Bun 尾部 TOC 偏移全不动。
 //
-// 本模块只做**纯字节**变换（收 buf 出 buf），不碰文件系统 / 备份 / 版本检测——那些编排放在
-// lib/patch-binary.mjs。纯函数便于合成 buffer 单测。前缀 `model:` 保证只命中 Agent 工具的 model 字段。
+// 本模块只做**纯字节**变换（收 buf 出 buf），不碰文件系统 / 备份 / 版本检测——那些编排放在 lib/patch-binary.mjs。纯函数便于合成 buffer 单测。前缀 `model:` 保证只命中 Agent 工具的 model 字段。
 
 const ENUM_ANCHOR = Buffer.from('model:E.enum(["sonnet","opus","haiku","fable"])', 'latin1')
 const ENUM_CORE = Buffer.from('E.enum(["sonnet","opus","haiku","fable"])', 'latin1') // 待替换核心（41 字节）
@@ -89,9 +85,7 @@ export function revertAgentModel(buf) {
   return { patched, reverted: sites.length }
 }
 
-// quickStatusAgentModelReader(reader) → 'clean'|'patched'|'unsupported'。**在 reader 上开尾窗**只读判级：
-// model 枚举锚在 bundle（SEA 尾部），从尾用 lastIndexOf 找 `model:E.enum(` / `model:E.string(`，命中即定级，
-// 不全量读入/解码。省内存关键（同 channels quickStatusChannelsReader）。
+// quickStatusAgentModelReader(reader) → 'clean'|'patched'|'unsupported'。**在 reader 上开尾窗**只读判级： model 枚举锚在 bundle（SEA 尾部），从尾用 lastIndexOf 找 `model:E.enum(` / `model:E.string(`，命中即定级，不全量读入/解码。省内存关键（同 channels quickStatusChannelsReader）。
 const CLEAN_PREFIX = Buffer.from('model:E.enum(["sonnet"', 'latin1')
 const PATCHED_PREFIX = Buffer.from('model:E.string()', 'latin1')
 const AM_SCAN_TAIL = 64 * 1024 * 1024

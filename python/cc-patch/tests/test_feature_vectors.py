@@ -78,8 +78,7 @@ def test_source_exec_virtual_vectors_match_full_and_windowed(case_id):
 def test_source_exec_discovers_tags_in_the_middle_of_a_large_binary():
     """覆盖盲区回归：discovery 曾只扫首尾各 32MB，中段的 `// @bun` 标记会被静默漏掉。
 
-    candidates_complete 只检查候选是否跨越边界、不检查「有没有没扫过的区域」，所以连
-    fail-closed 回落都不会触发，直接违反「不允许返回较少站点的快速近似」。
+    candidates_complete 只检查候选是否跨越边界、不检查「有没有没扫过的区域」，所以连 fail-closed 回落都不会触发，直接违反「不允许返回较少站点的快速近似」。
     """
     case = {
         "size": 200_000_000,
@@ -324,9 +323,7 @@ def test_historical_golden_full_and_windowed_statuses_are_identical():
         "synthetic-2.1.175-clean.bin": "clean",
         "synthetic-2.1.175-all-patched.bin": "patched",
     }
-    # 2.1.175 的 blob 里**没有** session-gc / draft-retention 的锚点，它们报 unsupported 是
-    # **正确观测**而非缺陷——那两个机制在 2.1.175 里还不是这个形态。这条用例要守的不变量是
-    # 「windowed 与 full 逐项相等」，以及三个历史 feature 的状态；不是「全部 feature 同态」。
+    # 2.1.175 的 blob 里**没有** session-gc / draft-retention 的锚点，它们报 unsupported 是**正确观测**而非缺陷——那两个机制在 2.1.175 里还不是这个形态。这条用例要守的不变量是「windowed 与 full 逐项相等」，以及三个历史 feature 的状态；不是「全部 feature 同态」。
     historical_features = {"source-exec", "agent-model", "channels"}
     for filename, state in expected.items():
         data = (GOLDEN_DIR / filename).read_bytes()

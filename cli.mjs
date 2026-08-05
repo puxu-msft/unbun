@@ -52,12 +52,8 @@ function probeScript(name) {
 // extract 核心：纯读 bin → 权威切 app bundle → esbuild 美化 → 写盘四产物。
 // 返回 { outdir, manifest } 便于测试断言与后续子命令消费。stderr 打印进度，不污染 stdout。
 //
-// P3 并行提速：`strings` 是**外部子进程**（OS 进程），与 beautify（同步 CPU、阻塞 JS 事件循环 ~3s）无
-// 数据依赖。用 `spawn`（异步、无 shell 数组参数，保持现有无注入特性）**在 beautify 之前**启动 strings，
-// 让 OS 在 beautify 阻塞事件循环期间照样调度 strings 子进程 → 二者 CPU/IO 真并行；beautify 返回后再
-// `await` strings 完成。净耗时 ≈ max(beautify, strings) ≈ 3s，而非串行 ~4.9s（提速 ~36%）。
-// runExtract 因此为 async，所有调用点（dispatch case 'extract' / 顶层入口链 / 测试）须 await（漏 await →
-// strings 可能未写完就断言 strings-n6.txt = 假绿/竞态）。strings 非零退出 / spawn error → reject 传播（fail-loud，不吞）。
+// P3 并行提速：`strings` 是**外部子进程**（OS 进程），与 beautify（同步 CPU、阻塞 JS 事件循环 ~3s）无数据依赖。用 `spawn`（异步、无 shell 数组参数，保持现有无注入特性）**在 beautify 之前**启动 strings，让 OS 在 beautify 阻塞事件循环期间照样调度 strings 子进程 → 二者 CPU/IO 真并行；beautify 返回后再 `await` strings 完成。净耗时 ≈ max(beautify, strings) ≈ 3s，而非串行 ~4.9s（提速 ~36%）。
+// runExtract 因此为 async，所有调用点（dispatch case 'extract' / 顶层入口链 / 测试）须 await（漏 await → strings 可能未写完就断言 strings-n6.txt = 假绿/竞态）。strings 非零退出 / spawn error → reject 传播（fail-loud，不吞）。
 export async function runExtract({ bin, outdir } = {}) {
   bin = bin || defaultBinary()
   console.error(`[extract] reading ${bin}`)
@@ -65,9 +61,7 @@ export async function runExtract({ bin, outdir } = {}) {
   outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(bin, version))).replace(/\/$/, '')
   mkdirSync(outdir, { recursive: true })
 
-  // strings 走无 shell 的 spawn（数组参数）+ fd 直写：不起 shell → bin 路径不经 shell quoting，
-  // 含 `$(...)` / 反引号 / `$VAR` 的路径不会被求值（注入面消失，根治契约 JSON.stringify(bin) 缺陷）；
-  // stdout 直接重定向到打开的 fd，绕过 maxBuffer（strings 输出 ~34MB 本会溢出）。
+  // strings 走无 shell 的 spawn（数组参数）+ fd 直写：不起 shell → bin 路径不经 shell quoting，含 `$(...)` / 反引号 / `$VAR` 的路径不会被求值（注入面消失，根治契约 JSON.stringify(bin) 缺陷）； stdout 直接重定向到打开的 fd，绕过 maxBuffer（strings 输出 ~34MB 本会溢出）。
   // **在 beautify 之前** spawn：strings 对 257MB 第 3 趟扫（~1.9s）与下方 beautify（~3s CPU）真并行跑。
   const stringsPath = join(outdir, 'strings-n6.txt')
   const fd = openSync(stringsPath, 'w')
@@ -78,10 +72,7 @@ export async function runExtract({ bin, outdir } = {}) {
   })
   console.error(`[extract] spawned strings → ${stringsPath} (runs in parallel with beautify)`)
 
-  // beautify（同步阻塞事件循环 ~3s，此间 OS 后台并行跑 strings 子进程）+ 写盘 + await strings 全包进
-  // try：**任一同步步骤（beautify / writeFileSync）在 await 之前抛**（esbuild 崩、磁盘满 / EACCES）时，
-  // catch 也保证不遗留 strings 子进程 / fd、且 stringsDone 的迟到 reject 不逃逸成 unhandled rejection；
-  // finally 无论成败都关 fd（关早了会截断 strings 写，故必在 await/kill 之后）。fail-loud：主错误照原样 rethrow。
+  // beautify（同步阻塞事件循环 ~3s，此间 OS 后台并行跑 strings 子进程）+ 写盘 + await strings 全包进 try：**任一同步步骤（beautify / writeFileSync）在 await 之前抛**（esbuild 崩、磁盘满 / EACCES）时， catch 也保证不遗留 strings 子进程 / fd、且 stringsDone 的迟到 reject 不逃逸成 unhandled rejection； finally 无论成败都关 fd（关早了会截断 strings 写，故必在 await/kill 之后）。fail-loud：主错误照原样 rethrow。
   let prettyLines
   try {
     const pretty = beautify(app)
@@ -128,8 +119,7 @@ export async function runExtract({ bin, outdir } = {}) {
 // 输入判别：argv[3] 缺省 → defaultBinary()（二进制）；以 `.js` 结尾 → readFileSync 当 app.js 直接读。
 // 6000+ 文件写盘走**分批并发异步写**（P5）：逐个同步 writeFileSync 串行 ~256ms，改 fs.promises.writeFile
 // + Promise.all 后 IO 重叠、显著更快。分批（每批 512）避免 6000+ 并发 open 撞系统 fd 上限（ulimit -n 常
-// 1024）。任一批任一写失败 → Promise.all reject → 传播出去（fail-loud，不吞）。runSplit 因此为 async，
-// 调用点（dispatch case 'split' / 测试）须 await（否则漏 await 竞态、假绿）。
+// 1024）。任一批任一写失败 → Promise.all reject → 传播出去（fail-loud，不吞）。runSplit 因此为 async，调用点（dispatch case 'split' / 测试）须 await（否则漏 await 竞态、假绿）。
 // 测试可传 { app, version } 复用缓存、免重复读 257MB 二进制。stderr 打印进度，不污染 stdout。
 // 返回 { outdir, index } 便于测试断言与后续子命令消费。
 export async function runSplit({ input, outdir, app, version, tempOutdir } = {}) {
@@ -148,9 +138,7 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
       version = version ?? ex.version
     }
   }
-  // E3 = A4：默认 outdir 统一走 outdirName（version || basename），不再自造字面 'app' 回落。version
-  // 已在上面从权威锚（二进制）或 basename(app.js) 推出；仍为空时 outdirName 回落 basename(input)（app.js /
-  // 二进制路径均合理），纯内存 app（无 input、无 version）才落到字面 'app'（无路径可 basename）。
+  // E3 = A4：默认 outdir 统一走 outdirName（version || basename），不再自造字面 'app' 回落。version 已在上面从权威锚（二进制）或 basename(app.js) 推出；仍为空时 outdirName 回落 basename(input)（app.js / 二进制路径均合理），纯内存 app（无 input、无 version）才落到字面 'app'（无路径可 basename）。
   const { modules, helpers } = splitModules(app)
   outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(input || 'app', version), 'modules')).replace(/\/$/, '')
   mkdirSync(dirname(outdir), { recursive: true })
@@ -221,14 +209,7 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
   return { outdir, index }
 }
 
-// assets 核心：纯读 bin → 静态解 module-graph → 切「非入口」资产 blob（除 app cli.js 本体外的
-// 所有 blob：2 个 .node napi 原生模块、辅助 js、mermaid 等 file-loader 资产）逐个写盘。绝不执行目标
-// 二进制、不启发式扫描 —— offset/length 全取 module-graph 权威值。文件名用 blob.name 的 basename
-// （内联 `/$bunfs/root/image-processor.node` → `image-processor.node`）；name 为 null/空时回落
-// `blob-<offset>.bin`（评审 m1：name 来源由 P0-a 确证，可能无内联名）。同名 basename 碰撞（不同 $bunfs
-// 路径、同尾名）经 uniqueAssetName 用 offset 消歧，**绝不静默覆盖**（E4 = A5）。注：活二进制无内嵌
-// sourcemap（FINDINGS P0-e），资产集即 graph 里的非入口 blob，不硬造 sourcemap.json。默认落共享 gitignored
-// `refs/claude-code-<name>/assets/`（不写进被 git 追踪处）。stderr 打印进度，不污染 stdout。
+// assets 核心：纯读 bin → 静态解 module-graph → 切「非入口」资产 blob（除 app cli.js 本体外的所有 blob：2 个 .node napi 原生模块、辅助 js、mermaid 等 file-loader 资产）逐个写盘。绝不执行目标二进制、不启发式扫描 —— offset/length 全取 module-graph 权威值。文件名用 blob.name 的 basename （内联 `/$bunfs/root/image-processor.node` → `image-processor.node`）；name 为 null/空时回落 `blob-<offset>.bin`（评审 m1：name 来源由 P0-a 确证，可能无内联名）。同名 basename 碰撞（不同 $bunfs 路径、同尾名）经 uniqueAssetName 用 offset 消歧，**绝不静默覆盖**（E4 = A5）。注：活二进制无内嵌 sourcemap（FINDINGS P0-e），资产集即 graph 里的非入口 blob，不硬造 sourcemap.json。默认落共享 gitignored `refs/claude-code-<name>/assets/`（不写进被 git 追踪处）。stderr 打印进度，不污染 stdout。
 // 返回 { outdir, assets:[{name,file,offset,length,loader}] } 便于测试断言与后续子命令消费。
 //
 // DI seam：测试可注入 { blobs, buf }（合成资产清单 + 字节源）跳过读真二进制 + 解 graph，直跑写盘逻辑
@@ -272,9 +253,7 @@ export function runAssets({ bin, outdir, blobs: injBlobs, buf: injBuf } = {}) {
   }
 }
 
-// layout 核心：纯读 bin → 静态解 module-graph + ELF section → 分账体积构成（引擎 / app cli.js /
-// 资产 / JSC 字节码+元数据 / 其余段），打人类可读表到 stderr + 写结构化 layout.json 到 outdir。绝不执行
-// 目标二进制、边界全来自 module-graph + ELF，**绝不启发式 latin1 扫可打印 run**（Global Constraints）。
+// layout 核心：纯读 bin → 静态解 module-graph + ELF section → 分账体积构成（引擎 / app cli.js / 资产 / JSC 字节码+元数据 / 其余段），打人类可读表到 stderr + 写结构化 layout.json 到 outdir。绝不执行目标二进制、边界全来自 module-graph + ELF，**绝不启发式 latin1 扫可打印 run**（Global Constraints）。
 // 默认落共享 gitignored `refs/claude-code-<name>/layout.json`。返回 { outdir, layout } 便于测试与下游消费。
 export function runLayout({ bin, outdir } = {}) {
   bin = bin || defaultBinary()
@@ -282,8 +261,7 @@ export function runLayout({ bin, outdir } = {}) {
   const layout = computeLayout(bin)
   console.error(formatLayout(layout))
 
-  // E3 = A4：用 computeLayout 已从入口 blob 解出的 layout.version（不重读二进制）→ outdirName 统一命名
-  // `claude-code-<version>`（旧版只用 basename(bin)，与 extract/assets 的 version 命名在换名副本下分裂）。
+  // E3 = A4：用 computeLayout 已从入口 blob 解出的 layout.version（不重读二进制）→ outdirName 统一命名 `claude-code-<version>`（旧版只用 basename(bin)，与 extract/assets 的 version 命名在换名副本下分裂）。
   outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(bin, layout.version))).replace(/\/$/, '')
   mkdirSync(outdir, { recursive: true })
   const layoutPath = join(outdir, 'layout.json')
@@ -293,9 +271,7 @@ export function runLayout({ bin, outdir } = {}) {
   return { outdir, layout }
 }
 
-// diff 核心：读两个 split 产物的 index.json（吃目录 → 自动补 modules/index.json，或直接吃 index.json
-// 路径），调 diffModuleSets 归一 minifier 改名后比对模块集合，打摘要到 stderr + 写结构化 diff.json 到
-// outdir。纯读 index.json（纯数据），不碰二进制。返回 { outdir, outPath, diff } 便于测试与下游消费。
+// diff 核心：读两个 split 产物的 index.json（吃目录 → 自动补 modules/index.json，或直接吃 index.json 路径），调 diffModuleSets 归一 minifier 改名后比对模块集合，打摘要到 stderr + 写结构化 diff.json 到 outdir。纯读 index.json（纯数据），不碰二进制。返回 { outdir, outPath, diff } 便于测试与下游消费。
 // 输入解析：以 `.json` 结尾 → 直接当 index.json；否则视作 split 目录、补 `modules/index.json`。
 function resolveIndexPath(p) {
   return p.endsWith('.json') ? p : join(p, 'modules', 'index.json')
@@ -344,18 +320,11 @@ export function runDiff({ a, b, outdir } = {}) {
   return { outdir, outPath, diff }
 }
 
-// rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包
-// 成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损
-// （app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打
-// 印进度，不污染 stdout。返回 { out, appJs } 便于测试断言与后续消费。
+// rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损（app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打印进度，不污染 stdout。返回 { out, appJs } 便于测试断言与后续消费。
 //
-// 用 execFileSync 数组参数（**无 shell**）跑 bun：appJs/out 路径含 `$(...)` / 反引号 / `$VAR` 等 shell
-// 元字符也不被求值（注入面消失；同 extract 的 strings 教训，绝不拼 shell 字符串）。
+// 用 execFileSync 数组参数（**无 shell**）跑 bun：appJs/out 路径含 `$(...)` / 反引号 / `$VAR` 等 shell 元字符也不被求值（注入面消失；同 extract 的 strings 教训，绝不拼 shell 字符串）。
 //
-// 已知局限（原生依赖）：纯 app.js（无外部原生依赖）可无损 round-trip；`bun --compile` 会内联
-// `with {type:'file'}` 资产，但**不处理 app.js 直接 require 的外部 `.node` 路径**。真 claude 的 app.js
-// 引用 2 个 napi 原生模块（image-processor.node 等），其 round-trip 需连带原生资产、属 gitignored smoke，
-// 不在本命令的纯 app.js round-trip 契约内（见 unbun docs / task 5.1 report 局限）。
+// 已知局限（原生依赖）：纯 app.js（无外部原生依赖）可无损 round-trip；`bun --compile` 会内联 `with {type:'file'}` 资产，但**不处理 app.js 直接 require 的外部 `.node` 路径**。真 claude 的 app.js 引用 2 个 napi 原生模块（image-processor.node 等），其 round-trip 需连带原生资产、属 gitignored smoke，不在本命令的纯 app.js round-trip 契约内（见 unbun docs / task 5.1 report 局限）。
 export function runRebuild({ input, out } = {}) {
   if (!input) throw new Error('rebuild: missing input (appdir or app.js path)')
   // 输入判别：以 `.js` 结尾 → 直接当 app.js；否则视作 extract 产物目录、补 `<dir>/app.js`。
@@ -381,9 +350,7 @@ export function runRebuild({ input, out } = {}) {
 // ── cc: 运行时内省（唯一会**跑目标**的命令族；只对副本打桩+跑，对 live 二进制只读）──────────
 //
 // cc patch-loader-hook <bin> [--out <path>] [--force]
-//   读 bin → patchLoaderHook 等长打桩 → 写**副本**（默认 `<bin>.hooked`）。三守卫（4.1 评审）：
-//     ① 锚点零命中 → 报错退出 1（对齐 exp）；② out 落在 `versions/` 下（live 安装区）→ 拒绝除非
-//     --force（--force 时真写副本、非 no-op）；③ 有 `<bin>.bak` 时校验尺寸一致（防打到已变形文件）。
+//   读 bin → patchLoaderHook 等长打桩 → 写**副本**（默认 `<bin>.hooked`）。三守卫（4.1 评审）：     ① 锚点零命中 → 报错退出 1（对齐 exp）；② out 落在 `versions/` 下（live 安装区）→ 拒绝除非     --force（--force 时真写副本、非 no-op）；③ 有 `<bin>.bak` 时校验尺寸一致（防打到已变形文件）。
 //   等长断言：打桩后 patched.length === 原 size（TOC 偏移不动前提），否则拒写。
 export function runCcPatch({ bin, out, force = false, anchor, payload } = {}) {
   if (!bin) throw new Error('cc patch-loader-hook: missing binary path')
@@ -467,8 +434,7 @@ export function parseProbeJson(stdout) {
 }
 
 // cc introspect <bin> --probe assets|graph|facts [--out <dir>]
-//   = cc run + 内置 probe（lib/probes/<probe>.cjs）。probe 落盘到 outdir（DUMP_DIR/FACTS_OUT/GRAPH_OUT）
-//   并向 stdout 吐 UNBUN_PROBE_JSON。返回 { outdir, probe, result, status, stdout, stderr }。
+//   = cc run + 内置 probe（lib/probes/<probe>.cjs）。probe 落盘到 outdir（DUMP_DIR/FACTS_OUT/GRAPH_OUT）   并向 stdout 吐 UNBUN_PROBE_JSON。返回 { outdir, probe, result, status, stdout, stderr }。
 export function runCcIntrospect({ bin, probe, outdir, anchor, payload, args, script: injectedScript } = {}) {
   const rel = CC_PROBES[probe]
   if (!rel) throw new Error(`cc introspect: unknown probe '${probe}' (use: ${Object.keys(CC_PROBES).join('|')})`)

@@ -1,13 +1,9 @@
 #!/usr/bin/env node
 // ARCHIVED — 已迁入 tools/unbun/lib/hook.mjs + cli.mjs cc patch-loader-hook。勿运行。
-// patch-loader-hook.mjs — 给 claude(Bun standalone)打一次「等长 loader-hook」,
-// 之后它会在 main 之前 require 环境变量 CC_EXT 指向的外部 bundle。
+// patch-loader-hook.mjs — 给 claude(Bun standalone)打一次「等长 loader-hook」, 之后它会在 main 之前 require 环境变量 CC_EXT 指向的外部 bundle。
 //
 // 思路(详见同目录 FINDINGS.md):
-//   bundle 顶部有一行纯注释 `// Claude Code is a Beta product per Anthropic's
-//   Commercial Terms of Service.`(77 字节,二进制里出现多处)。注释字节本不执行;
-//   把它**等长**替换成一段可执行代码 + 空格填充,行尾 \n 原位保留,文件 size 分毫不变,
-//   于是该代码在模块顶层、main 之前执行。等长 → Bun 尾部 TOC 偏移全不变 → 无需改 TOC。
+//   bundle 顶部有一行纯注释 `// Claude Code is a Beta product per Anthropic's   Commercial Terms of Service.`(77 字节,二进制里出现多处)。注释字节本不执行;   把它**等长**替换成一段可执行代码 + 空格填充,行尾 \n 原位保留,文件 size 分毫不变,   于是该代码在模块顶层、main 之前执行。等长 → Bun 尾部 TOC 偏移全不变 → 无需改 TOC。
 //
 // 用法:
 //   node patch-loader-hook.mjs <target-binary-copy>     # 对副本打桩(推荐)

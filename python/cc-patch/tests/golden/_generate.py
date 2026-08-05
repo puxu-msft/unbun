@@ -1,8 +1,6 @@
 """Regenerate the synthetic golden fixtures after auditing a Claude Code upgrade.
 
-The original 2.1.175 fixtures were first verified byte-for-byte against the retired
-legacy implementations. Future regeneration must repeat that compatibility audit
-before replacing tracked bytes.
+The original 2.1.175 fixtures were first verified byte-for-byte against the retired legacy implementations. Future regeneration must repeat that compatibility audit before replacing tracked bytes.
 Run with ``uv run --directory scripts/cc-patch python tests/golden/_generate.py``.
 """
 

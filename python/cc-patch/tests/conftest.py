@@ -35,8 +35,7 @@ def make_bundle() -> bytearray:
         'function hV4(){return w$("tengu_harbor_permissions",!1)}'
         'X={URL:"https://code.claude.com/docs/en/overview",VERSION:"2.1.175"};'
         'if(i6["claude/channel"]&&(!oYH()||!b$q(u8.config.pluginSource)))delete i6["claude/channel"];'
-        # 刻意用与真实二进制不同的 minified 变量名 `Q`（真实实测为 S/E/A 轮换），
-        # 以在合成层面锁死「锚点不依赖变量名」这一回归防线。
+        # 刻意用与真实二进制不同的 minified 变量名 `Q`（真实实测为 S/E/A 轮换），以在合成层面锁死「锚点不依赖变量名」这一回归防线。
         'agentTool={model:Q.enum(["sonnet","opus","haiku","fable"])'
         '.optional().describe(`Optional model override for this agent. any string ok`)};'
         'function RG(e){let r=(us()||{}).cleanupPeriodDays??etf;if(r===0)return null;}'

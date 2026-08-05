@@ -162,8 +162,7 @@ def test_probe_window_returns_none_when_both_shapes_absent():
 
 
 def test_probe_window_skips_trailing_decoy_and_finds_real_anchor():
-    # describe 后缀若前面不是合法 core（既非 enum 原串也非 string 替换串），该窗判为
-    # unsupported，probe_windows 应向前回退到真正可判定的锚点，而非停在诱饵上。
+    # describe 后缀若前面不是合法 core（既非 enum 原串也非 string 替换串），该窗判为 unsupported，probe_windows 应向前回退到真正可判定的锚点，而非停在诱饵上。
     decoy = b"g" * 64 + agent_model.DESCRIBE_SUFFIX
     real = bytes(make_bundle())
     gap = b"x" * (agent_model.PROBE_WINDOW * 2)

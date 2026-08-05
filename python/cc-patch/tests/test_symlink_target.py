@@ -1,7 +1,6 @@
 """L4-01 回归：symlink 安装布局下写入目标与身份键必须同源（Python 侧）。
 
-这条缺陷的教训比缺陷本身重要：它在 JS 侧已作为 L3B-01 修复（含 `test/patch/symlink-target.test.mjs`），
-但因为 L3 是**按实现分线**评审的，Python 侧原样存活、且没有任何测试覆盖，直到 L4 合并态评审才发现。
+这条缺陷的教训比缺陷本身重要：它在 JS 侧已作为 L3B-01 修复（含 `test/patch/symlink-target.test.mjs`），但因为 L3 是**按实现分线**评审的，Python 侧原样存活、且没有任何测试覆盖，直到 L4 合并态评审才发现。
 双实现项目里，一侧发现的 Blocker 应默认视为两侧的 Blocker，直到另一侧被证否。
 
 原状后果（在 `bin/claude -> versions/<ver>` 布局，即 `which claude` 的真实形态下）：

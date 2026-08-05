@@ -1,7 +1,5 @@
 // test/cli-extract.test.mjs — extract 子命令端到端 + dispatch 骨架烟测。
-// 真 claude 二进制纯读（defaultBinary，不执行）→ 写盘 app.js/app.pretty.js/strings-n6.txt/manifest.json
-// 到一个自建临时 outdir。断言结构 / 行为（产物存在非空、manifest 字段合理、app.js 能被独立 oracle
-// `node --check` 重解析），**绝不 byte-pin 专有文案**。写临时目录用 mkdtempSync，afterAll 只清自己建的。
+// 真 claude 二进制纯读（defaultBinary，不执行）→ 写盘 app.js/app.pretty.js/strings-n6.txt/manifest.json 到一个自建临时 outdir。断言结构 / 行为（产物存在非空、manifest 字段合理、app.js 能被独立 oracle `node --check` 重解析），**绝不 byte-pin 专有文案**。写临时目录用 mkdtempSync，afterAll 只清自己建的。
 import { test, expect, afterAll } from 'bun:test'
 import { mkdtempSync, rmSync, existsSync, readFileSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'

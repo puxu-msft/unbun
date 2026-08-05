@@ -78,14 +78,10 @@ class InkSession:
     def wait_for_all(self, patterns: list[str], timeout: float = 4.0) -> str:
         """等到**同一帧**里全部 pattern 命中，返回那一帧。
 
-        为什么需要「全部」而不是「任一」：这些断言检查的 token 分布在不同屏幕行上，而各行的
-        重绘并不同步。只等其中一个再对另一个下断言，等于用 A 的到达当作 B 的到达——**等待谓词
-        与断言谓词不是同一件事**。
+        为什么需要「全部」而不是「任一」：这些断言检查的 token 分布在不同屏幕行上，而各行的重绘并不同步。只等其中一个再对另一个下断言，等于用 A 的到达当作 B 的到达——**等待谓词与断言谓词不是同一件事**。
 
-        实测（2026-08-05）：`test_dynamic_filter_space_and_visible_bulk_toggle` 等结果行渲染、
-        却断言模式行，而结果行在 `MODE:FILTER` 下就已存在，于是快照可能在模式切换落屏之前取到。
-        并发负载下约 1/3 复现，长期被记为「PTY 时序敏感、非功能缺陷」——实际与负载无关，负载
-        只是放大器。凡是断言的 token 未被等待谓词覆盖的地方，都带着同一个竞态。
+        实测（2026-08-05）：`test_dynamic_filter_space_and_visible_bulk_toggle` 等结果行渲染、却断言模式行，而结果行在 `MODE:FILTER` 下就已存在，于是快照可能在模式切换落屏之前取到。
+        并发负载下约 1/3 复现，长期被记为「PTY 时序敏感、非功能缺陷」——实际与负载无关，负载只是放大器。凡是断言的 token 未被等待谓词覆盖的地方，都带着同一个竞态。
         """
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -184,10 +180,7 @@ class TestInkPty(unittest.TestCase):
             session.wait_for(r"MODE:FILTER FILTER:-")
             session.type_text("canary source")
             session.send(b"\r")
-            # 等待条件必须覆盖**被断言的那件事**。这里原来等的是结果行渲染、断言的却是模式行——
-            # 而那一行在 `MODE:FILTER` 下就已经渲染，于是快照可能在模式切换落屏之前取到，断言
-            # 读到 `MODE:FILTER FILTER:canary source` 而失败。并发负载下约 1/3 复现，长期被记为
-            # 「PTY 时序敏感」；实际是等待谓词与断言谓词不是同一件事，与负载无关，负载只是放大器。
+            # 等待条件必须覆盖**被断言的那件事**。这里原来等的是结果行渲染、断言的却是模式行——而那一行在 `MODE:FILTER` 下就已经渲染，于是快照可能在模式切换落屏之前取到，断言读到 `MODE:FILTER FILTER:canary source` 而失败。并发负载下约 1/3 复现，长期被记为「PTY 时序敏感」；实际是等待谓词与断言谓词不是同一件事，与负载无关，负载只是放大器。
             text = session.wait_for_all([
                 r"MODE:COMMAND FILTER:canary source",
                 r"> \[ \] /srv/claude/canary source-exec STATE:unsupported DISABLED",

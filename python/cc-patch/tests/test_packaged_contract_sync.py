@@ -1,9 +1,6 @@
 """打包副本与共享契约源的防漂移锁（L3C-10 的配套守卫）。
 
-为让 wheel 安装产物也能执行 fail-closed 平台写 gate，`platform-writes-v1.json` 被复制进
-`cc_patch/data/` 并随 wheel 发布（源码树优先、安装环境回落到该副本）。副本天然带来漂移风险：
-若 `contract/vectors/platform-writes-v1.json` 更新而副本没跟上，安装产物就会依据**过期的
-gate 数据**决定是否允许写 production 二进制——这正是 gate 最不能出错的地方。
+为让 wheel 安装产物也能执行 fail-closed 平台写 gate，`platform-writes-v1.json` 被复制进 `cc_patch/data/` 并随 wheel 发布（源码树优先、安装环境回落到该副本）。副本天然带来漂移风险：若 `contract/vectors/platform-writes-v1.json` 更新而副本没跟上，安装产物就会依据**过期的 gate 数据**决定是否允许写 production 二进制——这正是 gate 最不能出错的地方。
 
 本测试把二者钉成逐字节一致，任何一侧单独改动都会失败，强制同步更新。
 """

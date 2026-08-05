@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // ARCHIVED — 已迁入 tools/unbun/lib/layout.mjs + cli.mjs layout。勿运行。
-// analyze-binary-layout.mjs — 拆解 claude(Bun standalone)二进制的体积构成,回答
-// 「为什么 229MB 二进制 ≈ 114MB 裸 bun+资源 就功能等价」。
+// analyze-binary-layout.mjs — 拆解 claude(Bun standalone)二进制的体积构成,回答「为什么 229MB 二进制 ≈ 114MB 裸 bun+资源就功能等价」。
 //
 // 方法:
 //   1) 读 ELF section 头(readelf -SW),量 .text/.rodata(引擎)与 .bun(嵌入 app 负载)大小。

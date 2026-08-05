@@ -1,9 +1,6 @@
 // lib/patch-binary.mjs — `cc patch <feature>` 的文件级编排：备份 / 原子写 / macOS 重签名 / 就地补丁 / revert。
 //
-// 吸收自 ~/.claude/scripts/channels-patch/patch.py + ~/.claude/scripts/agent-patch/patch.py（JS 重写；
-// 原 channels-patch 曾在 tools/channels-patch/，已移出仓库）。两个纯字节
-// 变换模块（patch-channels / patch-agent-model）只收 buf 出 buf；本模块负责真正读写 live 二进制、备份、
-// 原子替换、macOS ad-hoc 重签名。**就地改写 live claude**（配 .bak 备份 + revert），这是补丁的核心价值。
+// 吸收自 ~/.claude/scripts/channels-patch/patch.py + ~/.claude/scripts/agent-patch/patch.py（JS 重写；原 channels-patch 曾在 tools/channels-patch/，已移出仓库）。两个纯字节变换模块（patch-channels / patch-agent-model）只收 buf 出 buf；本模块负责真正读写 live 二进制、备份、原子替换、macOS ad-hoc 重签名。**就地改写 live claude**（配 .bak 备份 + revert），这是补丁的核心价值。
 //
 // 备份与 revert 语义（两特性差异，忠实保留原工具能力）：
 //   - channels：决策函数塌缩是**破坏性**改写（塌掉的分支字节丢失），无法逐字节还原 → revert 走「从
@@ -90,9 +87,7 @@ export function versionFromReader(reader) {
 }
 
 // quickProbe(binary, feature) → { status, version }。**快速只读探测**（mmap 主 + pread 回落，尾部开窗）：
-// 只触碰 bundle 尾部几个百分点、不全量读入/解码整块 240MB。这是 --check 的两条只读路径之一（快速 vs 全面）：
-// 快速路径只出 status/version（内存几十 MB、批量 7 个 ~0.2s）；全面路径（runPatchCheck full=true，完整
-// classify）额外给逐项字节明细（每个子锚点 clean/patched 计数），代价是全读全解码。二者判级结果一致，
+// 只触碰 bundle 尾部几个百分点、不全量读入/解码整块 240MB。这是 --check 的两条只读路径之一（快速 vs 全面）：快速路径只出 status/version（内存几十 MB、批量 7 个 ~0.2s）；全面路径（runPatchCheck full=true，完整 classify）额外给逐项字节明细（每个子锚点 clean/patched 计数），代价是全读全解码。二者判级结果一致，
 // 差别在信息量而非仅速度。要逐项明细走全面路径。
 export function quickProbe(binary, feature) {
   const f = FEATURES[feature]
@@ -144,9 +139,7 @@ function maybeResignMacos(binary, log) {
 }
 
 // ── 命令：check ──
-// --check 有两条只读路径：**快速**（默认，quickProbe：mmap 尾部开窗，只出 status/version，内存几十 MB）
-// 与**全面**（full=true，完整 classify：全读+全量解码，额外给每个子锚点的逐项字节明细）。两者判级一致，
-// 差别在信息量。快速路径避免早期「全读全解码 7×240MB → ~6s / GB 级内存」的批量探测退化。
+// --check 有两条只读路径：**快速**（默认，quickProbe：mmap 尾部开窗，只出 status/version，内存几十 MB）与**全面**（full=true，完整 classify：全读+全量解码，额外给每个子锚点的逐项字节明细）。两者判级一致，差别在信息量。快速路径避免早期「全读全解码 7×240MB → ~6s / GB 级内存」的批量探测退化。
 export function runPatchCheck({ binary, feature, log = console.error, full = false } = {}) {
   const f = FEATURES[feature]
   if (!f) throw new Error(`unknown feature '${feature}' (use: ${featureNames().join('|')})`)
@@ -181,9 +174,7 @@ export function runPatch({ binary, feature, log = console.error } = {}) {
   if (status === 'unsupported') { log(`不支持的结构（未找到锚点）-> ${binary}`); return { patched: false, status } }
 
   const bak = backupPath(binary)
-  // source = 打补丁的**基线字节**。requiresBackup 的破坏性特性（channels）不变量：`.bak` 永远是干净基线，
-  // 每次都从 bak 重新派生，且当 current 干净且与 bak 不同（原地覆盖装了新版）时刷新 bak——忠实移植 Python
-  // run_patch 的语义，避免 stale-bak 令 revert 把新版降级、以及 mixed/部分损坏态无法自愈。
+  // source = 打补丁的**基线字节**。requiresBackup 的破坏性特性（channels）不变量：`.bak` 永远是干净基线，每次都从 bak 重新派生，且当 current 干净且与 bak 不同（原地覆盖装了新版）时刷新 bak——忠实移植 Python run_patch 的语义，避免 stale-bak 令 revert 把新版降级、以及 mixed/部分损坏态无法自愈。
   let source = current
   if (f.requiresBackup) {
     if (!existsSync(bak)) {

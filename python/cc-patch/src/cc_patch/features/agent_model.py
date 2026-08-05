@@ -6,9 +6,7 @@ from cc_patch.models import FeatureStatus, FeatureSubstate, ProbeSlice
 
 # Agent 工具 model 参数的真实结构（实测 2.1.214~2.1.217）形如：
 #   <VAR>.enum(["sonnet","opus","haiku","fable"]).optional().describe(`Optional model override for this agent. ...`)
-# 其中 <VAR> 是 bun 每次 build 都会重命名的 minified 变量（实测 S/E/A 轮换），
-# **绝不**把它纳入锚点——旧实现把 `E` 写死在锚点与替换串里，一旦 bun 换名整个
-# feature 就静默降级为 unsupported。改为：
+# 其中 <VAR> 是 bun 每次 build 都会重命名的 minified 变量（实测 S/E/A 轮换），**绝不**把它纳入锚点——旧实现把 `E` 写死在锚点与替换串里，一旦 bun 换名整个 feature 就静默降级为 unsupported。改为：
 #   - 锚点用其后紧跟的**稳定 describe 文本**（`DESCRIBE_SUFFIX`），跨版本不变且全局唯一；
 #   - 只把 `enum([...])` 段等长替换为 `string()`，`<VAR>.` 前缀原样保留、无需知道它是什么。
 ENUM_CORE = b'enum(["sonnet","opus","haiku","fable"])'
@@ -182,10 +180,7 @@ class AgentModelFeature:
     def probe_windows(self, view: bytes) -> list[tuple[int, int]] | None:
         """在 describe 后缀两态共有，故单次反向定位即可覆盖 clean/patched。
 
-        用无界 ``rfind``（与 channels 一致）：反向搜索命中即止，仅触及尾部至锚点
-        （实测锚点在 ~93%，距尾 ~18MB），不整读整个二进制；只有真正 unsupported 的
-        版本才会反扫全程。旧实现的 16MB 尾窗过窄、够不到 ~93% 处的锚点，是导致误判
-        unsupported 的第二重原因，此处一并修掉。
+        用无界 ``rfind``（与 channels 一致）：反向搜索命中即止，仅触及尾部至锚点（实测锚点在 ~93%，距尾 ~18MB），不整读整个二进制；只有真正 unsupported 的版本才会反扫全程。旧实现的 16MB 尾窗过窄、够不到 ~93% 处的锚点，是导致误判 unsupported 的第二重原因，此处一并修掉。
         """
         windows: list[tuple[int, int]] = []
         end = len(view)

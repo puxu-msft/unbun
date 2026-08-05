@@ -16,8 +16,7 @@ const u32 = (o) => buf.readUInt32LE(o)
 const u64 = (o) => Number(buf.readBigUInt64LE(o))
 
 // ── P0-a step 1: 定位 .bun 窗口内的真 trailer ────────────────────────────────
-// trailer 字面量是 "\n---- Bun! ----\n"（前后各一个换行）。用无换行的 14 字节 magic
-// 在 .bun 窗口内 lastIndexOf 定位，排除引擎区（.rodata）的 HMR 常量副本。
+// trailer 字面量是 "\n---- Bun! ----\n"（前后各一个换行）。用无换行的 14 字节 magic 在 .bun 窗口内 lastIndexOf 定位，排除引擎区（.rodata）的 HMR 常量副本。
 const MAGIC = Buffer.from('---- Bun! ----', 'latin1')
 const magicPos = buf.lastIndexOf(MAGIC, winEnd)
 if (magicPos < bun.off) throw new Error('trailer magic not found inside .bun window')

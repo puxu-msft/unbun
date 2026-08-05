@@ -1,15 +1,11 @@
 // exp/p6-parser-eval/eval.mjs — P6 spike：评估更快解析器替代 acorn 做 split 的模块识别。
 //
-// 前置：先 `bun dump-app.mjs`（抽 app 到 /tmp/unbun-app.js）。跑 oxc 对比要在**隔离临时目录**装
-// oxc-parser（别在项目内 `bun add`，会污染 package.json/bun.lock——结论是保 acorn，故意不加 deps；
-// 见 README 复现节）。未装 oxc 时本脚本优雅只跑 acorn 基线。
+// 前置：先 `bun dump-app.mjs`（抽 app 到 /tmp/unbun-app.js）。跑 oxc 对比要在**隔离临时目录**装 oxc-parser（别在项目内 `bun add`，会污染 package.json/bun.lock——结论是保 acorn，故意不加 deps；见 README 复现节）。未装 oxc 时本脚本优雅只跑 acorn 基线。
 //
 // 复刻 split.mjs 的识别层（findOuter / discover / 切模块），在同一 app 上分别跑 acorn 与 oxc，验：
 //   ① 正确性：两解析器给出**逐模块字节区间 + helper 集合完全一致**（byte-identical）；
 //   ② 性能：端到端「解析 + 消费 AST 拿到全部模块」的墙钟耗时。
-// 结论（见 README）：oxc AST 与 acorn byte-identical，但默认 eager 路更慢——访问 `.program` 一次性
-// eager 物化整棵 ESTree ~3.3s（parseSync 返回本身只 ~1s）。唯一绕开它的 lazy/raw-transfer 剪枝路在
-// Bun 上直接抛错不可用（rawTransferSupported()===false），node 上则暴露 native 非 ESTree AST。故保 acorn。
+// 结论（见 README）：oxc AST 与 acorn byte-identical，但默认 eager 路更慢——访问 `.program` 一次性 eager 物化整棵 ESTree ~3.3s（parseSync 返回本身只 ~1s）。唯一绕开它的 lazy/raw-transfer 剪枝路在 Bun 上直接抛错不可用（rawTransferSupported()===false），node 上则暴露 native 非 ESTree AST。故保 acorn。
 import { readFileSync } from 'node:fs'
 import { Parser } from 'acorn'
 

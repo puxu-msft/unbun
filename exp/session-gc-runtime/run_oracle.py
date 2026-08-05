@@ -1,26 +1,16 @@
 #!/usr/bin/env python3
 """session-gc / draft-retention 的隔离 runtime oracle —— 外层驱动。
 
-它要裁决的是本次工作里**唯一一个「判错会导致静默数据丢失」的假设**：两个 feature 声明
-`requires: []`，依据是「锚点与 agent-model 同处一个模块 blob，而 agent-model 已被真机实测证明
-源码补丁在保留 `@bytecode` marker 时照样生效」。
+它要裁决的是本次工作里**唯一一个「判错会导致静默数据丢失」的假设**：两个 feature 声明 `requires: []`，依据是「锚点与 agent-model 同处一个模块 blob，而 agent-model 已被真机实测证明源码补丁在保留 `@bytecode` marker 时照样生效」。
 
-那是**结构性推断加旁证**，不是对 retention 路径本身的测量。反证也确实存在：retention 相关的
-字符串常量在 bytecode 区**有副本**，而 agent-model 的 describe 文本没有（见
-`docs/session-gc/findings.md` §4）。若该模块运行时真的走 bytecode，源码补丁**静默失效**——
-用户以为会话受保护，实际照删。
+那是**结构性推断加旁证**，不是对 retention 路径本身的测量。反证也确实存在：retention 相关的字符串常量在 bytecode 区**有副本**，而 agent-model 的 describe 文本没有（见 `docs/session-gc/findings.md` §4）。若该模块运行时真的走 bytecode，源码补丁**静默失效**——用户以为会话受保护，实际照删。
 
 ## 它凭什么算数
 
 三条缺一不可：
 
-1. **正控先行**：clean 副本**必须**删掉 400 天前的文件。没删就说明 sweep 在本 harness 下压根
-   没跑，此时 patched 侧的「文件还在」是空跑，记 `inconclusive` 而**不是**通过。
-2. **隔离是强制的**：被测进程跑在 `sandbox.py` 的 bwrap 里——整个文件系统只读、真实 home 被空
-   tmpfs 盖住、`/run` `/tmp` `/mnt` `/dev/shm` 全部遮罩（只读挂载**挡不住 unix socket**，第一版
-   沙箱里 docker daemon 可达）、PID/net/IPC 独立、`--cap-drop ALL`、不继承任何可写 fd。
-   屏障本身由 `sandbox.verify_barrier` / `verify_fd_hygiene` / `verify_no_host_ipc` 用**正控**
-   证明，而不是靠声明。
+1. **正控先行**：clean 副本**必须**删掉 400 天前的文件。没删就说明 sweep 在本 harness 下压根没跑，此时 patched 侧的「文件还在」是空跑，记 `inconclusive` 而**不是**通过。
+2. **隔离是强制的**：被测进程跑在 `sandbox.py` 的 bwrap 里——整个文件系统只读、真实 home 被空 tmpfs 盖住、`/run` `/tmp` `/mnt` `/dev/shm` 全部遮罩（只读挂载**挡不住 unix socket**，第一版沙箱里 docker daemon 可达）、PID/net/IPC 独立、`--cap-drop ALL`、不继承任何可写 fd。屏障本身由 `sandbox.verify_barrier` / `verify_fd_hygiene` / `verify_no_host_ipc` 用**正控**证明，而不是靠声明。
 3. **补丁由公开 CLI 打**，不是在测试里手工改字节——否则测的是测试自己的实现。
 
 ## 用法
@@ -64,9 +54,7 @@ def run_cli(args: list[str], store: Path) -> subprocess.CompletedProcess:
 def probe(binary: Path, tmproot: Path, label: str) -> dict:
     """在沙箱内跑一次 oracle。整个 harness 里唯一执行 claude 的地方。
 
-    `oracle.py` 必须先复制进 TMPROOT：它的原位置在 `/home/xp/src/unbun/exp/` 下，而沙箱把整个
-    `/home/xp` 用空 tmpfs 盖住了——那正是屏障要做的事。仓库内的任何路径在沙箱里都不可见，
-    可写根是唯一的通道。
+    `oracle.py` 必须先复制进 TMPROOT：它的原位置在 `/home/xp/src/unbun/exp/` 下，而沙箱把整个 `/home/xp` 用空 tmpfs 盖住了——那正是屏障要做的事。仓库内的任何路径在沙箱里都不可见，可写根是唯一的通道。
     """
     root = tmproot / f"run-{label}"
     root.mkdir()
@@ -149,10 +137,7 @@ def main() -> int:
         print(f"clean binary 不存在：{args.clean_binary}", file=sys.stderr)
         return 2
 
-    # 全目录指纹在本会话运行期间**没有鉴别力**：这个会话自己就在持续往 ~/.claude/projects 写
-    # 转录，指纹必然变化，留着它只会制造假警报。改用一个真能区分的谓词：**超过 30 天的转录
-    # 数量**。默认 cutoff 是 30 天，真跑过一次 sweep 会把它们全删光；而正常会话只会新增转录，
-    # 不会让这个计数下降。
+    # 全目录指纹在本会话运行期间**没有鉴别力**：这个会话自己就在持续往 ~/.claude/projects 写转录，指纹必然变化，留着它只会制造假警报。改用一个真能区分的谓词：**超过 30 天的转录数量**。默认 cutoff 是 30 天，真跑过一次 sweep 会把它们全删光；而正常会话只会新增转录，不会让这个计数下降。
     stale_before = sandbox.count_stale_transcripts()
 
     with tempfile.TemporaryDirectory(dir="/tmp", prefix="unbun-sgc-oracle-") as raw:
@@ -205,8 +190,7 @@ def main() -> int:
             "ipc_visible_sockets": len(ipc.visible_sockets),
             "ipc_docker_reachable": ipc.docker_reachable,
         },
-        # 事后核对，不是防护层。判据是「超 30 天的转录一个都没少」——真 sweep 会把它们全删光，
-        # 而本会话正常写转录只会让这个数不降。全目录指纹在会话运行期间无鉴别力，故不用它。
+        # 事后核对，不是防护层。判据是「超 30 天的转录一个都没少」——真 sweep 会把它们全删光，而本会话正常写转录只会让这个数不降。全目录指纹在会话运行期间无鉴别力，故不用它。
         "stale_transcripts_before": stale_before,
         "stale_transcripts_after": stale_after,
         "real_claude_untouched": stale_after >= stale_before,

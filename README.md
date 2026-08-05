@@ -119,9 +119,24 @@ bun cli.mjs rebuild refs/claude-code-2.1.205
 | [`docs/generation-one-retirement.md`](docs/generation-one-retirement.md) | **第一代退役映射**：旧测试意图到新contract/feature/transaction/interop suite的逐项对应 |
 | [`archive/README.md`](archive/README.md) | **provenance**：`exp/patch-the-claude-binary/` 的原始探索脚本（`git mv` 保历史，加 `ARCHIVED` banner），含被证伪的旧结构模型注解 |
 
+## 开发验证
+
+```bash
+bun test
+uv run --directory python/cc-patch pytest -q
+bun run check:prose-wrap
+scripts/clean-checkout-gate.sh --runs 2
+```
+
+`check:prose-wrap` 使用 Markdown AST、Acorn comment ranges 与 Python tokenize/AST 检查高置信度的句内硬换行。它把完整句末边界和结构性换行列为 advisory，而不是冒充能机械推断全部作者意图；初次全仓清理的完整性由 `docs/prose-wrap-*.md` 分类账、immutable hash、AST/解析等价和独立复核共同保证。
+
+`clean-checkout-gate.sh` 从 committed `HEAD` 解出干净副本、安装锁定依赖并跑双侧全量；工作树未提交修改不在验收范围内。该脚本会拒绝 `UNBUN_CC_ALLOW_BINARY_EXECUTION=1`，因此常规验收绝不执行真实 Claude 二进制。
+
 ## 依赖
 
-- **acorn**（本地 dependency）— 稳健的顶层语句切分（split）。
+- **acorn**（本地 dependency）— 稳健的顶层语句切分（split）与 JS 注释 range。
 - **esbuild**（本地 dependency）— AST 重印美化（beautify）。
 - **Ink + React**（本地 dependency）— JavaScript 全功能 TUI。
+- **unified + remark-parse + remark-gfm**（锁定 devDependencies）— Markdown prose range 与 GFM 结构识别。
+- **Prettier**（锁定 devDependency）— 仅作 Markdown hard-wrap 的只读异源候选 oracle，绝不直接 `--write`。
 - **bun**（≥1.3.14）— 工具本体运行时 + `bun test`。

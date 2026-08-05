@@ -17,11 +17,7 @@ def extract_version(data: bytes | mmap.mmap) -> str | None:
     ``data`` 可为 ``bytes`` 或 ``mmap`` 视图（二者都支持 ``rfind`` 与切片）。
     锚定内嵌文档 URL 后紧跟的 ``VERSION:"<ver>"`` 字面量。
 
-    用 ``rfind`` **从文件尾部往前扫**：SEA 二进制的 JS bundle 位于尾部(实测版本
-    锚点稳定在 ~99% 处)，故从尾扫只触及最后约 1% 字节，比从头 ``find`` 整扫
-    240MB 快约一个数量级。该锚点在 bundle 里重复出现且**值全相同**（都是 CLI
-    自报版本），故取末处与取首处等价。文件名可能与自报版本不符（安装器原地覆盖
-    不改名），此处取的是二进制**真实**自报的版本。
+    用 ``rfind`` **从文件尾部往前扫**：SEA 二进制的 JS bundle 位于尾部(实测版本锚点稳定在 ~99% 处)，故从尾扫只触及最后约 1% 字节，比从头 ``find`` 整扫 240MB 快约一个数量级。该锚点在 bundle 里重复出现且**值全相同**（都是 CLI 自报版本），故取末处与取首处等价。文件名可能与自报版本不符（安装器原地覆盖不改名），此处取的是二进制**真实**自报的版本。
     """
     idx = data.rfind(VERSION_ANCHOR)
     if idx == -1:
@@ -79,8 +75,7 @@ def _format_status(statuses: dict[str, str]) -> str:
 def profile_scan(binaries: list[Path], out=print) -> list[tuple[Path, float, float, float]]:
     """**只读**地逐个探测并计时（version / status / 总耗时，毫秒），打印一张表。
 
-    这是常驻的性能量化入口（``--profile``）：扫描慢时直接 ``python3 patch.py
-    --profile`` 即可定位是哪台、哪一段慢，不改文件、不弹菜单、不执行二进制。
+    这是常驻的性能量化入口（``--profile``）：扫描慢时直接 ``python3 patch.py --profile`` 即可定位是哪台、哪一段慢，不改文件、不弹菜单、不执行二进制。
     返回每个二进制的 ``(path, version_ms, status_ms, total_ms)`` 原始计时。
     """
     out("PROFILE (read-only scan timing, ms, implementation=python)")

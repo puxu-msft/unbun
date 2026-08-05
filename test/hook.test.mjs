@@ -1,7 +1,5 @@
 // test/hook.test.mjs — 等长 loader-hook 打桩器（纯字节）正确性 + 守卫。
-// 合成含锚点的 buffer（无需真 bun 二进制）：验等长不变、命中偏移、payload 覆盖、
-// 多锚点全替换，以及三条守卫（payload 超锚点长度→抛、锚点后非 \n→抛）。anchor 参数化
-// 用自己的 `//!` 锚证明 fixture 路径（Task 4.2 不对称锚）也走同一纯函数。
+// 合成含锚点的 buffer（无需真 bun 二进制）：验等长不变、命中偏移、payload 覆盖、多锚点全替换，以及三条守卫（payload 超锚点长度→抛、锚点后非 \n→抛）。anchor 参数化用自己的 `//!` 锚证明 fixture 路径（Task 4.2 不对称锚）也走同一纯函数。
 import { test, expect } from 'bun:test'
 import { patchLoaderHook, CC_ANCHOR, CC_PAYLOAD } from '../lib/hook.mjs'
 

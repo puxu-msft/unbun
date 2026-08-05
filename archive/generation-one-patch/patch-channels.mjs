@@ -1,5 +1,4 @@
-// lib/patch-channels.mjs — 让新版 Claude Code 的 `--channels` 在无需 claude.ai OAuth、不受
-// provider/allowlist 限制下也能启用（plugin: 与 server: 两种通道都生效）。
+// lib/patch-channels.mjs — 让新版 Claude Code 的 `--channels` 在无需 claude.ai OAuth、不受 provider/allowlist 限制下也能启用（plugin: 与 server: 两种通道都生效）。
 //
 // 吸收自 ~/.claude/scripts/channels-patch/patch.py（JS 重写、纳入 bun test；原在 tools/channels-patch/，已移出仓库）。补丁集（全部原地等长替换、TOC-safe）：
 //   1) 决策函数塌缩：保留最前的 capability 检查，把函数体后半段塌成 `return{action:"register"}`，
@@ -9,8 +8,7 @@
 //   4) bun fallback  `// @bun @bytecode` → `// @bun @source__`（必须：强制运行时执行改过的 JS 源码）
 //   5) cap-strip     能力剥离条件 `(!oYH()||!b$q(...))` 的 `||` → `&&`（尽力，server: 通道关键）
 //
-// 本模块只做**纯字节/纯文本**变换（收 buf 出 buf + 分类），不碰文件系统 / 备份 / 检测——编排在
-// lib/patch-binary.mjs。锚点一律用稳定字符串，绝不依赖混淆变量名。
+// 本模块只做**纯字节/纯文本**变换（收 buf 出 buf + 分类），不碰文件系统 / 备份 / 检测——编排在 lib/patch-binary.mjs。锚点一律用稳定字符串，绝不依赖混淆变量名。
 
 const DECISION_WINDOW = 8000 // feature-message 附近找决策函数体的范围
 const MAX_BLOCK_LOOKBACK = 2500 // 从 capability 标记往前找包围块的最大回溯
@@ -45,8 +43,7 @@ function findAll(buf, pattern) {
 const REGISTER_RETURN_BYTES = Buffer.from(REGISTER_RETURN, 'latin1')
 
 // quickStatusChannels(buf) → 'clean'|'patched'|'unsupported'。**只读快速判级**：镜像 Python quick_status。
-// 决策函数在 SEA 二进制尾部（bundle），从尾 lastIndexOf 找 register，仅在其 ±DECISION_WINDOW 开一个小
-// 窗解码后跑既有文本判定器 → **不全量 toString 240MB**（全量解码正是 --check 全面路径吃 GB 级内存的根因）。
+// 决策函数在 SEA 二进制尾部（bundle），从尾 lastIndexOf 找 register，仅在其 ±DECISION_WINDOW 开一个小窗解码后跑既有文本判定器 → **不全量 toString 240MB**（全量解码正是 --check 全面路径吃 GB 级内存的根因）。
 // 逐处回退：找到的若是无关 register（窗内无决策体），继续往更靠前找，与 classifyChannels 同等鲁棒。
 // 不细分 mixed（部分字节补丁的边角）：以决策体状态为准，要逐项字节明细走全面路径 classifyChannels。
 export function quickStatusChannels(buf) {
@@ -63,9 +60,7 @@ export function quickStatusChannels(buf) {
   }
 }
 
-// quickStatusChannelsReader(reader) → 同上，但**在 reader 上开尾窗**（mmap/pread），只 toString 尾部小窗、
-// 不把整块 240MB 读进内存或全量解码。SEA 决策函数在 bundle 尾部：从 reader.size 往前用 lastIndexOf 找
-// register，命中处 ±DECISION_WINDOW 用 reader.toString 只解码该窗。这是 --check/探测批量场景省内存的关键。
+// quickStatusChannelsReader(reader) → 同上，但**在 reader 上开尾窗**（mmap/pread），只 toString 尾部小窗、不把整块 240MB 读进内存或全量解码。SEA 决策函数在 bundle 尾部：从 reader.size 往前用 lastIndexOf 找 register，命中处 ±DECISION_WINDOW 用 reader.toString 只解码该窗。这是 --check/探测批量场景省内存的关键。
 // SCAN_TAIL：只在文件尾部这么多字节里扫 register（bundle 恒在尾部；给足冗余）。
 const SCAN_TAIL = 64 * 1024 * 1024
 export function quickStatusChannelsReader(reader) {

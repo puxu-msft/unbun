@@ -1,10 +1,6 @@
 // test/double-magic.test.mjs — double-magic 消歧鲁棒性（评审 G2 / Task 4.3）。
 //
-// 场景：`bun build --compile` 的 app 正文里如果嵌了一个**字面量** `---- Bun! ----`，
-//   编译后这个「假 magic」会落进 ELF `.bun` 段窗口内、**真 trailer 之前**（实证：见 build-fixture
-//   的 DECOY_MAGIC_SENTINEL 注入 + 本测试 ≥2 次断言）。`module-graph.mjs` 用
-//   `buf.lastIndexOf(MAGIC, winEnd)` 而非 `indexOf` 定位真 trailer，正是为了在这种「窗口内多 magic」
-//   下仍取到**最后一个**（真 trailer），而不是被前面的假 magic 误导。
+// 场景：`bun build --compile` 的 app 正文里如果嵌了一个**字面量** `---- Bun! ----`，   编译后这个「假 magic」会落进 ELF `.bun` 段窗口内、**真 trailer 之前**（实证：见 build-fixture   的 DECOY_MAGIC_SENTINEL 注入 + 本测试 ≥2 次断言）。`module-graph.mjs` 用   `buf.lastIndexOf(MAGIC, winEnd)` 而非 `indexOf` 定位真 trailer，正是为了在这种「窗口内多 magic」   下仍取到**最后一个**（真 trailer），而不是被前面的假 magic 误导。
 //
 // 本测试把这个鲁棒性做成**真测**（计划原写「若造不出则 skip」，PoC 已证可造 → 去 skip 做真测）：
 //   ① 造含注入 magic 的 fixture，断言 `.bun` 窗口内 magic 出现 ≥2 次（假 + 真）——否则注入没进窗口；
@@ -12,8 +8,7 @@
 //      其后的 Offsets 头是正文字节、解出的记录表是垃圾 → fail-loud THROW 或 blob 自证失败）；
 //   ③ 断言真 trailer 偏移 = 窗口内 magic 的**最后一次**出现（`lastIndexOf`），且注入的假 magic
 //      偏移 < 真 trailer 偏移；
-//   ④ **非空性**：把 fixture 从真 trailer 处截断（只留假 magic）再解析 → 必须 THROW，
-//      证明 `lastIndexOf` 的「取最后一个」是 load-bearing（取第一个/假的会失败）。
+//   ④ **非空性**：把 fixture 从真 trailer 处截断（只留假 magic）再解析 → 必须 THROW，      证明 `lastIndexOf` 的「取最后一个」是 load-bearing（取第一个/假的会失败）。
 //
 // fixture `mini-doublemagic` 是 ~94MB 构建产物（bun --compile 打包整个 bun 运行时），**不入库**：
 //   本测试在临时目录即时 build，afterAll 清理。build-fixture.mjs 是其唯一真相源。

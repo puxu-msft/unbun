@@ -1,5 +1,4 @@
-// exp/p6-parser-eval/dump-app.mjs — 把真 claude SFX 的入口 app bundle 抽到 /tmp/unbun-app.js，
-// 供 eval.mjs 反复解析测时（免每次重读 257MB 二进制）。跑一次即可。
+// exp/p6-parser-eval/dump-app.mjs — 把真 claude SFX 的入口 app bundle 抽到 /tmp/unbun-app.js，供 eval.mjs 反复解析测时（免每次重读 257MB 二进制）。跑一次即可。
 import { extractApp } from '../../lib/extract.mjs'
 import { defaultBinary } from '../../lib/bun-binary.mjs'
 import { writeFileSync } from 'node:fs'
