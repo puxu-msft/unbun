@@ -608,7 +608,7 @@ class CcPatchApp(App):
                 row.index for row in self.rows if row.state in {"patched", "mixed"}
             }
             self._binary_labels = self._short_binary_labels()
-            self._rebuild_rows()
+            self._rebuild_rows(self.query_one(Input).value)
             summary += " | state refreshed, keep selecting to run more | esc quit"
         else:
             diagnostic = f" ({refresh_error})" if refresh_error else ""

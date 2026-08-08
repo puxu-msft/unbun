@@ -7,7 +7,7 @@ from tests.conftest import make_bundle
 
 GOLDEN_DIR = Path(__file__).with_name("golden")
 GOLDEN_VERSION = "2.1.175"
-# 历史 2.1.175 那对**冻结不动**，它是从退役实现逐字节核对迁入的证据。跨 feature apply 的 oracle 改用五 feature 的 claude-v2 对：它是 v1 clean 字节的严格超集（前 1031 字节逐字节相同），差异恰好是追加的四段新站点。
+# 历史 2.1.175 那对**冻结不动**，它是从退役实现逐字节核对迁入的证据。跨 feature apply 的 oracle 改用六 feature 的 claude-v2 对：它是 v1 clean 字节的严格超集（前 1031 字节逐字节相同），差异包含所有 post-v1 feature 站点。
 #
 # 这里读的是 `tests/golden/` 下的私有副本而不是 `contract/golden/claude-v2/` 源。副本不是疏漏：`test_contract_consumption.py::test_shared_golden_sha256sums_are_verified_and_private_copies_match` 遍历 `SHA256SUMS` 的每一行，要求每个 shared golden 都有逐字节相同的私有副本，任一侧单独变动都会失败。改 contract 侧 golden 时必须同步 `cp` 过来。
 HISTORICAL_CLEAN_GOLDEN = GOLDEN_DIR / f"synthetic-{GOLDEN_VERSION}-clean.bin"
@@ -20,7 +20,7 @@ def test_cross_feature_apply_matches_frozen_golden_bytes():
     clean = CLEAN_GOLDEN.read_bytes()
     expected = ALL_PATCHED_GOLDEN.read_bytes()
 
-    # 这里曾经是 `assert clean == bytes(make_bundle())`。那是个**偶然耦合**——两个 fixture 一度同源生成，字节才恰好相等。golden 是跨实现 oracle（JS 产出、Python 验证），make_bundle() 是 Python 侧的本地合成语料，两者各自独立演进后字节必然分岔，强求相等只会逼人手工对齐两份文本。改为断言它们在**真正承重的那件事**上一致：都是五 feature 全 clean 的合法输入。
+    # 这里曾经是 `assert clean == bytes(make_bundle())`。那是个**偶然耦合**——两个 fixture 一度同源生成，字节才恰好相等。golden 是跨实现 oracle（JS 产出、Python 验证），make_bundle() 是 Python 侧的本地合成语料，两者各自独立演进后字节必然分岔，强求相等只会逼人手工对齐两份文本。改为断言它们在**真正承重的那件事**上一致：都是完整 registry 全 clean 的合法输入。
     bundle = bytes(make_bundle())
     assert [feature.detect(clean).state for feature in features.REGISTRY.values()] == ["clean"] * len(features.REGISTRY)
     assert [feature.detect(bundle).state for feature in features.REGISTRY.values()] == ["clean"] * len(features.REGISTRY)

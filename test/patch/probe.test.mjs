@@ -111,13 +111,19 @@ describe('Claude windowed probe', () => {
     const historical = readFileSync(path.join(GOLDEN_ROOT, 'synthetic-2.1.175-clean.bin'))
     expect(inspectClaudeBytes(historical)).toMatchObject({
       embeddedVersion: '2.1.175',
-      states: { ...cleanStates(), 'session-gc': 'unsupported', 'draft-retention': 'unsupported' },
+      states: {
+        ...cleanStates(),
+        'session-gc': 'unsupported',
+        'draft-retention': 'unsupported',
+        'worktree-admission': 'unsupported',
+      },
       features: {
         'source-exec': { state: 'clean' },
         'agent-model': { state: 'clean' },
         channels: { state: 'clean' },
         'session-gc': { state: 'unsupported' },
         'draft-retention': { state: 'unsupported' },
+        'worktree-admission': { state: 'unsupported' },
       },
     })
 

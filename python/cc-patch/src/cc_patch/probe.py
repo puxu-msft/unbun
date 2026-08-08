@@ -42,7 +42,10 @@ def _window_slices(view: bytes | mmap.mmap, windows: list[tuple[int, int]]) -> l
             merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
         else:
             merged.append((lo, hi))
-    return [ProbeSlice(lo, bytes(view[lo:hi])) for lo, hi in merged]
+    return [
+        ProbeSlice(lo, bytes(view[lo:hi]), source_size=len(view))
+        for lo, hi in merged
+    ]
 
 
 def detect_features(view: bytes | mmap.mmap) -> dict[str, FeatureStatus]:

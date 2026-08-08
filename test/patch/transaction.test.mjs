@@ -73,6 +73,8 @@ describe('shared-store v1 binary transaction', () => {
       'apply-agent-model',
       'idempotent-agent-model',
       'revert-channels-preserves-agent',
+      'apply-worktree-admission',
+      'revert-worktree-admission-to-clean',
       'entry-digest-mismatch',
     ])
   })

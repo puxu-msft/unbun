@@ -79,6 +79,7 @@ def test_write_features_replays_effective_dependency_closure_from_clean_baseline
         "channels": "clean",
         "session-gc": "clean",
         "draft-retention": "clean",
+        "worktree-admission": "clean",
     }
 
 

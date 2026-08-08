@@ -51,7 +51,10 @@ def _feature_anchor_ranges(
             raise AssertionError(
                 f"{name} reported {full_status.state} but exposed no probe windows"
             )
-        windows = [ProbeSlice(lo, bytes(view[lo:hi])) for lo, hi in bounds]
+        windows = [
+            ProbeSlice(lo, bytes(view[lo:hi]), source_size=len(view))
+            for lo, hi in bounds
+        ]
         status = feature.detect_windows(windows)
         if status.state == "unsupported":
             return None
@@ -89,6 +92,7 @@ def test_live_read_only_probe_does_not_crash():
             "channels",
             "session-gc",
             "draft-retention",
+            "worktree-admission",
         }
         assert set(statuses.values()) <= VALID_STATES
 

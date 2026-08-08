@@ -387,6 +387,70 @@ def test_dependency_error_names_only_actual_channels_dependant(make_bundle, tmp_
     assert "agent-model" not in refused.stderr
 
 
+def test_worktree_admission_closes_source_exec_and_requires_joint_revert(
+    make_bundle, tmp_path
+):
+    binary = tmp_path / "claude"
+    clean = bytes(make_bundle())
+    binary.write_bytes(clean)
+
+    patched = _run_ccpatch(
+        tmp_path,
+        "patch",
+        "--binary",
+        str(binary),
+        "--feature",
+        "worktree-admission",
+        "--json",
+    )
+    assert patched.returncode == 0, patched.stderr
+    patched_payload = json.loads(patched.stdout)
+    _validate(patched_payload, "write-envelope.schema.json")
+    assert patched_payload["results"][0]["applied"] == [
+        "source-exec",
+        "worktree-admission",
+    ]
+    assert patched_payload["results"][0]["edits"] == 7
+
+    before_refusal = binary.read_bytes()
+    refused = _run_ccpatch(
+        tmp_path,
+        "revert",
+        "--binary",
+        str(binary),
+        "--feature",
+        "source-exec",
+        "--json",
+    )
+    assert refused.returncode == 1
+    refused_payload = json.loads(refused.stdout)
+    _validate(refused_payload, "write-envelope.schema.json")
+    assert refused_payload["errors"][0]["details"] == {
+        "category": "dependency_conflict",
+        "dependency": "source-exec",
+        "dependants": ["worktree-admission"],
+    }
+    assert binary.read_bytes() == before_refusal
+
+    reverted = _run_ccpatch(
+        tmp_path,
+        "revert",
+        "--binary",
+        str(binary),
+        "--feature",
+        "source-exec",
+        "--feature",
+        "worktree-admission",
+        "--json",
+    )
+    assert reverted.returncode == 0, reverted.stderr
+    reverted_payload = json.loads(reverted.stdout)
+    _validate(reverted_payload, "write-envelope.schema.json")
+    assert reverted_payload["results"][0]["applied"] == []
+    assert reverted_payload["results"][0]["edits"] == 7
+    assert binary.read_bytes() == clean
+
+
 def test_multi_binary_write_returns_most_severe_exit(make_bundle, tmp_path):
     home, valid = _discoverable_binary(make_bundle, tmp_path)
     invalid = valid.with_name("2.1.176")

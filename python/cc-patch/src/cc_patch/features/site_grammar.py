@@ -17,13 +17,20 @@ _IDENTIFIER_PART = _IDENTIFIER_START | frozenset(range(ord("0"), ord("9") + 1))
 
 
 @dataclass(frozen=True)
+class ParsedSite:
+    core_offset: int
+    clean: bytes
+    patched: bytes
+
+
+@dataclass(frozen=True)
 class SiteSpec:
     kind: str
     essential: bool
     anchor: bytes
     clean: bytes
     patched: bytes
-    parse: Callable[[bytes, int], int | None]
+    parse: Callable[[bytes, int], int | ParsedSite | None]
 
 
 @dataclass(frozen=True)
@@ -32,6 +39,8 @@ class RawSite:
     offset: int
     length: int
     state: str
+    clean: bytes | None = None
+    patched: bytes | None = None
 
 
 def skip_identifier(data: bytes, offset: int, limit: int) -> int | None:
@@ -90,8 +99,8 @@ class SiteFeature:
         records: list[RawSite] = []
         for site in self.sites:
             for anchor_offset in find_all(data, site.anchor):
-                core_offset = site.parse(data, anchor_offset)
-                if core_offset is None:
+                parsed = site.parse(data, anchor_offset)
+                if parsed is None:
                     records.append(
                         RawSite(
                             site.kind,
@@ -101,16 +110,31 @@ class SiteFeature:
                         )
                     )
                     continue
-                value = data[core_offset : core_offset + len(site.clean)]
+                core_offset = parsed.core_offset if isinstance(parsed, ParsedSite) else parsed
+                clean = parsed.clean if isinstance(parsed, ParsedSite) else site.clean
+                patched = parsed.patched if isinstance(parsed, ParsedSite) else site.patched
+                if len(clean) != len(patched) or clean == patched:
+                    records.append(
+                        RawSite(site.kind, base_offset + core_offset, 0, "unsupported")
+                    )
+                    continue
+                value = data[core_offset : core_offset + len(clean)]
                 state = (
                     "clean"
-                    if value == site.clean
+                    if value == clean
                     else "patched"
-                    if value == site.patched
+                    if value == patched
                     else "unsupported"
                 )
                 records.append(
-                    RawSite(site.kind, base_offset + core_offset, len(site.clean), state)
+                    RawSite(
+                        site.kind,
+                        base_offset + core_offset,
+                        len(clean),
+                        state,
+                        clean,
+                        patched,
+                    )
                 )
         return sorted(records, key=lambda record: (record.offset, record.kind))
 
@@ -223,8 +247,18 @@ class SiteFeature:
         observed_end = max(
             (window.offset + len(window.data) for window in normalized), default=0
         )
+        declared_sizes = {
+            window.source_size
+            for window in normalized
+            if window.source_size is not None
+        }
+        if len(declared_sizes) > 1:
+            raise ValueError("probe slices disagree on source size")
+        source_size = declared_sizes.pop() if declared_sizes else observed_end
+        if source_size < observed_end:
+            raise ValueError("probe slice extends beyond its declared source size")
         return self._status_from_substates(
-            self.aggregate_raw_sites(raw, observed_end)
+            self.aggregate_raw_sites(raw, source_size)
         )
 
     def replay_substates(
@@ -255,15 +289,26 @@ class SiteFeature:
                 raise ValueError(
                     f"substate_unreplayable: absent state for present site {desired_site.identity}"
                 )
+        raw_by_span = {
+            (site.offset, site.length): site
+            for site in self.observe_raw_sites(bytes(data))
+        }
         edits = 0
         for current_site, desired_site in zip(current, desired, strict=True):
             if current_site.state == "absent":
                 continue
             kind = current_site.identity[len(self.name) + 1 :].rsplit(":", 1)[0]
             spec = self._by_kind[kind]
-            replacement = spec.patched if desired_site.state == "patched" else spec.clean
+            raw = raw_by_span.get((current_site.offset, current_site.length))
+            clean = raw.clean if raw is not None and raw.clean is not None else spec.clean
+            patched = (
+                raw.patched
+                if raw is not None and raw.patched is not None
+                else spec.patched
+            )
+            replacement = patched if desired_site.state == "patched" else clean
             actual = bytes(data[current_site.offset : current_site.offset + current_site.length])
-            if actual not in (spec.clean, spec.patched):
+            if actual not in (clean, patched):
                 raise ValueError(f"{self.name} site mismatch: {current_site.identity}")
             if actual != replacement:
                 data[current_site.offset : current_site.offset + current_site.length] = replacement

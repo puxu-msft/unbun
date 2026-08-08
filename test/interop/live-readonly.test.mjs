@@ -1,11 +1,20 @@
 import { describe, expect, test } from 'bun:test'
-import { lstat, readdir, readFile, stat } from 'node:fs/promises'
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { defaultClaudeBinary } from '../../lib/patch/cli/binaries.mjs'
 import { PUBLIC_CLI_BOUNDARIES, runCli } from './cli-harness.mjs'
 
-const liveBinary = '/home/xp/.local/share/claude/versions/2.1.217'
+const liveBinary = await realpath(process.env.UNBUN_CC_LIVE_BINARY ?? defaultClaudeBinary())
+const expectedFeatureNames = [
+  'source-exec',
+  'agent-model',
+  'channels',
+  'session-gc',
+  'draft-retention',
+  'worktree-admission',
+]
 
 async function sha256(file) {
   return new Bun.CryptoHasher('sha256').update(await readFile(file)).digest('hex')
@@ -101,19 +110,17 @@ describe('current live Claude is read-only', () => {
     // fail-closed 路径上的全部鉴别力。而它当时确实盖住了一处真分歧——JS 在 essential 站点
     // 整体缺失时不带 reason code，Python 带。生产侧已修，恢复完整比较。
     expect(javascriptPublic).toEqual(pythonPublic)
-    expect(javascriptStatus.version).toBe('2.1.217')
-    expect(javascriptStatus.has_baseline).toBe(false)
-    expect(Object.fromEntries(Object.entries(javascriptStatus.features).map(([slug, feature]) => [slug, feature.state]))).toEqual({
-      'source-exec': 'patched',
-      'agent-model': 'patched',
-      channels: 'patched',
-      'session-gc': 'clean',
-      // 这里曾经是 `unsupported`——不是因为 2.1.217 没有草稿机制，而是因为锚点里写死了包装
-      // 函数的 minified 名 `Vc(`。同一轮还查出 image-cache 的文法固化了日志函数名（2.1.214 叫
-      // `T(`，2.1.217/2.1.220 叫 `w(`）。两处都是「把会漂的局部名纳入锚点」，而所有单测都抓
-      // 不到，因为它们只按 2.1.220 校准。跨版本探测是唯一发现它的手段，见下面的 corpus 用例。
-      'draft-retention': 'clean',
-    })
+    expect(javascriptStatus.path).toBe(liveBinary)
+    expect(pythonStatus.path).toBe(liveBinary)
+    expect(javascriptStatus.version).toMatch(/^\d+(?:\.\d+)+$/)
+    if (/^\d+(?:\.\d+)+$/.test(path.basename(liveBinary))) {
+      expect(javascriptStatus.version).toBe(path.basename(liveBinary))
+    }
+    expect(Object.keys(javascriptStatus.features)).toHaveLength(expectedFeatureNames.length)
+    expect(Object.keys(pythonStatus.features)).toHaveLength(expectedFeatureNames.length)
+    expect(new Set(Object.keys(javascriptStatus.features))).toEqual(new Set(expectedFeatureNames))
+    expect(new Set(Object.keys(pythonStatus.features))).toEqual(new Set(expectedFeatureNames))
+    expect(Object.values(javascriptStatus.features).every((feature) => ['clean', 'patched', 'mixed', 'unsupported'].includes(feature.state))).toBe(true)
 
     const binaryAfter = { hash: await sha256(liveBinary), stat: await stat(liveBinary, { bigint: true }) }
     expect(binaryAfter.hash).toBe(binaryBefore.hash)

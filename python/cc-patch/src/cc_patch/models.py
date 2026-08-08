@@ -46,6 +46,7 @@ class FeatureSubstate:
 class ProbeSlice:
     offset: int
     data: bytes
+    source_size: int | None = None
 
 
 @dataclass(frozen=True)

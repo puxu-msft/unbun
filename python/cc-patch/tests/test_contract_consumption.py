@@ -26,7 +26,13 @@ CONTRACT_ROOT = REPO_ROOT / "contract"
 SCHEMA_ROOT = CONTRACT_ROOT / "schemas"
 VECTOR_ROOT = CONTRACT_ROOT / "vectors"
 GOLDEN_ROOT = CONTRACT_ROOT / "golden"
-VECTOR_MANIFESTS = ("feature-claude-v1", "store-v1", "lineage-v1", "known-bad-v1")
+VECTOR_MANIFESTS = (
+    "feature-claude-v1",
+    "store-v1",
+    "lineage-v1",
+    "known-bad-v1",
+    "worktree-admission-v1",
+)
 
 
 def _schema_registry() -> Registry:

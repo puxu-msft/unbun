@@ -3,7 +3,7 @@
 | 属性 | 值 |
 |---|---|
 | authority_scope | `documentation-governance` |
-| 状态 | Canonical 活文档、topic archives、局部入口、roadmap 与434行内容覆盖均已完成；外部 AC-17／18 验收待闭合 |
+| 状态 | Canonical 活文档、topic archives、局部入口、roadmap 与434行内容覆盖均已完成；[AC-17 文档迁移已通过](agents/documentation-architecture/archive-2026-08-06/reviews/merged-state-review-93beb02.md)，AC-18 被已登记的 Claude 2.1.222 channels 产品缺陷阻塞 |
 | 最近核对 | 2026-08-06 |
 
 本文是文档导航、分类政策和 authority registry 的唯一规范性入口。
@@ -34,6 +34,7 @@
 - [Bun SFX tooling](agents/bun-sfx-tooling/README.md)
 - [Dual patch manager](agents/dual-patch-manager/README.md)
 - [Session retention](agents/session-retention/README.md)
+- [Worktree admission](agents/worktree-admission/README.md)
 - [Prose quality](agents/prose-quality/README.md)
 - [Repository review](agents/repository-review/README.md)
 
@@ -69,6 +70,10 @@
 4. 完成的过程资料按 batch 归档，并更新反向链接。
 5. 文档承重 JSON、manifest 或 residual ledger 放在 producer／consumer 同域，不放在 `docs/` 根级。
 6. 运行文档、迁移和 prose gates。
+
+## 项目文档工作流
+
+普通维护遵循本文分类政策并运行长期 gates；整仓或跨 topic 的信息架构迁移使用项目 skill [`reorganizing-project-documentation`](../.claude/skills/reorganizing-project-documentation/SKILL.md)。该入口只提供操作流程，不形成第二份治理权威。
 
 ## 维护命令
 

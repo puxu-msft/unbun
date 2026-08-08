@@ -14,6 +14,13 @@
       "description": "Keep unsent input-box drafts on disk and let the agent view restore them regardless of age.",
       "requires": [],
       "reversible": true
+    },
+    {
+      "name": "worktree-admission",
+      "title": "Registered worktree admission",
+      "description": "Allow EnterWorktree to enter any Git-registered worktree in its existing repository scope instead of requiring the built-in `.claude/worktrees/` directory.",
+      "requires": ["source-exec"],
+      "reversible": true
     }
   ]
 }

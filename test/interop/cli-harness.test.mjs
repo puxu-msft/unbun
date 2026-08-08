@@ -262,7 +262,7 @@ test('feature conformance codes, hashes, and sites survive runner output', async
   const agentVector = manifestResult.output.document.vectors.find(({ id }) => id === 'agent-model-corpus')
 
   expect(agentVector.expected_code).toBe('agent_model_variant_unsupported')
-  expect(agentVector.expected_output_sha256).toBe('68099ecb0069f7d1c3a56e7aaf188cdf41e5939661feff6c5c7a31ec46997b49')
+  expect(agentVector.expected_output_sha256).toBe('1f8afbcfa1dfad1451ba925d97018b20d1ff2781b6aee57ddeac7258c6e6e23a')
   expect(expectedResult.output.document.variants['multiple-suffixes'].sites).toBe(2)
 })
 

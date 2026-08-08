@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,23 @@ from tests.conftest import DECISION_JS, make_bundle
 
 
 GOLDEN_DIR = Path(__file__).with_name("golden")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+VECTOR_DIR = REPO_ROOT / "contract/vectors/feature-claude-v1/fixtures"
+CHANNEL_INPUT = json.loads((VECTOR_DIR / "channels-input.json").read_text(encoding="utf-8"))
+CHANNEL_EXPECTED = json.loads((VECTOR_DIR / "channels-expected.json").read_text(encoding="utf-8"))
 CLEAN_GOLDEN = GOLDEN_DIR / "synthetic-2.1.175-clean.bin"
 ALL_PATCHED_GOLDEN = GOLDEN_DIR / "synthetic-2.1.175-all-patched.bin"
+
+
+def vector_bundle(decision: str, *, patched_support: bool = False) -> bytearray:
+    suffix = (
+        CHANNEL_INPUT["support"]["essential_patched" if patched_support else "essential_clean"]
+        + ";"
+        + CHANNEL_INPUT["support"]["permissions_patched" if patched_support else "permissions_clean"]
+        + ";"
+        + CHANNEL_INPUT["support"]["cap_strip_patched" if patched_support else "cap_strip_clean"]
+    )
+    return bytearray(f"{decision};{suffix}".encode("latin-1"))
 
 
 def test_registered_as_irreversible_source_exec_dependent_feature():
@@ -70,6 +86,34 @@ def test_locate_patched_body_requires_skip_return_guard():
     status = channels.FEATURE.detect(broken)
     assert status.state == "unsupported"
     assert status.detail_codes == (channels.DECISION_MISSING_CODE,)
+
+
+def test_supports_helper_capability_and_preserves_era_gate():
+    clean = vector_bundle(CHANNEL_INPUT["helper_era_clean"])
+    status = channels.FEATURE.detect(bytes(clean))
+    assert status.state == CHANNEL_EXPECTED["helper_era_clean"]["state"]
+    assert status.sites == CHANNEL_EXPECTED["helper_era_clean"]["sites"]
+
+    edits = channels.FEATURE.apply(clean)
+    assert edits == 4
+    assert clean == vector_bundle(CHANNEL_INPUT["helper_era_patched"], patched_support=True)
+    text = bytes(clean).decode("latin-1")
+    for kind in CHANNEL_EXPECTED["helper_era_patched"]["preserved_kinds"]:
+        assert f'kind:"{kind}"' in text
+    for kind in CHANNEL_EXPECTED["helper_era_patched"]["removed_kinds"]:
+        assert f'kind:"{kind}"' not in text
+    patched = channels.FEATURE.detect(bytes(clean))
+    assert patched.state == CHANNEL_EXPECTED["helper_era_patched"]["state"]
+    assert patched.sites == CHANNEL_EXPECTED["helper_era_patched"]["sites"]
+
+
+def test_rejects_helper_capability_without_era_gate():
+    data = vector_bundle(CHANNEL_INPUT["helper_without_era"])
+    status = channels.FEATURE.detect(bytes(data))
+    assert status.state == CHANNEL_EXPECTED["helper_without_era"]["state"]
+    assert status.detail_codes == (CHANNEL_EXPECTED["helper_without_era"]["code"],)
+    with pytest.raises(ValueError, match="decision"):
+        channels.FEATURE.apply(data)
 
 
 def test_site_classifiers_cover_clean_patched_and_mixed():

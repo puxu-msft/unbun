@@ -4,6 +4,7 @@
     "receiver-s": { "state": "clean", "sites": 1, "replacement_prefix": "model:S.string()" },
     "receiver-a": { "state": "clean", "sites": 1, "replacement_prefix": "model:A.string()" },
     "receiver-q": { "state": "clean", "sites": 1, "replacement_prefix": "model:Q.string()" },
+    "factory-helpers": { "state": "clean", "sites": 1, "replacement_prefix": "model:$()" },
     "unknown-variant": { "state": "unsupported", "sites": 0, "code": "agent_model_variant_unsupported" },
     "multiple-suffixes": { "state": "clean", "sites": 2 }
   },

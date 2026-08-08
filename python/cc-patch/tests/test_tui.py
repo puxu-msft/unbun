@@ -177,7 +177,7 @@ async def test_dependency_closure_equal_to_current_is_not_selected_target(monkey
         assert "replay mixed" not in group_prompt
 
 
-async def test_dependency_targets_keep_agent_independent_and_expand_channels(
+async def test_dependency_targets_keep_agent_independent_and_expand_source_dependants(
     monkeypatch, tmp_path
 ):
     binary = tmp_path / "claude"
@@ -200,6 +200,22 @@ async def test_dependency_targets_keep_agent_independent_and_expand_channels(
         assert app._selected_targets() == {str(binary): ["channels"]}
         assert app._pending_action(binary, app._selected_targets()) == (
             "patch[source-exec,channels]"
+        )
+        await pilot.press("space")
+        assert app._selected_targets() == {}
+
+        input_widget = app.query_one(Input)
+        input_widget.focus()
+        input_widget.value = "worktree admission"
+        await pilot.pause()
+        feature_list = app.query_one(OptionList)
+        assert feature_list.option_count == 2
+        assert "worktree-admission" in str(feature_list.get_option_at_index(1).prompt)
+        feature_list.focus()
+        await pilot.press("space")
+        assert app._selected_targets() == {str(binary): ["worktree-admission"]}
+        assert app._pending_action(binary, app._selected_targets()) == (
+            "patch[source-exec,worktree-admission]"
         )
 
 
@@ -728,6 +744,11 @@ async def test_apply_stays_in_tui_and_refreshes_state(monkeypatch, tmp_path):
     app = tui_app.CcPatchApp([binary])
     async with app.run_test() as pilot:
         await pilot.pause()
+        filter_input = app.query_one(Input)
+        filter_input.value = "worktree-admission"
+        await pilot.pause()
+        feature_list = app.query_one(OptionList)
+        feature_list.focus()
         await pilot.press("space")
         await pilot.press("enter")
         await app.workers.wait_for_complete()
@@ -739,6 +760,9 @@ async def test_apply_stays_in_tui_and_refreshes_state(monkeypatch, tmp_path):
         assert "state refreshed" in progress
         # 重探刷新：quick_status 仍为全 clean，选中集应重置为空（无 patched/mixed）。
         assert app.selected == set()
+        # filter 控件与可见列表必须仍描述同一视图；此前刷新用默认空 filter 重建全量列表，控件却仍显示旧值。
+        assert filter_input.value == "worktree-admission"
+        assert [row.feature for row in app._visible] == ["worktree-admission"]
 
 
 async def test_shared_transaction_updates_badge_and_can_execute_again(

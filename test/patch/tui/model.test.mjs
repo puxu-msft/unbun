@@ -75,12 +75,16 @@ describe('TUI target model', () => {
     ])
   })
 
-  test('agent-model is independent while channels submits the dependency-closed final target set', () => {
+  test('agent-model is independent while source-dependent features submit closed target sets', () => {
     const clean = createTuiState([{ ...binaries[0], features: featureObservations() }])
     const agent = toggleRow(clean, '0:agent-model')
     expect(planTargets(agent)[0].targetFeatures).toEqual(['agent-model'])
 
     const channels = toggleRow(clean, '0:channels')
     expect(planTargets(channels)[0].targetFeatures).toEqual(['source-exec', 'channels'])
+
+    expect(visibleRows(clean, 'worktree admission').map((row) => row.feature)).toEqual(['worktree-admission'])
+    const worktree = toggleRow(clean, '0:worktree-admission')
+    expect(planTargets(worktree)[0].targetFeatures).toEqual(['source-exec', 'worktree-admission'])
   })
 })

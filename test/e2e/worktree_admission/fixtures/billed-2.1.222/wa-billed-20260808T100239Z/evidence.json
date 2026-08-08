@@ -1,0 +1,42 @@
+{
+  "recorder_requests": 3,
+  "provider_tool_use": {
+    "type": "tool_use",
+    "id": "call_VxOw7tFD7YOMLPFQhKRY87iZ",
+    "name": "EnterWorktree",
+    "input": {
+      "name": "",
+      "path": ".worktree/B"
+    }
+  },
+  "provider_tool_result": {
+    "type": "tool_result",
+    "content": "Entered worktree at /tmp/unbun-wa-billed-20260808T100239Z-il0ocfga/repo/.worktree/B on branch billed-b. The session is now working in the worktree. Use ExitWorktree to leave mid-session, or exit the session to be prompted.",
+    "tool_use_id": "call_VxOw7tFD7YOMLPFQhKRY87iZ",
+    "cache_control": {
+      "type": "ephemeral"
+    }
+  },
+  "stream_tool_use": {
+    "type": "tool_use",
+    "id": "call_VxOw7tFD7YOMLPFQhKRY87iZ",
+    "name": "EnterWorktree",
+    "input": {
+      "name": "",
+      "path": ".worktree/B"
+    }
+  },
+  "stream_tool_result": {
+    "type": "tool_result",
+    "content": "Entered worktree at /tmp/unbun-wa-billed-20260808T100239Z-il0ocfga/repo/.worktree/B on branch billed-b. The session is now working in the worktree. Use ExitWorktree to leave mid-session, or exit the session to be prompted.",
+    "tool_use_id": "call_VxOw7tFD7YOMLPFQhKRY87iZ"
+  },
+  "state": {
+    "marker_in_worktree": true,
+    "marker_in_original": false,
+    "marker_content_matches": true,
+    "git_registered": true,
+    "cwd_receipt": "/tmp/unbun-wa-billed-20260808T100239Z-il0ocfga/repo/.worktree/B",
+    "cwd_matches": true
+  }
+}

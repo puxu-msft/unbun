@@ -29,7 +29,7 @@ describe('agent-model feature', () => {
       const applied = agentModelFeature.apply(original)
       expect(original).toEqual(snapshot)
       expect(applied.bytes.length).toBe(original.length)
-      expect(applied.bytes.toString('latin1')).toStartWith(expected.variants[variant.id].replacement_prefix)
+      expect(applied.bytes.toString('latin1')).toContain(expected.variants[variant.id].replacement_prefix)
       expect(agentModelFeature.reverse(applied.bytes).bytes).toEqual(original)
     }
 
@@ -59,6 +59,11 @@ describe('agent-model feature', () => {
   test('rejects unknown variants and discovers every exact suffix', () => {
     expect(agentModelFeature.detect(Buffer.from(input.unknown_variant, 'latin1'))).toEqual(expected.variants['unknown-variant'])
     expect(() => agentModelFeature.apply(Buffer.from(input.unknown_variant, 'latin1'))).toThrow('agent_model_variant_unsupported')
+    const knownFactory = Buffer.from(input.audited_variants.find(({ id }) => id === 'factory-helpers').ascii, 'latin1')
+    const unknownFactory = Buffer.from('description:$().describe("short"),model:$r(["sonnet","opus","haiku","new-model"]).optional().describe(`Optional model override for this agent. any string ok`)', 'latin1')
+    const factoryMixed = Buffer.concat([knownFactory, Buffer.from(';'), unknownFactory])
+    expect(agentModelFeature.detect(factoryMixed)).toMatchObject({ state: 'unsupported', code: 'agent_model_variant_unsupported' })
+    expect(() => agentModelFeature.apply(factoryMixed)).toThrow('agent_model_variant_unsupported')
     const multiple = Buffer.from(input.multiple_suffixes, 'latin1')
     expect(agentModelFeature.detect(multiple)).toEqual(expected.variants['multiple-suffixes'])
     expect(agentModelFeature.observe_substates(multiple)).toHaveLength(2)

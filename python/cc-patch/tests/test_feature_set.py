@@ -119,6 +119,7 @@ def test_actual_registry_description_includes_declared_site_tables():
     assert by_name["source-exec"]["sites"] == [
         {"kind": "tag", "essential": True},
     ]
+    assert by_name["agent-model"]["semantics_version"] == 2
     assert by_name["agent-model"]["sites"] == [
         {"kind": "schema", "essential": True},
     ]
@@ -128,6 +129,38 @@ def test_actual_registry_description_includes_declared_site_tables():
         {"kind": "permissions", "essential": False},
         {"kind": "cap-strip", "essential": False},
     ]
+    assert by_name["worktree-admission"] == {
+        "name": "worktree-admission",
+        "semantics_version": 1,
+        "requires": ["source-exec"],
+        "replay_rank": 5,
+        "reversible": True,
+        "sites": [
+            {"kind": "name-empty-normalization", "essential": True},
+            {"kind": "managed-root-fallback", "essential": True},
+            {"kind": "managed-location", "essential": True},
+            {"kind": "permission-auto-allow", "essential": True},
+            {"kind": "tool-prompt", "essential": True},
+            {"kind": "git-explicit-target", "essential": False},
+        ],
+    }
+
+
+def test_worktree_admission_digest_changes_if_a_site_is_omitted():
+    from cc_patch.features import REGISTRY
+
+    complete = feature_set_digest(REGISTRY)
+    incomplete = feature_set_digest(
+        REGISTRY,
+        {
+            "worktree-admission": [
+                {"kind": "managed-root-fallback", "essential": True},
+                {"kind": "managed-location", "essential": True},
+                {"kind": "permission-auto-allow", "essential": True},
+            ]
+        },
+    )
+    assert incomplete != complete
 
 
 def test_each_actual_site_declaration_is_bound_to_unsupported_detection():
@@ -150,7 +183,14 @@ def test_each_actual_site_declaration_is_bound_to_unsupported_detection():
             for entry in matching:
                 without_site[entry.offset : entry.offset + entry.length] = b"x" * entry.length
             unsupported = feature.detect(bytes(without_site)).state == "unsupported"
-            assert unsupported is essential, f"{feature.name}:{kind}"
+            # Git 的 source-only anchor 位于可写 core 之后；破坏 core 会留下 anchor，代表“文法损坏”而非 optional absence，必须 fail closed。
+            malformed_anchor_remains = (
+                feature.name == "worktree-admission"
+                and kind == "git-explicit-target"
+            )
+            assert unsupported is (essential or malformed_anchor_remains), (
+                f"{feature.name}:{kind}"
+            )
 
 
 def test_actual_python_and_javascript_registries_have_the_same_digest():

@@ -3,7 +3,7 @@
 //
 // 为什么新增一对而不是改历史那对：`claude-v1/synthetic-2.1.175-*.bin` 是从退役实现逐字节核对迁入的**历史证据**，往里加新 feature 的锚点会毁掉它的 provenance。新 feature 在那份 blob 上报 `unsupported` 是**正确观测**，不是缺陷。
 //
-// 本对的构造刻意是历史 clean 字节的**严格超集**：原样前缀 + 追加四段新站点的 minified 片段。
+// 本对的构造刻意是历史 clean 字节的**严格超集**：原样前缀 + 追加所有 post-v1 feature 站点的独立 minified 片段。
 // 于是 `cmp` 出来的差异恰好是新增的锚点，人工复核成本极低。
 //
 // 用法：`bun contract/golden/claude-v2/_generate.mjs [--check]`
@@ -26,7 +26,7 @@ const FILLER = 'x'.repeat(96)
 // 这份枚举只声明**截至当前已审计**的拼写，不冒充未来所有 Claude build 的完备集合。将来审计新 build 发现第三种真机拼写时，先把它追加到这个具名集合，再判断 golden 是否仍独立。具名常量让文档与生成期闸门引用同一个概念，避免散落的手写两元素数组被误读成「任一未来拼写」。
 const AUDITED_NON_GOLDEN_LOGGER_SPELLINGS = Object.freeze(['T', 'w', 'qq7'])
 
-// 多字符且含数字，顺带证明文法没有假设 logger 是单字符。它把两个 golden 各撑到 2012 字节。
+// 多字符且含数字，顺带证明文法没有假设 logger 是单字符。
 const IMAGE_CACHE_LOGGER = '$z9'
 const SNIPPETS = [
   // session-gc:cutoff
@@ -38,6 +38,19 @@ const SNIPPETS = [
   'let{q:n,collapsed:o,ts:i}=r.data;if(Date.now()-i>qef)return;return{q:n,collapsed:o??[]}}'
   + 'async function bYo(){return Vc("job_sweep_drafts",async()=>{let e;try{e=await Ibt.readdir(BN())}catch{return}'
   + 'let t=Date.now();await Promise.all(e.filter((r)=>r.startsWith(".draft-")).map(async(r)=>{}))})}',
+  // worktree-admission：故意使用与真机／Python fixture 不同的 identifiers。
+  'function checkWt(q){if(q.length>64)throw Error(`too long`);for(let component of q.split("/")){'
+  + 'if(component==="."||component==="..")throw Error(`dot`);if(component.toLowerCase().replace(/\\.+$/,"")===".git")throw Error(`git`);'
+  + 'if(!$Wt7.test(component))throw Error(`Invalid worktree name "${q}": each "/"-separated segment must be non-empty and contain only letters, digits, dots, underscores, and dashes`)}}function afterWt(){}',
+  'async function switchRoot(z,{requireManagedLocation:gate}){let destination=target(),repoRoot=repo();'
+  + 'if(gate){let managedRoot=rootHelper(repoRoot),resolved;try{resolved=await fs.realpath(managedRoot)}catch{throw new Error(`Cannot enter worktree: ${managedRoot} does not exist, so ${z} cannot be a worktree managed by Claude Code.`)}if(canon(resolved)!==canon(managedRoot))throw new Error(`managed worktrees directory must not be a symlink`)}return registered(destination)}',
+  'async function switchTree(z,{requireManagedLocation:gate}){let destination=target(),managedRoot=managed();'
+  + 'if(gate){if(!normalizeX(destination).startsWith(normalizeX(managedRoot+sep)))throw new Error(`Cannot enter worktree: ${z} is not under ${managedRoot}. Switching from this session is limited to worktrees managed by Claude Code (created under .claude/worktrees/ of this repository).`)}return registered(destination)}',
+  'async checkPermissions(request){if(!request.path)return{behavior:"allow",updatedInput:request};'
+  + 'return{behavior:"ask",decisionReason:{reason:`permission-root relocation \\u2014 a model-supplied worktree outside .claude/worktrees/`}}}',
+  'In both cases the target must be a worktree under \\`.claude/worktrees/\\` of the same repository, and from a pinned agent the switch only affects this agent, not the parent session.',
+  // worktree-admission Git explicit target guard：继续使用独立 identifiers，且该站点在 2.1.214 缺失。
+  'for(let{flag:option,dir:destination}of targets)if(pathEscapes(destination,guardedRoot))return reject(`redirects git to the shared checkout via ${option}`)',
 ]
 
 function sha256(bytes) {

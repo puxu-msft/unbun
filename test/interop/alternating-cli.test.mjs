@@ -91,11 +91,11 @@ describe('alternating public CLIs on one shared store', () => {
         channels: 'patched',
       }))
 
-      const retention = await invoke(second, context, 'patch', ['agent-model', 'session-gc', 'draft-retention'])
+      const retention = await invoke(second, context, 'patch', ['agent-model', 'session-gc', 'draft-retention', 'worktree-admission'])
       expectWrite(retention, {
         action: 'patch',
-        applied: ['source-exec', 'agent-model', 'channels', 'session-gc', 'draft-retention'],
-        edits: 5,
+        applied: ['source-exec', 'agent-model', 'channels', 'session-gc', 'draft-retention', 'worktree-admission'],
+        edits: 11,
       })
       await expectStatus(first, context, statesWith({
         'source-exec': 'patched',
@@ -103,13 +103,14 @@ describe('alternating public CLIs on one shared store', () => {
         channels: 'patched',
         'session-gc': 'patched',
         'draft-retention': 'patched',
+        'worktree-admission': 'patched',
       }))
 
-      const agentOnly = await invoke(first, context, 'revert', ['channels', 'session-gc', 'draft-retention'])
+      const agentOnly = await invoke(first, context, 'revert', ['channels', 'session-gc', 'draft-retention', 'worktree-admission'])
       expectWrite(agentOnly, {
         action: 'revert',
         applied: ['agent-model'],
-        edits: 9,
+        edits: 15,
       })
       await expectStatus(second, context, statesWith({ 'agent-model': 'patched' }))
       expect((await readFile(context.binary)).toString('latin1')).toContain('@bytecode')

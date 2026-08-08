@@ -43,6 +43,17 @@ def make_bundle() -> bytearray:
         'let{q:n,ts:i}=r.data;if(Date.now()-i>qef)return;return{q:n}}'
         'async function bYo(){return Vc("job_sweep_drafts",async()=>{'
         'await Promise.all(e.filter((r)=>r.startsWith(".draft-")).map(async(r)=>{}))})}'
+        'function validateWt(v){if(v.length>64)throw Error(`too long`);for(let part of v.split("/")){'
+        'if(part==="."||part==="..")throw Error(`dot`);if(part.toLowerCase().replace(/\\.+$/,"")===".git")throw Error(`git`);'
+        'if(!Rx8.test(part))throw Error(`Invalid worktree name "${v}": each "/"-separated segment must be non-empty and contain only letters, digits, dots, underscores, and dashes`)}}function afterWt(){}'
+        'async function enterRoot(x,{requireManagedLocation:flag}){let workItem=target(),repoRoot=repo();'
+        'if(flag){let root=treeRoot(repoRoot),resolved;try{resolved=await fs.realpath(root)}catch{throw new Error(`Cannot enter worktree: ${root} does not exist, so ${x} cannot be a worktree managed by Claude Code.`)}if(canonZ(resolved)!==canonZ(root))throw new Error(`managed worktrees directory must not be a symlink`)}return registered(workItem)}'
+        'async function enterTree(x,{requireManagedLocation:flag}){let workItem=target(),root=managed();'
+        'if(flag){if(!canonZ(workItem).startsWith(canonZ(root+sep)))throw new Error(`Cannot enter worktree: ${x} is not under ${root}. Switching from this session is limited to worktrees managed by Claude Code (created under .claude/worktrees/ of this repository).`)}return registered(workItem)}'
+        'async checkPermissions(perm){if(!perm.path)return{behavior:"allow",updatedInput:perm};'
+        'return{behavior:"ask",decisionReason:{reason:`permission-root relocation \\u2014 a model-supplied worktree outside .claude/worktrees/`}}}'
+        'In both cases the target must be a worktree under \\`.claude/worktrees/\\` of the same repository, and from a pinned agent the switch only affects this agent, not the parent session.'
+        'for(let{flag:opt,dir:targetPath}of redirects)if(escapesWt(targetPath,guardedDir))return reject(`redirects git to the shared checkout via ${opt}`)'
         + DECISION_JS
     )
     return bytearray(text.encode("latin-1"))

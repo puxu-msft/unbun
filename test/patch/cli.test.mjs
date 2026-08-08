@@ -187,6 +187,54 @@ describe('unbun cc public process entry', () => {
     })
   })
 
+  test('worktree admission closes source-exec and requires a joint revert', async () => {
+    store = path.join(root, 'worktree-dependency-store')
+    const target = await newTarget('worktree-dependency-target')
+    const clean = await readFile(target)
+
+    const patched = writeEnvelope(await run([
+      'patch', '--binary', target, '--feature', 'worktree-admission', '--json',
+    ]))
+    expect(patched).toMatchObject({
+      success: true,
+      results: [{ applied: ['source-exec', 'worktree-admission'], edits: 7 }],
+      errors: [],
+    })
+    expect((await jsonStatus(target)).features).toMatchObject({
+      'source-exec': { state: 'patched' },
+      'worktree-admission': { state: 'patched' },
+    })
+
+    const beforeRefusal = await readFile(target)
+    const refused = await run([
+      'revert', '--binary', target, '--feature', 'source-exec', '--json',
+    ])
+    expect(writeEnvelope(refused)).toMatchObject({
+      success: false,
+      exit_code: 1,
+      results: [],
+      errors: [{
+        code: 'unsupported_or_mixed_no_baseline',
+        feature: 'source-exec',
+        details: { reason: 'feature_dependency_conflict' },
+      }],
+    })
+    expect(await readFile(target)).toEqual(beforeRefusal)
+
+    const reverted = writeEnvelope(await run([
+      'revert', '--binary', target,
+      '--feature', 'source-exec',
+      '--feature', 'worktree-admission',
+      '--json',
+    ]))
+    expect(reverted).toMatchObject({
+      success: true,
+      results: [{ applied: [], edits: 7 }],
+      errors: [],
+    })
+    expect(await readFile(target)).toEqual(clean)
+  })
+
   test('snapshot save/list/restore/rm are wired through the shared store and transaction APIs', async () => {
     const target = await newTarget('snapshot-target')
     writeEnvelope(await run(['patch', '--binary', target, '--feature', 'agent-model', '--json']))

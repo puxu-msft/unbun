@@ -1,6 +1,19 @@
 {
   "decision_clean": { "state": "clean", "sites": 4 },
   "decision_patched": { "state": "patched", "sites": 4 },
+  "helper_era_clean": {
+    "state": "clean",
+    "sites": 4,
+    "preserved_kinds": ["capability", "era"],
+    "removed_kinds": ["provider", "disabled", "policy", "session", "allowlist"]
+  },
+  "helper_era_patched": {
+    "state": "patched",
+    "sites": 4,
+    "preserved_kinds": ["capability", "era"],
+    "removed_kinds": ["provider", "disabled", "policy", "session", "allowlist"]
+  },
+  "helper_without_era": { "state": "unsupported", "code": "channels_decision_site_missing" },
   "tail_register_decoy": { "state": "clean", "sites": 4, "decoys_skipped": 1 },
   "multiple_decoys": { "state": "clean", "sites": 4, "decoys_skipped": 2 },
   "essential_feature_flag_missing": { "state": "mixed", "code": "channels_essential_site_missing" },

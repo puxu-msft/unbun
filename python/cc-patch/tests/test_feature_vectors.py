@@ -6,16 +6,21 @@ import pytest
 
 from cc_patch import features, probe
 from cc_patch.features import agent_model, channels, source_exec
-from cc_patch.models import FeatureSubstate
+from cc_patch.models import FeatureSubstate, ProbeSlice
 
 
 REPO_ROOT = Path(__file__).parents[3]
 VECTOR_DIR = REPO_ROOT / "contract" / "vectors" / "feature-claude-v1" / "fixtures"
+WORKTREE_VECTOR_DIR = REPO_ROOT / "contract" / "vectors" / "worktree-admission-v1" / "fixtures"
 GOLDEN_DIR = REPO_ROOT / "contract" / "golden" / "claude-v1"
 
 
 def load_vector(name: str) -> dict:
     return json.loads((VECTOR_DIR / name).read_text())
+
+
+def load_worktree_vector(name: str) -> dict:
+    return json.loads((WORKTREE_VECTOR_DIR / name).read_text())
 
 
 def make_virtual_binary(case: dict) -> bytes:
@@ -56,8 +61,40 @@ def test_dependency_vectors_are_consumed_directly():
     ]
     assert {
         name: features.REGISTRY[name].requires
-        for name in ("session-gc", "draft-retention")
-    } == {"session-gc": [], "draft-retention": []}
+        for name in ("session-gc", "draft-retention", "worktree-admission")
+    } == {
+        "session-gc": [],
+        "draft-retention": [],
+        "worktree-admission": ["source-exec"],
+    }
+
+
+def test_worktree_dependency_vectors_cover_the_six_feature_registry():
+    inputs = load_worktree_vector("dependency-input.json")
+    expected = load_worktree_vector("dependency-expected.json")
+
+    assert list(features.REGISTRY) == inputs["registry_order"]
+    assert {
+        name: feature.requires for name, feature in features.REGISTRY.items()
+    } == inputs["requires"]
+    assert [features.resolve_closure(request) for request in inputs["requests"]] == expected[
+        "closures"
+    ]
+
+    observed_removals = []
+    for scenario in inputs["removals"]:
+        still_required = any(
+            scenario["remove"] in features.resolve_closure([name])
+            for name in scenario["remaining_features"]
+        )
+        observed_removals.append(
+            {
+                "id": scenario["id"],
+                "allowed": not still_required,
+                "code": "feature_dependency_conflict" if still_required else None,
+            }
+        )
+    assert observed_removals == expected["removals"]
 
 
 @pytest.mark.parametrize("case_id", ["first-tail-multi-tag", "32mb-boundary", "overlapping-windows"])
@@ -131,7 +168,7 @@ def test_agent_model_audited_vectors_preserve_receiver_and_reject_unknown_enum()
         assert status.sites == expected[variant["id"]]["sites"]
         replay = bytearray(data)
         assert agent_model.FEATURE.replay_substates(replay, status.substates, "patched") == 1
-        assert bytes(replay).startswith(expected[variant["id"]]["replacement_prefix"].encode("latin-1"))
+        assert expected[variant["id"]]["replacement_prefix"].encode("latin-1") in bytes(replay)
 
     unknown = inputs["unknown_variant"].encode("latin-1")
     status = agent_model.FEATURE.detect(unknown)
@@ -285,7 +322,48 @@ def test_channels_essential_and_best_effort_vectors_have_structured_codes():
     ] * 2
 
 
-def test_channels_replay_rejects_absent_observation_as_non_replayable_state():
+def test_channels_windowed_absent_offsets_use_the_full_source_size():
+    inputs = load_vector("channels-input.json")
+    core = build_channels_case(
+        inputs["decision_clean"],
+        [inputs["support"]["essential_clean"]],
+    )
+    prefix = b"x" * 10_000
+    suffix = b"y" * 20_000
+    data = prefix + core + suffix
+    full = channels.FEATURE.detect(data)
+    windowed = channels.FEATURE.detect_windows(
+        [ProbeSlice(len(prefix), core, source_size=len(data))]
+    )
+
+    assert windowed.substates == full.substates
+    assert [site.offset for site in windowed.substates if site.state == "absent"] == [
+        len(data),
+        len(data),
+    ]
+
+
+def test_channels_windowed_rejects_invalid_source_size_metadata():
+    inputs = load_vector("channels-input.json")
+    core = build_channels_case(
+        inputs["decision_clean"],
+        [inputs["support"]["essential_clean"]],
+    )
+
+    with pytest.raises(ValueError, match="disagree on source size"):
+        channels.FEATURE.detect_windows(
+            [
+                ProbeSlice(100, core, source_size=100 + len(core)),
+                ProbeSlice(1_000, core, source_size=1_000 + len(core)),
+            ]
+        )
+    with pytest.raises(ValueError, match="extends beyond"):
+        channels.FEATURE.detect_windows(
+            [ProbeSlice(100, core, source_size=100 + len(core) - 1)]
+        )
+
+
+def test_channels_replay_accepts_its_own_optional_absent_observation():
     inputs = load_vector("channels-input.json")
     data = bytearray(
         build_channels_case(
@@ -295,9 +373,35 @@ def test_channels_replay_rejects_absent_observation_as_non_replayable_state():
     )
     observed = channels.FEATURE.observe_substates(bytes(data))
     assert any(site.state == "absent" for site in observed)
+    before = bytes(data)
 
-    with pytest.raises(ValueError, match="site collection is incomplete|unknown state"):
-        channels.FEATURE.replay_substates(data, observed)
+    assert channels.FEATURE.replay_substates(data, observed) == 0
+    assert bytes(data) == before
+
+
+def test_channels_replay_rejects_absent_desired_state_for_a_present_site():
+    inputs = load_vector("channels-input.json")
+    support = inputs["support"]
+    data = bytearray(
+        build_channels_case(
+            inputs["decision_clean"],
+            [support["essential_clean"], support["permissions_clean"]],
+        )
+    )
+    desired = list(channels.FEATURE.observe_substates(bytes(data)))
+    permission = next(index for index, site in enumerate(desired) if site.identity == "channels:permissions:0")
+    site = desired[permission]
+    desired[permission] = FeatureSubstate(
+        site.identity,
+        site.offset,
+        site.length,
+        "absent",
+        site.detail_code,
+        site.essential,
+    )
+
+    with pytest.raises(ValueError, match="absent state for present site"):
+        channels.FEATURE.replay_substates(data, desired)
 
 
 def test_channels_replay_substates_rebuilds_mixed_target_exactly_from_clean():

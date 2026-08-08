@@ -234,6 +234,37 @@ describe('claude site fixtures', () => {
     expect(() => createSiteFeature(site('===0', '||!00'))).toThrow(/equal length/)
     expect(() => createSiteFeature(site('===0', '===0'))).toThrow(/must differ/)
   })
+
+  test('the site factory applies and reverses grammar-derived equal-length cores', async () => {
+    const { buf, createSiteFeature } = await import('../../lib/patch/targets/claude/site-grammar.mjs')
+    const anchor = buf('dynamic-anchor')
+    const built = createSiteFeature({
+      name: 'dynamic-core',
+      title: 'dynamic core',
+      description: 'fixture',
+      sites: [{
+        kind: 'root',
+        essential: true,
+        anchor,
+        clean: buf('abc(a)'),
+        patched: buf('a     '),
+        parse(bytes, anchorOffset) {
+          const clean = buf('helper(repo)')
+          const patched = buf('repo||helper')
+          const cleanOffset = bytes.lastIndexOf(clean, anchorOffset)
+          const patchedOffset = bytes.lastIndexOf(patched, anchorOffset)
+          const coreOffset = Math.max(cleanOffset, patchedOffset)
+          return coreOffset === -1 ? null : { coreOffset, clean, patched }
+        },
+      }],
+    })
+    const clean = buf('let root=helper(repo);dynamic-anchor')
+    const applied = built.feature.apply(clean)
+    expect(applied.edits).toBe(1)
+    expect(applied.bytes.toString('latin1')).toBe('let root=repo||helper;dynamic-anchor')
+    expect(built.feature.detect(applied.bytes).state).toBe('patched')
+    expect(built.feature.reverse(applied.bytes).bytes).toEqual(clean)
+  })
 })
 
 for (const spec of FEATURES) {

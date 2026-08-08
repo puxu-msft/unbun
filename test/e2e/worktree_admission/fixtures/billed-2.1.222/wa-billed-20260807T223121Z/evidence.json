@@ -1,0 +1,35 @@
+{
+  "recorder_requests": 4,
+  "provider_tool_use": {
+    "type": "tool_use",
+    "id": "call_qlGhA6TDfsLU9ZrgVEcGkH15",
+    "name": "EnterWorktree",
+    "input": {
+      "name": "",
+      "path": ".worktree/B"
+    }
+  },
+  "provider_tool_result": {
+    "type": "tool_result",
+    "content": "<tool_use_error>InputValidationError: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"Invalid worktree name \\\"\\\": each \\\"/\\\"-separated segment must be non-empty and contain only letters, digits, dots, underscores, and dashes\",\n    \"path\": [\n      \"name\"\n    ]\n  }\n]</tool_use_error>",
+    "is_error": true,
+    "tool_use_id": "call_qlGhA6TDfsLU9ZrgVEcGkH15",
+    "cache_control": {
+      "type": "ephemeral"
+    }
+  },
+  "stream_tool_use": null,
+  "stream_tool_result": {
+    "type": "tool_result",
+    "content": "<tool_use_error>InputValidationError: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"Invalid worktree name \\\"\\\": each \\\"/\\\"-separated segment must be non-empty and contain only letters, digits, dots, underscores, and dashes\",\n    \"path\": [\n      \"name\"\n    ]\n  }\n]</tool_use_error>",
+    "is_error": true,
+    "tool_use_id": "call_qlGhA6TDfsLU9ZrgVEcGkH15"
+  },
+  "state": {
+    "marker_in_worktree": false,
+    "marker_in_original": false,
+    "marker_content_matches": false,
+    "git_registered": true,
+    "cwd_matches": false
+  }
+}

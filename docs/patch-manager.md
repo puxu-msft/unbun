@@ -5,7 +5,7 @@
 | 本文回答 | JavaScript 与 Python 补丁器如何独立实现同一产品行为 |
 | 权威范围 | Feature、probe、依赖、transaction、CLI/TUI 边界和互操作不变量 |
 | 不负责 | Shared store 字段定义、平台证据细节、历史实施流水 |
-| 最近核对 | 2026-08-06 |
+| 最近核对 | 2026-08-08 |
 | 核对依据 | `lib/patch/`、`python/cc-patch/src/cc_patch/`、`contract/`、`test/interop/` |
 
 ## 两套第一等实现
@@ -26,8 +26,9 @@
 | `channels` | 保留 capability check，解除后续注册门禁 | `source-exec` | 否 |
 | `session-gc` | 停止 retention cutoff 和其它会话 image-cache 清理 | 无 | 是 |
 | `draft-retention` | 停止草稿 sweep 并解除读取 TTL | 无 | 是 |
+| `worktree-admission` | 允许进入同仓库Git登记worktree、规范化空可选name，并放开Git显式`-C`／`--git-dir`／`--work-tree`目标参数；shell `cd`与环境注入护栏保留 | `source-exec` | 是 |
 
-Feature 名册会增长。两边必须同步，shared store 用 feature-set digest 阻止名册或字节语义不同的实现互相消费资产。
+`worktree-admission`当前有5个essential sites与1个optional `git-explicit-target` site。Claude 2.1.214不存在该Git guard，因此合法状态为optional absent；2.1.217、2.1.220、2.1.222与2.1.226各有6个present sites。Feature 名册会增长。两边必须同步，shared store 用 feature-set digest 阻止名册或字节语义不同的实现互相消费资产。
 
 ## Feature 接口
 
@@ -109,11 +110,9 @@ CLI/TUI 不直接操作 store 或 binary bytes。
 
 ## 待改进事项
 
-### Claude 2.1.222 `channels` variant
+### Claude 2.1.226 新版本接纳
 
-2026-08-06 只读跨版本 probe 发现 Claude `2.1.222` 的 `source-exec`、`agent-model`、`session-gc` 和 `draft-retention` 均可识别，但 `channels` 返回 `unsupported`、sites=0，detail code 为 `channels_decision_site_missing`。JavaScript 与 Python 的全 registry 跨版本测试都据此失败，说明它是双侧共享的站点规格兼容缺口，不是实现分歧。
-
-临时边界：2.1.222 上禁止应用或恢复 `channels`，其它已支持 feature 仍按各自状态工作。修复应先对该版本做只读静态取证，新增 audited decision variant 和双侧 fixture，再要求 full/windowed state、sites、details、substates 一致；不得为让测试绿而把 decision site 降为 optional 或模糊匹配。
+2.1.226把Agent model schema从接收者链`receiver.enum([...])`改成独立helper factory调用。双实现现同时支持旧39字节receiver-chain与新37字节helper-factory core；新variant动态保留enum／string helper并可byte-exact reverse，`agent-model.semantics_version`相应升级为2。真实2.1.226副本apply→reverse后SHA逐字节等于原件，五版本full／windowed gates全绿。
 
 ### 其它证据缺口
 

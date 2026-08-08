@@ -4,8 +4,8 @@
   "feature_contract": "claude-v1",
   "provenance": {
     "source": "dual-implementation-spec.md sections 5-6 and dual-implementation-plan.md Task 0.3",
-    "audit_basis": "Small synthetic ASCII/virtual-offset fixtures are manually derived from the frozen contract; historical golden bytes are copied byte-for-byte and independently checksummed.",
-    "frozen_at": "2026-07-23"
+    "audit_basis": "Small synthetic ASCII/virtual-offset fixtures are manually derived from the frozen contract; historical golden bytes are copied byte-for-byte and independently checksummed. The agent-model helper-factory variant is derived from installed Claude Code 2.1.226 and verified by a real binary byte-exact round trip.",
+    "frozen_at": "2026-08-08"
   },
   "vectors": [
     {
@@ -68,8 +68,8 @@
     {
       "id": "agent-model-corpus",
       "source": {
-        "description": "Audited exact enum variants with receiver E, S, A, and historical-golden receiver Q plus unknown and multi-suffix cases.",
-        "audit_basis": "Exact cores and describe suffix are frozen as literal ASCII; expected replacements retain the receiver and equal length."
+        "description": "Audited receiver-chain enum variants E, S, A and Q plus the Claude 2.1.226 independent helper-factory variant, unknown and multi-suffix cases.",
+        "audit_basis": "Exact cores and describe suffix are frozen as literal ASCII. Receiver-chain replacements retain the receiver; helper-factory replacements retain both enum and string helpers in an equal-length reversible core."
       },
       "input_state": "unsupported",
       "expected_substates": {
@@ -77,13 +77,14 @@
         "receiver-s": "clean",
         "receiver-a": "clean",
         "receiver-q": "clean",
+        "factory-helpers": "clean",
         "unknown-variant": "unsupported",
         "multiple-suffixes": [
           "clean",
           "clean"
         ]
       },
-      "expected_output_sha256": "68099ecb0069f7d1c3a56e7aaf188cdf41e5939661feff6c5c7a31ec46997b49",
+      "expected_output_sha256": "1f8afbcfa1dfad1451ba925d97018b20d1ff2781b6aee57ddeac7258c6e6e23a",
       "expected_code": "agent_model_variant_unsupported",
       "expected_exit": 1,
       "coverage": [
@@ -91,33 +92,37 @@
         "agent-model:receiver-s",
         "agent-model:receiver-a",
         "agent-model:receiver-q",
+        "agent-model:factory-helpers-2.1.226",
         "agent-model:unknown-enum-unsupported",
         "agent-model:multiple-describe-suffixes"
       ],
       "files": [
         {
           "path": "fixtures/agent-model-input.json",
-          "size": 1277,
-          "sha256": "f80a26b7bd249ed525ad1d93b5b9f16789045471ecac97fd2c78da15c9811226"
+          "size": 1487,
+          "sha256": "955212df42620a0473d75d8a8242f59c2be2847663d816936c5af3f429c1cd9f"
         },
         {
           "path": "fixtures/agent-model-expected.json",
-          "size": 663,
-          "sha256": "68099ecb0069f7d1c3a56e7aaf188cdf41e5939661feff6c5c7a31ec46997b49"
+          "size": 755,
+          "sha256": "1f8afbcfa1dfad1451ba925d97018b20d1ff2781b6aee57ddeac7258c6e6e23a"
         }
       ]
     },
     {
       "id": "channels-corpus",
       "source": {
-        "description": "Synthetic channel decision and support-site strings, including register decoys and optional-site states.",
-        "audit_basis": "Each essential and best-effort site is listed separately so absent, clean, patched, and mixed outcomes remain inspectable."
+        "description": "Synthetic direct and helper-based channel decisions plus support-site strings, including the 2.1.222 era hard gate, register decoys, and optional-site states.",
+        "audit_basis": "Direct and helper-capability-era decision variants are independently frozen; capability and era are preserved while downstream provider, policy, session, and allowlist gates are removed."
       },
       "input_state": "mixed",
       "expected_substates": {
         "decision": [
           "clean",
-          "patched"
+          "patched",
+          "helper-clean",
+          "helper-patched",
+          "helper-without-era-unsupported"
         ],
         "feature-flag": [
           "clean",
@@ -135,12 +140,15 @@
           "absent"
         ]
       },
-      "expected_output_sha256": "c1b82d4f1e798d37b7e9adbf0cd4d2494e68a347852edd5f8759f8bacf5b3653",
+      "expected_output_sha256": "205a8cbe665f31f39a714f8a9f0188fc88551d218508441bfaff4c1d0d8827d3",
       "expected_code": "channels_essential_site_missing",
       "expected_exit": 1,
       "coverage": [
         "channels:decision-clean",
         "channels:decision-patched",
+        "channels:helper-without-era-unsupported",
+        "channels:helper-era-patched",
+        "channels:helper-era-clean",
         "channels:tail-register-decoy",
         "channels:multiple-decoys",
         "channels:essential-feature-flag-missing",
@@ -153,13 +161,13 @@
       "files": [
         {
           "path": "fixtures/channels-input.json",
-          "size": 1120,
-          "sha256": "e5cf36389080c0b017eb8e0bd941ca225134c6a4a47d65bc09da04f8b2867931"
+          "size": 2847,
+          "sha256": "2e9b2a783877299525d91dc58649b1c9974aecd7b625c62d10f2aba92163b900"
         },
         {
           "path": "fixtures/channels-expected.json",
-          "size": 742,
-          "sha256": "c1b82d4f1e798d37b7e9adbf0cd4d2494e68a347852edd5f8759f8bacf5b3653"
+          "size": 1227,
+          "sha256": "205a8cbe665f31f39a714f8a9f0188fc88551d218508441bfaff4c1d0d8827d3"
         }
       ]
     },

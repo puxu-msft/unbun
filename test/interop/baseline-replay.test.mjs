@@ -101,6 +101,44 @@ function sameVersionDifferentBuild(bytes) {
 
 describe('public CLI cross-language baseline replay', () => {
   for (const [first, second] of [['javascript', 'python'], ['python', 'javascript']]) {
+    test(`${first} patches worktree admission and ${second} reads and jointly reverts it`, async () => {
+      const context = await fixture()
+
+      expect((await invoke(first, context, 'patch', ['worktree-admission'])).results[0]).toMatchObject({
+        applied: ['source-exec', 'worktree-admission'],
+        edits: 7,
+      })
+      await expectStates(second, context, statesWith({
+        'source-exec': 'patched',
+        'worktree-admission': 'patched',
+      }))
+
+      const beforeRefusal = await readFile(context.binary)
+      const refused = await invoke(second, context, 'revert', ['source-exec'], 1)
+      expect(refused).toMatchObject({
+        success: false,
+        errors: [{ code: 'unsupported_or_mixed_no_baseline' }],
+      })
+      if (second === 'python') {
+        expect(refused.errors[0].details).toEqual({
+          category: 'dependency_conflict',
+          dependency: 'source-exec',
+          dependants: ['worktree-admission'],
+        })
+      } else {
+        expect(refused.errors[0]).toMatchObject({
+          feature: 'source-exec',
+          details: { reason: 'feature_dependency_conflict' },
+        })
+      }
+      expect(await readFile(context.binary)).toEqual(beforeRefusal)
+
+      expect((await invoke(second, context, 'revert', ['source-exec', 'worktree-admission'])).results[0])
+        .toMatchObject({ applied: [], edits: 7 })
+      expect(await readFile(context.binary)).toEqual(context.original)
+      await expectStates(first, context, statesWith())
+    }, 30_000)
+
     test(`${first} creates baseline and ${second} extends, verifies, and reverts it`, async () => {
       const context = await fixture()
 

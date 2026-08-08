@@ -76,6 +76,8 @@ scripts/prose-wrap-residuals/
 
 文档分类、命名、archive 和 authority registry 以 [`docs/README.md`](README.md) 为唯一规范来源。新增当前事实先更新 canonical 文档；spec、plan、findings、review 等开发资料放入对应 `docs/agents/<topic>/`。
 
+普通文档维护直接更新 canonical 文档并运行长期 gates。整仓或跨 topic 的重命名、拆分／合并、authority 消歧和批量归档必须使用项目 skill [`reorganizing-project-documentation`](../.claude/skills/reorganizing-project-documentation/SKILL.md)，复用其冻结输入、完整性账本、精确 transaction 和外部 attestation 流程。
+
 文档与代码不一致时先分类：文档陈旧、代码缺陷、待裁决或未验证。确认代码缺陷时，文档如实写当前限制，并从 roadmap 提供待改进入口；不能把文档改成迁就实现缺陷的版本。
 
 ## 文档 Gate

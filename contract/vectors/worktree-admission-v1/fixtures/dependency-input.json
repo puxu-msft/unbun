@@ -1,0 +1,31 @@
+{
+  "registry_order": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention", "worktree-admission"],
+  "requires": {
+    "source-exec": [],
+    "agent-model": [],
+    "channels": ["source-exec"],
+    "session-gc": [],
+    "draft-retention": [],
+    "worktree-admission": ["source-exec"]
+  },
+  "requests": [
+    [],
+    ["worktree-admission"],
+    ["agent-model", "worktree-admission"],
+    ["worktree-admission", "agent-model"],
+    ["channels", "worktree-admission"],
+    ["source-exec", "agent-model", "channels", "session-gc", "draft-retention", "worktree-admission"]
+  ],
+  "removals": [
+    {
+      "id": "remove-source-exec-while-worktree-admission-remains",
+      "remove": "source-exec",
+      "remaining_features": ["agent-model", "worktree-admission"]
+    },
+    {
+      "id": "remove-source-exec-and-worktree-admission-together",
+      "remove": "source-exec",
+      "remaining_features": ["agent-model"]
+    }
+  ]
+}

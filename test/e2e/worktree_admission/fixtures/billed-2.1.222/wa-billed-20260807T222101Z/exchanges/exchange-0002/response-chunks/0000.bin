@@ -1,0 +1,60 @@
+event: message_start
+data: {"type":"message_start","message":{"id":"iZjRtn0wdgP3VVHSmkV4akZJDxqbC1GdrsD7TBqTvTxsEXiJLXwFB3J8n8UHnXSsj+l10j2WF8GAwgjjeKu4y4+jjdMKTSt6WrQQ6qa8FwTO1S9eX9nC3O2tBAF8B6fcQWd5DrdaqaXGIHdbNIcqaoTsRnHVmgPXqqAyUVKKSOvGFXNtzon0YzSS12Qgi+Co34jUxXhImt942a+3llBrn68r+9IdoyyQiVgQDM5H5qyAG6lfSuEwjPKvg4w3t1rzQ07Ex+X96smi5o5I8JG/KmEsXS1P9NfwXQHBunBlysYQ7Dk9DhlQjfyCskp6gA/4DYi+x/c7SSTc9fIIdnp3OP4asPIWaCjZd5/I8jvjhDspPtG9TAneWClk2l8EfSovGSYlKBrVfLKjXLKi1nL+HzCB6iMk8BsGeaTZueHaeG0=","type":"message","role":"assistant","model":"gpt-5.6-sol","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":0,"output_tokens":0}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"copilot-api:synthetic-reasoning:v1:WHQxKzdCYjQ1cWhDNDdPS0xyTWhEMkcrQU9ZMk4wVENTZVJpK2ZweUJTc2grcWJYK1hUUTIyYzlBWFBJN3hXUzcvNG5yWXltSEFiclZWN0ZSenNna0h5ZUtkV3Q0QnlxYnZYOHJRYmtrQTZ5cFV6SjQ0WnZFTDhkZ1UxbjFxQzNyaUkwdmRZMlB2b1BUdEc2WlJlUDZUNGEvZEJzT2N5WFowenJnQlUrMG1ScTBUcVUyWEFzMkVCSWJ5dGs0cnVpRVRXRURzUnVmdzFwc3hYRFhOVmtHOW5aZDlMb2JQVlF5bHdVZGo2ZXV1RldGQTE1NHMzbTF2cFVoeEYvbldaRVpESGQwb3FKNUNNdkhPS0poQWpkZkNvd1MrOEppT1ZBY29OMFJJOFRSTWwwTStuZmQ3NUg5UTdHQzVqYjZmd3pyM1d2akRtNmZJaGxZelg3Zm9iYlIzVnZ0b0xsT2dkMHlEbFZlV1JiVUhsME5EYnc0NTA1VFB1UzUvTlV0Tk5MYVhzMi8wekxUYXdESXVLamhodDlXRVRiOUN3T1pSSGlaWnVka0JsUjJrT3p1NnZGUnJYcmw0QVlYdGpXVUhud2xHTkVWdjAvVmI0Wk5SbkxnMjA5cnVJbncvTlNRSGNHWUlmOUdRZk9SQjYxQzdxSnFYbVppWk1iS0hhMFBpNVp4R2JWWHhCU2d0aTJicStXMW8ydGltRm9adFBGVkoxejA3ZTB3QWttSlJlOVAzMkZINC92TVNFajRsd0hxUEhDYjgzTkx6V1ZubG1rZVRYSHdZQnF3UmJscGJkOWVvOW53RTkzNmROaTJxejlMcmtZeTdtS05xeS9YWWhuYUtGOGhvakxUMmdTVWRKeVpyVm5hZ0x4U0pEOGNiM0ROaVlFQVFrVEhPck9QTFprTzRVaXdqQjVKL1NGVTZEUTBpTFptL2FjaFFPVmEzbjVMZGU0K0VKblppNnlhRWpxQjlSbTRrcnZmNkFlQ0MvQ085MlNIYlh1K2dqdk5uMnRZV2dmYlEwaWhGVXQ0MDBtZWZEMHd2Q0FCQlhXUmZVYkppQnR6Tmw2NUF1Y0tGNUU3TnRrNTFSYUFkMXExd0dzRWQwUlRlckpLWDFMYUJwbnArR2NDNnJ6ODJSbnFxY3hSUEk4RXFGbmtGZ1dMd0lYcVk0V2ovdmlVK0I2MUlFY3NFMnpVZk1wZmNKZitpRjB3Qmw3aTVBQ0hPTVllblBRSzFVMHFPSkF6Ky9qOUhab1AvRzhML0xRM01oLzh4ZldLTnAwQlhYV05MTmxOOE5iN1pPc0ZUTWVHcDZjRnVjemFVb1VwSnNKY0NjVUVoNE1IajBNWEo1UnVSUjNXQlBqaWdoWVJqN3ZlaHpWNHMwNE52bG1KazJRNzFYVDhrQ2dNamRzaTduQmk0V01uZS8vUTJRazNMYi9pRW9EazI2VGdoRitkaGlHRzQ0a0luTkkyWndNSzlIR0dFYTNweHJOb1JmYUtlZG1nejNXWXE3ZnJCYkxwUVpMakNxaVlqNXJvWWlmdDJaRW12WFRmTVRtNDBnUy9zYU9vVXhrNlgxY0VtaVFqdElGc3VJL0lhR2pGUklQUk5IaW4raitHU2pqd1JmMGg4d0JDMFpZbSsvZDB3OWFnUDMzaE10WTQxOVl1ZTQ0NzdvU2pMYjJLNGtXempPZWc0K0Y1b2k2RndqVm1MeEt4YUFzaDdwN0cwNC8wR1B4ZXJZK1d4NVpxMllUUWo1WXJkZEFZWXhycE9YSEY4YzdPeHY0VTdWTDhNZG1udnBRczRVdjhtM0RnVFR2dEV2bU4wQlVkVk5DQ3pZRE1ScXhvdmNxV2s4ZnI4ZFJFMjBMSi94bDEzSmRXbTRNREJQWXlpNkl3dUhPOFdVc0xUUFAyU2NZRVlDTVQxL1lFRUpaTkZONkMvZFV4SjdlMHFZdHd5bEdFb0FGNjc4a0htbnpaODNJcXZrTE5vSHhHTmF3aHVOSU9vZ2RvSHBUcU5FMDhHYmJWeDV2RTFWakhlQjk2clpUSUwwTmdxNmlTSU1LRThmQ00wVnF0b0ZYTEV3MzNUVC9Tdm13RHVpSUYzV20wRnZVOVh4ditpb0RZS3pLUVJUS0tMQjkrcUxRM2VmVU53clE2Uy9JTU8yU3dodVk3Wm5LK0VZWGl2VjIvOXY0TDNUTUFVK3dkWFFVbTc2czBnR1VQT0MzV1cyUWtHeUVtWlZVdlRsZDdtL2NpM0VYUnRlay9wdUJVdi9HSG9nUHR0WTRSUjNmcno5TzV4R3Fibmx4akdXSnRZM3ZYdXY5VVZrbUt4L25QSVR5MVhycXpMVjgwNTJ6aTRUaXh2SE9ReHJZcXEvSjR4ckUxZzNKNzJmOW5HUFg3YXArVnNMMS8weEZMS2k1OVRGMC9DRFg0NVh4VDc0WnJoa1Vuc1JrODRydUFIYjJtSlcwZVJybFlFU3JaUGlNSU9CSXVuTlJrU3l4eUx6dDlPSkNmTmozaC9VR1hPT3lCdi9YaDk1bXZvZnpscWY0cFNGUzA1Y0MxQ2NqcDlNdjA0MVBsdlRrWTBuMVI3REcwY1BXK213Zlg5TWRvcU5idEdDRSsxczlWRXlpL3VXWENRTngvRUJIZVIzUDkrQ3dqWVV4TXRlTlQ0aWJIYUErcVppVlRrUE9pU1BTVW9qeG9aYTZQeFFKbldWOTlkSVIxaXBHU0xTL3NKN0hWa3ZMdnlUNERQZFMydU9vaGRTb09FaXk0UmtUS3h1YkUwOWtJckxIT0JFY25hL1diOVEva0JJUCtSWFNyZkEySm4zVkxpN0lyaDA1bVV6UE42TDNUSDh4NElUNjZYaDkwd2dqS3hleDNwRW9jKzAvalVSbVp1d1J6dm42cXlGak9tUzF0ZHVYRmluQ0k3REg2WWdRbCt4Y0VWZ3ZFTFlrQXc3ckxEYUxWNnRKSmx2dGZnN3BPVWl6TS9UemhIdjBZYVlaZlZWQkllSnNZZjUreEt2R0NERjAzUEQxTkxkV0FoRUppeU85NThpUXl4aXd3WVQ0WlorMUJUSzRvVjBrNGpaOFhFQjZVN2F4Q1lvV2ZhWnRDNjBwZzVUOCtiS3hya2ZxTGJGREdzK2JPOEpoUUxEMmMwdXhEZmN1dW5UOFRlZjJPVXRQc256NmlkQVU0TFVFOWxZLzkzSUZScW8wM0dLdXU1YmxqdlVWTUdodG9pbkdKYjNRRFRVNkpEek8wNVA3Q2lBemZPNDA3endKcEpRRGhRb29JSk9ZMEZlS25KN2RDaXJaaEJ6SkRjT0lPcEw0WEFMbkkvQWJya213bXJYVjRnaFkrQnpqTjBCOGRYWXcvL3lHUVRES1FJZy9CbmNVbWNkaVdFNklabEk0SDJ5QTd0QmwveWlrUkJPT0xsLzBVQWpheWJyME9mbjZTUlUxY2RTUkxkVEFIK0JZdmZVWXdkdEpidmphd0UvM2hIZ1RYNjJRdHppcmhzWmhqR0xRVisrMERoQlBWV2h1Y3diUy9aYnlhNE41TzUzVXhlcTl0c0h5NWlzeXR6UFN2TVFzcXBPVmFNeW8wVFVxTzN6WmxCYWlIZEtiR21PRGY3d1pDcVpLZXJZcVdpOUV3ZlhaZ2E1V3I3RHE4RnpEVEZqVDJJb2xmS0dpam1RTUYzM0U3L0s1MUw1VU8wd3JqY1Q2aGdzMjhDVklxMFQwc2JoNWRGSGVqUzJvRU1YNEdqb000bXA4TWt4TElzV1k5UU01M2hKa2ozSGZUV3dLYUJJMGd1MHdkLzF3Q1g3bmxLTndGeTUyOWc1Y0lFb2hxMHE1aXBxQ0V5YUNKdDFnNmtNWHdxdU9tbUhKYTJkOGpDRnZLRFZjVkcrWmFHSG1lOS9vRXZOaW5sajFqZDRpajFzRGZNUUpFaGZvYlBTR3hXeGwzTy9ZR1VBR05RbHV2b2JQUUh1ZUl3S0lRZ2RzRVF1VHVvZGd0TFNsdWk1b2xKUEZiTzlMSGxhSW80SGdiM1dpc1NtblpOdU1pUUNBYS9hYUtPWVlCN2JtVFlxRklTcGpWU0l5NGRZMWd3anlaajk5aGo0NWd0SDJtUXNJQ3g5b3RWUWRSZG9oYzdPMkIySFZldlNFRHJDdmxkWFgwdmQxem00WUx3Ulg4Vi9MSFAwNkFxSlhxdFlyQkNMZ21LbGg5RVJYN3ptVzFkbGtmd2hmaWFUQ2Q4TFFvdnNTWkNreTZRNkpLZFd6QjNwZnZLbUQ3SlNXV0tsakF1MnJmenNjMStMNC9yTVptVTQ2NDZsT3hPOUljbFk5QktHaTN6UnhobXNKRVpmNzFtVFNDMEpmQVRnVzBSd05wb0RLRU5LVFVUUTQ2eFFZUXBqbGVYUSs2VGNEUkMrVzdtU1B0djFjYU5hdHJwOHRralROaWJiKzc1d29WaWpUaW80WTdlRFFsYi9XakVqTmpTb0xHRXRBRWxicndrcUR5ZzR2ay9WektHbDFmTnBRR1FvWUhJa3AraVZFbTJQcGpnTXVGekUzeGh0Y09uR3VpNTZENCtKVUkvOFM2YnN2QjAwV21BVDJSN25XRXhaWkwyeVpzRUNGOGhzdGR1Ly9zQkNPQ3E0ajM3VnFsMS9yblEzUmxqOTNPeXZzcE9CeHBTU3ZjTW1TaE5tYmN0WjFkVm5SUDNDRmNOVmNTZTZ3VnVrVGI5YlJxUDBTa1NuWTFvZ2RBVko4OUZlNkFIQ09hUlRzaTNjOWp5ZW1wSENVVnF6bTZxWE9EaFZGTzVJNUJvbHZHOEtscStTRVhTNjExWEk3WGZwWDdPV2tuR3dFd2ZRdysxS1RxR1Q5SkpQTUV0ZEpCRHlZUlFyL2ZmbGg5VzFBK05ZT3YraXkzVVRuelNGTUVna1hFYis5MWxaLzlpVHdmaHZBdmEvS1RmbnVaMnZXTXBVbmhRSDg0RlA4OFhrdEJLVWV6dkJlejJSYjh5amJSK2gvSzF3cUs3NE10T1dNYnExK1gyVVJIZEVVU3RPcGFnbW9GK1ZKL2xmdW9KT0lEZz09"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"call_lJ8TYh8UZ8zqL3zl5ffYuXdL","name":"EnterWorktree","input":{}}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"name"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\":\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"B"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\",\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"path"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\"."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"work"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"tree"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"/B"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\"}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"input_tokens":3,"output_tokens":45,"cache_read_input_tokens":3723,"cache_creation_input_tokens":115}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

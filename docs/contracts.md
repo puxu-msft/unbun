@@ -48,7 +48,7 @@ Top-level vectors 冻结：
 
 ## Golden Bytes
 
-`claude-v1` 保留从旧实现逐字节核对迁入的历史 synthetic pair；新增 feature 不改写这对历史证据。`claude-v2` 是当前五 feature 工作 fixture。Golden 更新必须：
+`claude-v1` 保留从旧实现逐字节核对迁入的历史 synthetic pair；新增 feature 不改写这对历史证据。`claude-v2` 是当前六 feature 工作 fixture。Golden 更新必须：
 
 1. 说明来源和语义状态。
 2. 人工审计 byte diff。

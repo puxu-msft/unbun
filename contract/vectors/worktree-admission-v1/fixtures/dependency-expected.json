@@ -1,0 +1,22 @@
+{
+  "closures": [
+    [],
+    ["source-exec", "worktree-admission"],
+    ["source-exec", "agent-model", "worktree-admission"],
+    ["source-exec", "agent-model", "worktree-admission"],
+    ["source-exec", "channels", "worktree-admission"],
+    ["source-exec", "agent-model", "channels", "session-gc", "draft-retention", "worktree-admission"]
+  ],
+  "removals": [
+    {
+      "id": "remove-source-exec-while-worktree-admission-remains",
+      "allowed": false,
+      "code": "feature_dependency_conflict"
+    },
+    {
+      "id": "remove-source-exec-and-worktree-admission-together",
+      "allowed": true,
+      "code": null
+    }
+  ]
+}

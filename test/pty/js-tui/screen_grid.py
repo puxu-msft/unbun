@@ -207,6 +207,30 @@ class TestProductionInkPty(unittest.TestCase):
         finally:
             session.close()
 
+    def test_worktree_admission_filter_closure_submit_and_refresh(self) -> None:
+        session = InkSession(columns=120)
+        try:
+            session.wait_for(r"PHASE:READY")
+            session.send(b"/")
+            session.wait_for(r"MODE:FILTER FILTER:-")
+            session.type_text("stable worktree-admission")
+            session.send(b"\r")
+            session.wait_for(r"FILTER:stable worktree-admission")
+            session.send(b" ")
+            text = session.wait_for(r"patch\[source-exec,worktree-admission\]")
+            self.assertIn("[x] worktree-admission CLEAN", text)
+            session.send(b"\r")
+            text = session.wait_for(r"Done: 1/1 succeeded \| refreshed=1")
+            self.assertIn("[x] worktree-admission PATCHED", text)
+            session.send(b"/")
+            text = session.wait_for(r"FILTER:-")
+            self.assertIn("[x] source-exec PATCHED", text)
+            writes = session.writes()
+            self.assertEqual(len(writes), 1)
+            self.assertEqual(writes[0]["targetFeatures"], ["source-exec", "worktree-admission"])
+        finally:
+            session.close()
+
     def test_mixed_replay_double_submit_reprobe_and_second_submit(self) -> None:
         session = InkSession(scenario="mixed")
         try:

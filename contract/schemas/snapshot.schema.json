@@ -17,13 +17,14 @@
     "size": { "type": "integer", "minimum": 0 },
     "observed_states": {
       "type": "object",
-      "required": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention"],
+      "required": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention", "worktree-admission"],
       "properties": {
         "source-exec": { "enum": ["clean", "patched", "mixed", "unsupported"] },
         "agent-model": { "enum": ["clean", "patched", "mixed", "unsupported"] },
         "channels": { "enum": ["clean", "patched", "mixed", "unsupported"] },
         "session-gc": { "enum": ["clean", "patched", "mixed", "unsupported"] },
-        "draft-retention": { "enum": ["clean", "patched", "mixed", "unsupported"] }
+        "draft-retention": { "enum": ["clean", "patched", "mixed", "unsupported"] },
+        "worktree-admission": { "enum": ["clean", "patched", "mixed", "unsupported"] }
       }
     },
     "created_at": { "type": "string", "format": "date-time", "pattern": "Z$" },

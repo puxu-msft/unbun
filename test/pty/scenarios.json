@@ -26,6 +26,26 @@
       ]
     },
     {
+      "id": "worktree-admission-filter-and-closure",
+      "columns": 120,
+      "steps": [
+        { "wait": { "all_features": "clean", "pending": 0, "phase": "ready" } },
+        { "send": "/" },
+        { "type": "worktree-admission" },
+        { "send": "enter" },
+        { "wait": { "visible_features": ["worktree-admission"], "pending": 0 } },
+        { "send": "space" },
+        { "wait": { "selected": ["worktree-admission"], "pending": 1, "target_features": ["source-exec", "worktree-admission"] } },
+        { "send": "enter" },
+        { "wait": { "features": { "worktree-admission": "patched" }, "visible_features": ["worktree-admission"], "pending": 0, "phase": "done" }, "timeout": 15 },
+        { "send": "/" },
+        { "wait": { "features": { "source-exec": "patched", "worktree-admission": "patched" }, "pending": 0, "phase": "done" } },
+        { "send": "escape" }
+      ],
+      "final_feature_default": "clean",
+      "final_features": { "source-exec": "patched", "worktree-admission": "patched" }
+    },
+    {
       "id": "unsupported-disabled",
       "fixture": "unsupported",
       "columns": 80,

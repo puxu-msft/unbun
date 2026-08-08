@@ -14,7 +14,7 @@
 
 ## `claude-v2`
 
-`synthetic-clean.bin` 与 `synthetic-all-patched.bin` 是当前五 feature 工作 fixture：前者为五 feature 全 `clean`，后者为五 feature 全 `patched`。Clean 以 v1 clean bytes 为严格前缀，并追加 session retention sites。Image-cache logger 使用与真机及本地合成语料不同的独立拼写，防止实现焊死单一 minified 名仍然全绿。
+`synthetic-clean.bin` 与 `synthetic-all-patched.bin` 是当前六 feature 工作 fixture：前者为六 feature 全 `clean`，后者为六 feature 全 `patched`。Clean 以 v1 clean bytes 为严格前缀，并追加 session retention 与 worktree-admission sites。Image-cache logger以及 worktree-admission identifiers使用与真机及 Python 本地合成语料不同的独立拼写，防止实现焊死单一 minified 名仍然全绿。
 
 ## 更新纪律
 

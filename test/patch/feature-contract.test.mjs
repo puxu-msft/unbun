@@ -8,8 +8,11 @@ import { closeFeatures, validateFeatureRemoval } from '../../lib/patch/core/depe
 
 const ROOT = path.resolve(import.meta.dir, '../..')
 const VECTOR_ROOT = path.join(ROOT, 'contract', 'vectors', 'feature-claude-v1', 'fixtures')
+const WORKTREE_VECTOR_ROOT = path.join(ROOT, 'contract', 'vectors', 'worktree-admission-v1', 'fixtures')
 const dependencyInput = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'dependency-input.json'), 'utf8'))
 const dependencyExpected = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'dependency-expected.json'), 'utf8'))
+const worktreeDependencyInput = JSON.parse(readFileSync(path.join(WORKTREE_VECTOR_ROOT, 'dependency-input.json'), 'utf8'))
+const worktreeDependencyExpected = JSON.parse(readFileSync(path.join(WORKTREE_VECTOR_ROOT, 'dependency-expected.json'), 'utf8'))
 const claudeFeatureMetadata = JSON.parse(
   readFileSync(path.join(ROOT, 'contract', 'vectors', 'claude-feature-metadata-v1.json'), 'utf8'),
 )
@@ -93,21 +96,24 @@ describe('FeatureRegistry dependency graph', () => {
       'channels',
       'session-gc',
       'draft-retention',
+      'worktree-admission',
     ])
     expect(Object.fromEntries(claudeFeatureRegistry.features().map((entry) => [entry.name, entry.requires]))).toEqual({
       ...dependencyInput.requires,
       'session-gc': [],
       'draft-retention': [],
+      'worktree-admission': ['source-exec'],
     })
   })
 
-  test('matches the shared metadata vector for session-gc and draft-retention', async () => {
+  test('matches the shared metadata vector for every post-v1 feature', async () => {
     const { claudeFeatureRegistry } = await import('../../lib/patch/targets/claude/index.mjs')
     expect(claudeFeatureMetadata.schema_version).toBe(1)
     expect(Array.isArray(claudeFeatureMetadata.features)).toBe(true)
     expect(claudeFeatureMetadata.features.map((entry) => entry.name)).toEqual([
       'session-gc',
       'draft-retention',
+      'worktree-admission',
     ])
     expect(claudeFeatureMetadata.features.map((expected) => {
       const actual = claudeFeatureRegistry.get(expected.name)
@@ -173,5 +179,22 @@ describe('dependency closure and removal', () => {
   test('rejects removing source-exec while channels remains enabled', () => {
     const result = validateFeatureRemoval(frozenRegistry(), ['source-exec', 'channels'], 'source-exec')
     expect(result).toEqual(dependencyExpected.remove_source_exec_while_channels_enabled)
+  })
+
+  test('matches the independent six-feature worktree admission dependency oracle', async () => {
+    const { claudeFeatureRegistry } = await import('../../lib/patch/targets/claude/index.mjs')
+    expect(claudeFeatureRegistry.names()).toEqual(worktreeDependencyInput.registry_order)
+    expect(Object.fromEntries(claudeFeatureRegistry.features().map((entry) => [entry.name, entry.requires])))
+      .toEqual(worktreeDependencyInput.requires)
+    expect(worktreeDependencyInput.requests.map((request) => closeFeatures(claudeFeatureRegistry, request)))
+      .toEqual(worktreeDependencyExpected.closures)
+
+    for (const scenario of worktreeDependencyInput.removals) {
+      const stillRequired = scenario.remaining_features.some((name) =>
+        closeFeatures(claudeFeatureRegistry, [name]).includes(scenario.remove),
+      )
+      expect({ id: scenario.id, allowed: !stillRequired, code: stillRequired ? 'feature_dependency_conflict' : null })
+        .toEqual(worktreeDependencyExpected.removals.find(({ id }) => id === scenario.id))
+    }
   })
 })

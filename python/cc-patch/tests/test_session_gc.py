@@ -48,6 +48,7 @@ def test_registered_metadata_matches_shared_contract_vector():
     assert [entry["name"] for entry in METADATA_VECTOR["features"]] == [
         "session-gc",
         "draft-retention",
+        "worktree-admission",
     ]
     assert feature is session_gc.FEATURE
     assert {

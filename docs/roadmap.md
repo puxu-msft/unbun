@@ -69,9 +69,9 @@
 | failure_scenario | 只读 probe Claude 2.1.222 时，`channels` 返回 `unsupported`、sites=0、`channels_decision_site_missing`；其它四个 feature 均支持 |
 | evidence_revision | installed Claude 2.1.222，2026-08-06；JS/Python 全 registry cross-version tests 独立收敛 |
 | 临时边界 | 2.1.222 上禁止应用或恢复 channels；不得把 decision site 降为 optional |
-| 下一动作 | 静态取证新的 decision grammar，新增 audited variant 和双侧独立 fixture |
-| acceptance_oracle | JS/Python full/windowed 对 2.1.222 报非 unsupported、sites>0，details/substates 一致；mutation 焊死旧 grammar 时新 fixture变红 |
-| source_backlinks | `migration-found-claude-2-1-222-channels` |
+| 下一动作 | `worktree-admission` live 部署的 Phase 0 gatekeeper：新增 helper-based capability decision variant，保留新增 `kind:"era"` 协议硬前置，建立双侧独立 fixture |
+| acceptance_oracle | [`AC-WA-00`](agents/worktree-admission/spec.md#ac-wa-00修复-21222-channels-baseline-gatekeeper)：JS/Python full/windowed 对 2.1.222 报 clean、sites>0，details/substates 一致；patched variant 保留 capability + era 前置；三项定向 mutation 归因变红；两套公开 CLI 能在临时副本建立 baseline |
+| source_backlinks | `migration-found-claude-2-1-222-channels`、`docs/agents/worktree-admission/spec.md` |
 
 ### `real-size-alternating-smoke`
 
@@ -85,6 +85,20 @@
 | acceptance_oracle | 两套 CLI 全程交替，最终逐字节等于 clean；记录 wall clock、RSS和原件hash |
 | observation_endpoint | 出现真实大小 fixture 或 synthetic 与真实 I/O 行为分歧时执行 |
 | source_backlinks | `CC-P4` |
+
+### `worktree-admission`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `feature-delivery` |
+| state | `implemented` |
+| topic | `worktree-admission` |
+| failure_scenario | pinned working-directory 会话或已进入 worktree 的会话调用 `EnterWorktree(path)` 切入同仓库 `.worktree/*` 时，即使目标已由 `git worktree list` 登记且结构完整，仍因不在 `.claude/worktrees/` 被拒绝；worktree-isolated Bash guard还会把合法linked-worktree administrative `--git-dir`误判为shared checkout重定向 |
+| 当前边界 | 5个essential sites覆盖空name、managed-root、managed-location、permission与tool prompt；optional `git-explicit-target`在2.1.217+放开`git -C`／`--git-dir`／`--work-tree`／`--bare`显式目标，2.1.214为absent。Shell `cd`、`env -C`、Git环境变量注入与无法解析的复杂命令护栏保留 |
+| 当前结果 | 双实现与五版本probe通过；deterministic mock、billed真实模型选择与Git guard正负行为E2E通过；live 2.1.222为6-site patched SHA `c09bcfad…`，matching clean baseline SHA `10caae8f…`，旧5-site activation manifest已按`feature_set_mismatch`进入quarantine |
+| acceptance_oracle | 合法Git registered worktree自动进入；无效路径按真实谓词直接拒绝；4种explicit Git targeting在patched子进程成功而shell chdir负控仍拒绝；JS/Python exact replay一致；live binary可从matching baseline恢复 |
+| 后续触发 | 第二个真实 provider 出现时新增独立 adapter；第二个需要动态 cassette 选择的场景出现时再设计通用 matcher |
+| source_backlinks | `docs/agents/worktree-admission/spec.md` |
 
 ## 跨实现语义
 

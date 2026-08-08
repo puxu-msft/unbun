@@ -101,3 +101,4 @@ from cc_patch.features import agent_model as agent_model  # noqa: E402,F401
 from cc_patch.features import channels as channels  # noqa: E402,F401
 from cc_patch.features import session_gc as session_gc  # noqa: E402,F401
 from cc_patch.features import draft_retention as draft_retention  # noqa: E402,F401
+from cc_patch.features import worktree_admission as worktree_admission  # noqa: E402,F401

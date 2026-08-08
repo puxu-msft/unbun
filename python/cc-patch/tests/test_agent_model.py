@@ -27,6 +27,27 @@ def test_replacement_bytes_are_exact_and_length_preserving():
     assert len(agent_model.REPLACE_CORE) == len(agent_model.ENUM_CORE)
 
 
+def test_supports_2_1_226_factory_helpers_and_preserves_them_exactly():
+    original = (
+        b'description:$().describe("short"),model:'
+        b'$r(["sonnet","opus","haiku","fable"])'
+        + agent_model.DESCRIBE_SUFFIX
+    )
+
+    status = agent_model.FEATURE.detect(original)
+    assert status.state == "clean"
+    assert status.sites == 1
+    assert status.substates[0].receiver == "$r->$"
+
+    data = bytearray(original)
+    assert agent_model.FEATURE.apply(data) == 1
+    assert len(data) == len(original)
+    assert b"model:$()" in data
+    assert b"$r" in data
+    assert agent_model.FEATURE.reverse(data) == 1
+    assert bytes(data) == original
+
+
 def test_apply_matches_frozen_golden_agent_region():
     clean = CLEAN_GOLDEN.read_bytes()
     expected = ALL_PATCHED_GOLDEN.read_bytes()
@@ -82,9 +103,19 @@ def test_unknown_schema_core_before_or_after_known_is_fail_closed(unknown_core, 
 
 def test_multiple_unknown_schemas_with_known_are_all_reported_and_baseline_rejected(make_bundle):
     known = b"model:S." + agent_model.ENUM_CORE + agent_model.DESCRIBE_SUFFIX
+    known_factory = (
+        b'description:$().describe("short"),model:'
+        b'$r(["sonnet","opus","haiku","fable"])'
+        + agent_model.DESCRIBE_SUFFIX
+    )
     unknown_union = b"model:X.union([1,2])" + agent_model.DESCRIBE_SUFFIX
     unknown_literal = b'model:Y.literal("future")' + agent_model.DESCRIBE_SUFFIX
-    data = b";".join((unknown_union, known, unknown_literal))
+    unknown_factory = (
+        b'description:$().describe("short"),model:'
+        b'$r(["sonnet","opus","haiku","new-model"])'
+        + agent_model.DESCRIBE_SUFFIX
+    )
+    data = b";".join((unknown_union, known, known_factory, unknown_factory, unknown_literal))
 
     status = agent_model.FEATURE.detect(data)
 
@@ -92,6 +123,8 @@ def test_multiple_unknown_schemas_with_known_are_all_reported_and_baseline_rejec
     assert [(site.state, site.receiver) for site in status.substates] == [
         ("unsupported", "X"),
         ("clean", "S"),
+        ("clean", "$r->$"),
+        ("unsupported", "$r"),
         ("unsupported", "Y"),
     ]
 

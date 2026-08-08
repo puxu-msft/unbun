@@ -10,6 +10,7 @@ from cc_patch.models import FeatureStatus, FeatureSubstate, ProbeSlice
 #   - 锚点用其后紧跟的**稳定 describe 文本**（`DESCRIBE_SUFFIX`），跨版本不变且全局唯一；
 #   - 只把 `enum([...])` 段等长替换为 `string()`，`<VAR>.` 前缀原样保留、无需知道它是什么。
 ENUM_CORE = b'enum(["sonnet","opus","haiku","fable"])'
+FACTORY_ARGS = b'(["sonnet","opus","haiku","fable"])'
 REPLACE_CORE_BASE = b"string()"
 # describe 文本紧跟在 enum(...) 之后，clean 与 patched 两态共有，作为定位/探测锚点。
 # 只取到 `agent` 为止，避免把易变的后续产品文案纳入锚点。
@@ -74,11 +75,107 @@ def _receiver_at(data: bytes, core_offset: int) -> str | None:
     return data[model_offset + len(b"model:") : core_offset - 1].decode("latin-1")
 
 
+def _identifier_before(data: bytes, end: int, lower: int) -> tuple[int, bytes] | None:
+    start = end
+    while start > lower and (
+        data[start - 1 : start].isalnum() or data[start - 1 : start] in (b"_", b"$")
+    ):
+        start -= 1
+    if start == end or not (
+        data[start : start + 1].isalpha() or data[start : start + 1] in (b"_", b"$")
+    ):
+        return None
+    return start, data[start:end]
+
+
+def _factory_patched_core(enum_helper: bytes, string_helper: bytes) -> bytes | None:
+    clean = enum_helper + FACTORY_ARGS
+    prefix = string_helper + b"()/*" + enum_helper + b"*/"
+    if len(prefix) > len(clean):
+        return None
+    return prefix + b"." * (len(clean) - len(prefix))
+
+
+def _factory_variant(
+    data: bytes, suffix_offset: int
+) -> tuple[int, bytes, bytes, str, str] | None:
+    args_offset = suffix_offset - len(FACTORY_ARGS)
+    enum_ident = (
+        None
+        if args_offset < 0
+        else _identifier_before(data, args_offset, max(0, args_offset - 32))
+    )
+    model_offset = data.rfind(b"model:", max(0, suffix_offset - 256), suffix_offset)
+    if enum_ident is not None and model_offset != -1:
+        local_offset, enum_helper = enum_ident
+        clean = enum_helper + FACTORY_ARGS
+        if (
+            local_offset == model_offset + len(b"model:")
+            and data[local_offset:suffix_offset] == clean
+        ):
+            description_offset = data.rfind(b"description:", max(0, model_offset - 256), model_offset)
+            call_offset = (
+                -1
+                if description_offset == -1
+                else data.find(b"()", description_offset, model_offset)
+            )
+            string_ident = (
+                None
+                if call_offset == -1
+                else _identifier_before(
+                    data, call_offset, description_offset + len(b"description:")
+                )
+            )
+            if string_ident is not None:
+                _, string_helper = string_ident
+                patched = _factory_patched_core(enum_helper, string_helper)
+                if patched is not None and len(patched) == len(clean):
+                    return (
+                        local_offset,
+                        clean,
+                        patched,
+                        f"{enum_helper.decode('latin-1')}->{string_helper.decode('latin-1')}",
+                        "clean",
+                    )
+    if model_offset != -1:
+        core_offset = model_offset + len(b"model:")
+        value = data[core_offset:suffix_offset]
+        match = __import__("re").fullmatch(
+            rb"([A-Za-z_$][A-Za-z0-9_$]*)\(\)/\*([A-Za-z_$][A-Za-z0-9_$]*)\*/\.*",
+            value,
+        )
+        if match is not None:
+            string_helper, enum_helper = match.groups()
+            clean = enum_helper + FACTORY_ARGS
+            patched = _factory_patched_core(enum_helper, string_helper)
+            if patched == value:
+                return (
+                    core_offset,
+                    clean,
+                    patched,
+                    f"{enum_helper.decode('latin-1')}->{string_helper.decode('latin-1')}",
+                    "patched",
+                )
+    return None
+
+
+def _factory_sites(data: bytes) -> list[tuple[int, bytes, bytes, str, str]]:
+    found = []
+    for suffix_offset in find_all(data, DESCRIBE_SUFFIX):
+        variant = _factory_variant(data, suffix_offset)
+        if variant is not None:
+            found.append(variant)
+    return found
+
+
 def _locate_unknown_sites(data: bytes) -> list[tuple[int, int, str]]:
     known_suffixes = {
         site + len(ENUM_CORE) for site in _locate_clean_sites(data)
     } | {
         site + len(REPLACE_CORE) for site in _locate_patched_sites(data)
+    } | {
+        site + len(clean)
+        for site, clean, _patched, _receiver, _state in _factory_sites(data)
     }
     sites: list[tuple[int, int, str]] = []
     for suffix_off in find_all(data, DESCRIBE_SUFFIX):
@@ -89,12 +186,28 @@ def _locate_unknown_sites(data: bytes) -> list[tuple[int, int, str]]:
         )
         if model_off == -1:
             continue
-        dot_off = data.find(b".", model_off + len(b"model:"), suffix_off)
-        if dot_off == -1 or dot_off >= suffix_off - 1:
+        model_core_off = model_off + len(b"model:")
+        dot_off = data.find(b".", model_core_off, suffix_off)
+        if dot_off != -1 and dot_off < suffix_off - 1:
+            core_off = dot_off + 1
+            receiver = data[model_core_off:dot_off].decode("latin-1")
+            sites.append((core_off, suffix_off - core_off, receiver))
             continue
-        core_off = dot_off + 1
-        receiver = data[model_off + len(b"model:") : dot_off].decode("latin-1")
-        sites.append((core_off, suffix_off - core_off, receiver))
+        call_off = data.find(b"(", model_core_off, suffix_off)
+        helper = (
+            None
+            if call_off == -1
+            else _identifier_before(data, call_off, model_core_off)
+        )
+        if helper is None or helper[0] != model_core_off:
+            continue
+        sites.append(
+            (
+                model_core_off,
+                suffix_off - model_core_off,
+                helper[1].decode("latin-1"),
+            )
+        )
     return sites
 
 
@@ -141,6 +254,7 @@ def _normalize_slices(windows: list[ProbeSlice | bytes]) -> list[ProbeSlice]:
 
 class AgentModelFeature:
     name = "agent-model"
+    semantics_version = 2
     title = "Agent model name"
     description = "Open up the enum whitelist of the Agent tool model parameter."
     requires: list[str] = []
@@ -156,6 +270,10 @@ class AgentModelFeature:
         found.extend(
             (site, len(REPLACE_CORE), "patched", None, _receiver_at(data, site))
             for site in _locate_patched_sites(data)
+        )
+        found.extend(
+            (site, len(clean), state, None, receiver)
+            for site, clean, _patched, receiver, state in _factory_sites(data)
         )
         found.extend(
             (site, length, "unsupported", UNKNOWN_VARIANT_CODE, receiver)
@@ -232,7 +350,6 @@ class AgentModelFeature:
         substates: list[FeatureSubstate] | tuple[FeatureSubstate, ...],
         target_state: str | None = None,
     ) -> int:
-        replacements = {"clean": ENUM_CORE, "patched": REPLACE_CORE}
         current_substates = self.observe_substates(bytes(data))
         if any(site.state == "unsupported" for site in current_substates):
             raise ValueError(f"{UNKNOWN_VARIANT_CODE}: baseline contains unaudited variant")
@@ -253,7 +370,20 @@ class AgentModelFeature:
             current = bytes(data[substate.offset : substate.offset + substate.length])
             if substate.receiver != current_substates[index].receiver:
                 raise ValueError(f"receiver mismatch: {substate.receiver}")
+            if "->" in (substate.receiver or ""):
+                enum_helper, string_helper = substate.receiver.split("->", 1)
+                clean = enum_helper.encode("latin-1") + FACTORY_ARGS
+                patched = _factory_patched_core(
+                    enum_helper.encode("latin-1"), string_helper.encode("latin-1")
+                )
+                if patched is None:
+                    raise ValueError(f"factory variant cannot remain equal length: {substate.receiver}")
+                replacements = {"clean": clean, "patched": patched}
+            else:
+                replacements = {"clean": ENUM_CORE, "patched": REPLACE_CORE}
             replacement = replacements[desired]
+            if len(replacement) != substate.length:
+                raise ValueError(f"variant length mismatch: {substate.identity}")
             if current != replacement:
                 data[substate.offset : substate.offset + substate.length] = replacement
                 edits += 1

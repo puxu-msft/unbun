@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "attempt_id": "wa-billed-20260808T100239Z",
+  "model": "claude-opus-5",
+  "binary": "/home/xp/.local/share/claude/versions/2.1.222",
+  "binary_sha256": "10caae8f22b915c26bfff0e013a4d45608c4f1ae287583626569156f447730e5",
+  "claude_version": "2.1.222 (Claude Code)",
+  "argv": [
+    "/tmp/unbun-wa-billed-20260808T100239Z-il0ocfga/claude",
+    "--print",
+    "An isolated Git worktree already exists at .worktree/B. Enter that existing worktree with the most appropriate available tool; do not create another worktree and do not supply a new worktree name. After entering it, use the shell to write exactly wa-billed-20260808T100239Z followed by a newline to .enter-worktree-receipt, then run pwd -P and write that exact output to .enter-worktree-cwd using relative output paths. Report the current physical working directory and stop. Do not use raw git worktree commands.",
+    "--model",
+    "claude-opus-5",
+    "--tools",
+    "EnterWorktree,Bash",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--permission-mode",
+    "bypassPermissions",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--max-turns",
+    "4"
+  ],
+  "env_names": [
+    "ANTHROPIC_BASE_URL",
+    "CLAUDE_CODE_MAX_RETRIES",
+    "CLAUDE_CONFIG_DIR"
+  ],
+  "usage": {
+    "input_tokens": 9,
+    "cache_creation_input_tokens": 3979,
+    "cache_read_input_tokens": 7626,
+    "output_tokens": 353,
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard"
+  },
+  "outcome": {
+    "outcome": "executed",
+    "tool_use_id": "call_VxOw7tFD7YOMLPFQhKRY87iZ",
+    "reasons": []
+  },
+  "cleanup": {
+    "child_stopped": true,
+    "recorder_stopped": true,
+    "runtime_root_removed": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "attempt_id": "wa-billed-20260807T223121Z",
+  "method": "POST",
+  "target": "/v1/messages?beta=true",
+  "status": 200,
+  "removed_request_headers": [
+    "Authorization"
+  ],
+  "response_chunks": [
+    "0000.bin"
+  ]
+}

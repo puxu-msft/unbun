@@ -65,7 +65,7 @@ describe('public CLI cross-language snapshot assets', () => {
   for (const [producer, consumer] of [['javascript', 'python'], ['python', 'javascript']]) {
     test(`${producer} saves and ${consumer} lists, restores, and removes`, async () => {
       const context = await fixture()
-      await invoke(producer, context, patchArgs(context.binary, 'patch', ['session-gc', 'draft-retention']))
+      await invoke(producer, context, patchArgs(context.binary, 'patch', ['session-gc', 'draft-retention', 'worktree-admission']))
       const snapshotBytes = await readFile(context.binary)
       const saved = await invoke(producer, context, snapshotArgs(producer, context.binary, 'save', 'shared'))
       expect(saved).toMatchObject({ success: true, action: 'snapshot-save', errors: [] })
@@ -87,6 +87,7 @@ describe('public CLI cross-language snapshot assets', () => {
       const restoredFeatures = (Array.isArray(restoredStatus) ? restoredStatus[0] : restoredStatus).features
       expect(restoredFeatures['session-gc'].state).toBe('patched')
       expect(restoredFeatures['draft-retention'].state).toBe('patched')
+      expect(restoredFeatures['worktree-admission'].state).toBe('patched')
 
       const removed = await invoke(consumer, context, snapshotArgs(consumer, context.binary, 'rm', 'shared'))
       expect(removed).toMatchObject({ success: true, action: 'snapshot-rm', errors: [] })

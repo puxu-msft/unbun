@@ -49,7 +49,18 @@ from cc_patch.tui.app import CcPatchApp
 CcPatchApp([Path(os.environ["CC_PATCH_RENDER_BINARY"])]).run()
 '''
 
-_FEATURES = ("source-exec", "agent-model", "channels")
+_FEATURES = (
+    "source-exec",
+    "agent-model",
+    "channels",
+    "session-gc",
+    "draft-retention",
+    "worktree-admission",
+)
+
+
+def _states(**overrides: str) -> dict[str, str]:
+    return {feature: overrides.get(feature, "clean") for feature in _FEATURES}
 
 
 def _rows_for_binaries(
@@ -94,12 +105,12 @@ def _fixture_rows(tmp_path: Path) -> list[dict[str, object]]:
             (
                 "2.1.207",
                 True,
-                {"source-exec": "patched", "agent-model": "clean", "channels": "patched"},
+                _states(**{"source-exec": "patched", "channels": "patched"}),
             ),
             (
                 "2.1.195",
                 False,
-                {"source-exec": "clean", "agent-model": "mixed", "channels": "unsupported"},
+                _states(**{"agent-model": "mixed", "channels": "unsupported"}),
             ),
         ],
     )
@@ -354,7 +365,7 @@ def test_real_terminal_progress_line_is_visible_and_not_overlapped_by_summary(tm
                 (
                     "2.1.207",
                     True,
-                    {"source-exec": "mixed", "agent-model": "clean", "channels": "clean"},
+                    _states(**{"source-exec": "mixed"}),
                 )
             ],
         ),
@@ -382,7 +393,7 @@ def test_real_terminal_harness_rejects_known_bad_footer_layout(tmp_path):
             (
                 "2.1.207",
                 True,
-                {"source-exec": "mixed", "agent-model": "clean", "channels": "clean"},
+                _states(**{"source-exec": "mixed"}),
             )
         ],
     )
@@ -486,7 +497,7 @@ def test_real_terminal_badge_shows_mixed_replay(tmp_path):
                 (
                     "2.1.207",
                     True,
-                    {"source-exec": "mixed", "agent-model": "clean", "channels": "clean"},
+                    _states(**{"source-exec": "mixed"}),
                 )
             ],
         ),
@@ -507,7 +518,7 @@ def test_real_terminal_dependency_closure_no_change_has_no_badge(tmp_path):
                 (
                     "2.1.207",
                     True,
-                    {"source-exec": "patched", "agent-model": "clean", "channels": "patched"},
+                    _states(**{"source-exec": "patched", "channels": "patched"}),
                 )
             ],
         ),

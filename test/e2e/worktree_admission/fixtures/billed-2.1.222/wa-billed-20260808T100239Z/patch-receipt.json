@@ -1,0 +1,10 @@
+{
+  "binary": "/tmp/unbun-wa-billed-20260808T100239Z-il0ocfga/claude",
+  "applied": [
+    "source-exec",
+    "worktree-admission"
+  ],
+  "edits": 10,
+  "resigned": false,
+  "temporaryPath": null
+}

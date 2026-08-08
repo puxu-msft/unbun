@@ -34,6 +34,7 @@ describe('claude target registry', () => {
       'channels',
       'session-gc',
       'draft-retention',
+      'worktree-admission',
     ])
     expect(Object.fromEntries(claudeFeatureRegistry.features().map((feature) => [feature.name, feature.requires]))).toEqual({
       'source-exec': [],
@@ -41,6 +42,7 @@ describe('claude target registry', () => {
       channels: ['source-exec'],
       'session-gc': [],
       'draft-retention': [],
+      'worktree-admission': ['source-exec'],
     })
   })
 })
@@ -64,6 +66,32 @@ describe('channels feature', () => {
     })
     expect(channelsFeature.detect(binary(input.decision_clean, { permissions: 'absent' }))).toMatchObject(expected.permissions_absent)
     expect(channelsFeature.detect(binary(input.decision_clean, { capStrip: 'absent' }))).toMatchObject(expected.cap_strip_absent)
+  })
+
+  test('supports helper-based capability checks while preserving the era gate', () => {
+    const clean = binary(input.helper_era_clean)
+    const status = channelsFeature.detect(clean)
+    expect(status).toMatchObject({ state: expected.helper_era_clean.state, sites: expected.helper_era_clean.sites })
+
+    const applied = channelsFeature.apply(clean)
+    expect(applied.bytes.length).toBe(clean.length)
+    expect(applied.bytes).toEqual(binary(input.helper_era_patched, {
+      feature: 'patched',
+      permissions: 'patched',
+      capStrip: 'patched',
+    }))
+    const text = applied.bytes.toString('latin1')
+    for (const kind of expected.helper_era_patched.preserved_kinds) expect(text).toContain(`kind:"${kind}"`)
+    for (const kind of expected.helper_era_patched.removed_kinds) expect(text).not.toContain(`kind:"${kind}"`)
+    expect(channelsFeature.detect(applied.bytes)).toMatchObject({
+      state: expected.helper_era_patched.state,
+      sites: expected.helper_era_patched.sites,
+    })
+  })
+
+  test('rejects a helper-based capability variant without the era hard gate', () => {
+    expect(channelsFeature.detect(binary(input.helper_without_era))).toMatchObject(expected.helper_without_era)
+    expect(() => channelsFeature.apply(binary(input.helper_without_era))).toThrow('decision')
   })
 
   test('reports clean, patched, and mixed best-effort substates', () => {

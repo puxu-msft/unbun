@@ -10,6 +10,10 @@ MAX_BLOCK_LOOKBACK = 2_500
 MIN_PATCH_SITES = 1
 
 CAPABILITY_MARKER = "claude/channel"
+CAPABILITY_KIND = 'kind:"capability"'
+CAPABILITY_REASON = "server did not declare claude/channel capability"
+ERA_KIND = 'kind:"era"'
+ERA_REASON = "connection negotiated a modern protocol revision with no unsolicited notification path"
 FEATURE_MESSAGE = "channels feature is not currently available"
 REGISTER_RETURN = 'return{action:"register"}'
 REGISTER_RETURN_BYTES = REGISTER_RETURN.encode("latin-1")
@@ -98,31 +102,72 @@ def find_smallest_enclosing_block(
     return best
 
 
-def find_capability_check_end(
-    text: str, body_start: int, body_end: int, capability_pos: int
-) -> int | None:
-    """返回 capability 检查块（含其 skip-return 与尾随分号/空白）的结束位置。"""
-    if_pos = text.rfind("if(", body_start, capability_pos)
-    if if_pos == -1:
+def _skip_return(
+    text: str, if_pos: int, body_start: int, body_end: int
+) -> tuple[int, int, int, int] | None:
+    if if_pos <= body_start:
         return None
-
     skip_pos = text.find(SKIP_RETURN, if_pos, body_end)
     if skip_pos == -1:
         return None
-    if CAPABILITY_MARKER not in text[if_pos:skip_pos]:
-        return None
-
     object_open = text.find("{", skip_pos, body_end)
     if object_open == -1:
         return None
     object_close = find_matching_brace(text, object_open)
     if object_close is None or object_close >= body_end:
         return None
-
     end = object_close + 1
     while end < body_end and text[end] in " ;\r\n\t":
         end += 1
-    return end
+    return skip_pos, object_open, object_close, end
+
+
+def _preserved_prefix(
+    text: str, body_start: int, body_end: int
+) -> tuple[int, str] | None:
+    capability_kind = text.find(CAPABILITY_KIND, body_start + 1, body_end)
+    if capability_kind == -1:
+        return None
+    capability_if = text.rfind("if(", body_start, capability_kind)
+    capability_skip = _skip_return(text, capability_if, body_start, body_end)
+    if capability_skip is None:
+        return None
+    skip_pos, object_open, object_close, capability_end = capability_skip
+    if capability_kind > object_close:
+        return None
+
+    condition = text[capability_if:skip_pos]
+    result = text[object_open : object_close + 1]
+    if CAPABILITY_MARKER in condition:
+        return capability_end, "direct-capability-v1"
+    if CAPABILITY_REASON not in result:
+        return None
+
+    era_if = capability_end
+    if not text.startswith("if(", era_if):
+        return None
+    era_skip = _skip_return(text, era_if, body_start, body_end)
+    if era_skip is None:
+        return None
+    era_skip_pos, era_open, era_close, era_end = era_skip
+    era_condition = text[era_if:era_skip_pos]
+    era_result = text[era_open : era_close + 1]
+    if (
+        '"modern"' not in era_condition
+        or ERA_KIND not in era_result
+        or ERA_REASON not in era_result
+    ):
+        return None
+    return era_end, "helper-capability-era-v1"
+
+
+def find_capability_check_end(
+    text: str, body_start: int, body_end: int, capability_pos: int
+) -> int | None:
+    """返回受审计硬前置（capability，必要时含 era）的结束位置。"""
+    del capability_pos
+    preserved = _preserved_prefix(text, body_start, body_end)
+    return None if preserved is None else preserved[0]
 
 
 def locate_decision_bodies(data: bytes) -> list[tuple[int, int, int]]:
@@ -195,9 +240,10 @@ def locate_patched_decision_bodies(data: bytes) -> list[tuple[int, int]]:
         body_start, body_end = bounds
 
         body = text[body_start + 1 : body_end]
-        if CAPABILITY_MARKER not in body or REGISTER_RETURN not in body:
+        preserved = _preserved_prefix(text, body_start, body_end)
+        if preserved is None or text[preserved[0] : body_end].strip() != REGISTER_RETURN:
             continue
-        if SKIP_RETURN not in body:
+        if REGISTER_RETURN not in body or SKIP_RETURN not in body:
             continue
         if FEATURE_MESSAGE in body or any(g in body for g in DOWNSTREAM_GATES):
             continue
@@ -552,6 +598,16 @@ class ChannelsFeature:
             (window.offset + len(window.data) for window in normalized),
             default=0,
         )
+        declared_sizes = {
+            window.source_size
+            for window in normalized
+            if window.source_size is not None
+        }
+        if len(declared_sizes) > 1:
+            raise ValueError("probe slices disagree on source size")
+        source_size = declared_sizes.pop() if declared_sizes else observed_end
+        if source_size < observed_end:
+            raise ValueError("probe slice extends beyond its declared source size")
         present: dict[tuple[str, int, int], FeatureSubstate] = {}
         for window in normalized:
             for substate in self.observe_substates(window.data, window.offset):
@@ -577,7 +633,7 @@ class ChannelsFeature:
                     substates.append(
                         FeatureSubstate(
                             f"{kind}:absent",
-                            observed_end,
+                            source_size,
                             0,
                             "absent",
                             ESSENTIAL_MISSING_CODE if essential else None,
@@ -619,11 +675,12 @@ class ChannelsFeature:
             )
             for site in substates
         ]
-        replayable_current = [site for site in current if site.state != "absent"]
-        replayable_desired = [site for site in desired_substates if site.state != "absent"]
-        validate_replay(replayable_current, replayable_desired)
-        if len(replayable_desired) != len(desired_substates):
-            raise ValueError("substate_unreplayable: unknown state for absent channels site")
+        validate_replay(current, desired_substates, allow_absent=True)
+        for actual, desired in zip(current, desired_substates, strict=True):
+            if (actual.state == "absent") != (desired.state == "absent"):
+                raise ValueError(
+                    f"substate_unreplayable: absent state for present site {desired.identity}"
+                )
         current_by_identity = {site.identity: site for site in current}
 
         decision_offsets: set[int] = set()

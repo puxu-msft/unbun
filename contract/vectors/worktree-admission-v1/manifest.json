@@ -1,0 +1,114 @@
+{
+  "schema": "unbun.cc.vectors.worktree-admission-v1",
+  "schema_version": 1,
+  "feature_contract": "claude-v1",
+  "provenance": {
+    "source": "Claude Code 2.1.214, 2.1.217, 2.1.220, 2.1.222 and 2.1.226 extracted source plus AC-WA-01 through AC-WA-05 and the user-requested Git explicit-target guard relaxation",
+    "audit_basis": "Each essential site appears exactly once in every audited source bundle. The Git explicit-target guard appears exactly once in 2.1.217 and later and is absent in 2.1.214, so it is optional. Expected patch cores are manually derived, equal length and byte-exact reversible.",
+    "frozen_at": "2026-08-08"
+  },
+  "vectors": [
+    {
+      "id": "worktree-admission-sites",
+      "source": {
+        "description": "Six equal-length worktree source sites covering empty optional-name normalization, managed-root fallback, managed-location enforcement, permission confirmation, the model-visible tool prompt and optional Git explicit-target isolation relaxation.",
+        "audit_basis": "Five installed Claude versions were censused independently. Source-only anchors exclude Bun bytecode constant decoys; the name rewrite and Git redirect rewrite preserve equal length and minified identifiers; 2.1.214 proves the Git site optional-absence path."
+      },
+      "input_state": "mixed",
+      "expected_substates": {
+        "name-empty-normalization": [
+          "clean",
+          "patched",
+          "unsupported"
+        ],
+        "managed-root-fallback": [
+          "clean",
+          "patched",
+          "unsupported"
+        ],
+        "managed-location": [
+          "clean",
+          "patched",
+          "unsupported"
+        ],
+        "permission-auto-allow": [
+          "clean",
+          "patched",
+          "unsupported"
+        ],
+        "tool-prompt": [
+          "clean",
+          "patched",
+          "unsupported"
+        ],
+        "git-explicit-target": [
+          "clean",
+          "patched",
+          "absent",
+          "unsupported"
+        ]
+      },
+      "expected_code": "worktree_admission_variant_unsupported",
+      "expected_exit": 1,
+      "coverage": [
+        "worktree-admission:clean",
+        "worktree-admission:patched",
+        "worktree-admission:mixed",
+        "worktree-admission:unknown-name-empty",
+        "worktree-admission:unknown-managed-root",
+        "worktree-admission:unknown-managed",
+        "worktree-admission:unknown-permission",
+        "worktree-admission:unknown-tool-prompt",
+        "worktree-admission:unknown-git-explicit-target",
+        "worktree-admission:optional-git-explicit-target-absent",
+        "worktree-admission:byte-exact-reverse"
+      ],
+      "files": [
+        {
+          "path": "fixtures/input.json",
+          "size": 4938,
+          "sha256": "0433bbc7a917f973909c411f460e1fca1e62a08617fd86843584bd1a3f0561e6"
+        },
+        {
+          "path": "fixtures/expected.json",
+          "size": 1834,
+          "sha256": "47bae2734413662845cbb22501479b4110a288ef902ca6915d4dfca7c30a5a35"
+        }
+      ],
+      "expected_output_sha256": "47bae2734413662845cbb22501479b4110a288ef902ca6915d4dfca7c30a5a35"
+    },
+    {
+      "id": "worktree-admission-dependency-closure",
+      "source": {
+        "description": "Six-feature dependency requests and removal predicates for the source-exec-dependent worktree-admission feature.",
+        "audit_basis": "Expected closures and removal outcomes are manually derived from the frozen registry order and dependency declarations, then consumed independently by the JavaScript and Python production registries."
+      },
+      "input_state": "clean",
+      "expected_substates": {
+        "requests": 6,
+        "removals": 2
+      },
+      "expected_code": "feature_dependency_conflict",
+      "expected_exit": 1,
+      "coverage": [
+        "dependency:worktree-admission-closure",
+        "dependency:agent-model-worktree-admission-order",
+        "dependency:reject-remove-source-exec-with-worktree-admission",
+        "dependency:allow-remove-source-exec-and-worktree-admission"
+      ],
+      "files": [
+        {
+          "path": "fixtures/dependency-input.json",
+          "size": 949,
+          "sha256": "bcda3935dbfd77e6b2780b3ce47550bb4ca8adb4413fdfe83f12a0b97f645ca7"
+        },
+        {
+          "path": "fixtures/dependency-expected.json",
+          "size": 637,
+          "sha256": "5b9a16df488ebe5eba8fee3de08e736a1d6850dcf3638da492ca60a64c442a88"
+        }
+      ],
+      "expected_output_sha256": "5b9a16df488ebe5eba8fee3de08e736a1d6850dcf3638da492ca60a64c442a88"
+    }
+  ]
+}

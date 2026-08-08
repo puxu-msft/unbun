@@ -8,6 +8,7 @@ const EXPECTED_FEATURE_NAMES = [
   "channels",
   "session-gc",
   "draft-retention",
+  "worktree-admission",
 ];
 
 function cleanStates() {
@@ -302,9 +303,7 @@ describe("contract JSON schemas", () => {
     });
   }
 
-  // 这条用例的**缺席**让一个真实的洞在 956 项测试里全绿：schema 的 `states.required` 漏掉了
-  // 第五个 feature `draft-retention`，而正样本用 `cleanStates()` 自动生成五项，自然通过。
-  // 少一个 required 名不会让任何正样本失败——它只是**悄悄不再强制**那一项。
+  // 这条用例的**缺席**让一个真实的洞在 956 项测试里全绿：schema 的 `states.required` 漏掉了第五个 feature `draft-retention`，而正样本用 `cleanStates()` 自动生成完整 registry，自然通过。少一个 required 名不会让任何正样本失败——它只是**悄悄不再强制**那一项。
   //
   // 判据必须是补集式的：逐个删掉 registry 里的每一个 feature，每一次都**必须**被拒。
   // 这样下一个 feature 加进来时，忘了同步 schema 会当场打红，而不是等到某个 baseline 少了
@@ -314,7 +313,7 @@ describe("contract JSON schemas", () => {
       const validate = validators[manifest];
       const sample = validSamples[manifest];
       const names = Object.keys(sample[statesKey]);
-      // 鉴别力正控：样本里必须真的有五项，否则「逐个删」删的是空气。
+      // 鉴别力正控：样本里必须真的有完整 registry，否则「逐个删」删的是空气。
       expect(names.length).toBe(EXPECTED_FEATURE_NAMES.length);
       expect(new Set(names)).toEqual(new Set(EXPECTED_FEATURE_NAMES));
 

@@ -89,4 +89,4 @@ test('parses module graph; blobs validate by FULL-slice parse (length-sensitive)
   for (let i = 1; i < sorted.length; i++) {
     expect(sorted[i].offset).toBeGreaterThanOrEqual(sorted[i - 1].offset + sorted[i - 1].length)
   }
-})
+}, 15_000) // 全读约 290MB binary 并用 Acorn 解析约 23MB app；默认 5s 会把正常 I/O 波动误报为正确性失败。

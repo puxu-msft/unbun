@@ -18,13 +18,14 @@
     "size": { "type": "integer", "minimum": 0 },
     "states": {
       "type": "object",
-      "required": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention"],
+      "required": ["source-exec", "agent-model", "channels", "session-gc", "draft-retention", "worktree-admission"],
       "properties": {
         "source-exec": { "const": "clean" },
         "agent-model": { "const": "clean" },
         "channels": { "const": "clean" },
         "session-gc": { "const": "clean" },
-        "draft-retention": { "const": "clean" }
+        "draft-retention": { "const": "clean" },
+        "worktree-admission": { "const": "clean" }
       }
     },
     "created_at": { "type": "string", "format": "date-time", "pattern": "Z$" },

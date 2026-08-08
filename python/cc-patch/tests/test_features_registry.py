@@ -38,15 +38,23 @@ def test_builtin_registry_loads_all_features_in_dependency_order():
         "channels",
         "session-gc",
         "draft-retention",
+        "worktree-admission",
     ]
     assert features.resolve_closure(
-        ["agent-model", "channels", "session-gc", "draft-retention"]
+        [
+            "agent-model",
+            "channels",
+            "session-gc",
+            "draft-retention",
+            "worktree-admission",
+        ]
     ) == [
         "source-exec",
         "agent-model",
         "channels",
         "session-gc",
         "draft-retention",
+        "worktree-admission",
     ]
 
 

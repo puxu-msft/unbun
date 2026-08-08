@@ -5,7 +5,7 @@
 | 本文回答 | 项目有哪些测试层次、每类 oracle 能证明什么、哪些测试会执行真实依赖 |
 | 权威范围 | 当前测试入口和验证边界 |
 | 不负责 | Feature 机制全文、某轮 pass 数快照、测试实现逐行解释 |
-| 最近核对 | 2026-08-06 |
+| 最近核对 | 2026-08-08 |
 | 核对依据 | `package.json`、`python/cc-patch/pyproject.toml`、`test/`、`scripts/clean-checkout-gate.sh` |
 
 ## 测试层次
@@ -18,7 +18,7 @@
 | Contract | `test/contract/`、Python contract consumption tests | Schemas、vectors、golden、错误和平台能力 |
 | Interop | `test/interop/` | 两个公开 CLI、shared store、snapshot、lock 和 fault 双向消费 |
 | PTY E2E | `test/pty/`、TUI tests | 真实 controlling terminal、screen grid、交互和恢复 |
-| Runtime oracle | `test/interop/runtime-oracle.test.mjs`、`exp/*-runtime/` | 临时 Claude 副本的真实运行行为 |
+| Runtime oracle | `test/interop/runtime-oracle.test.mjs`、`test/e2e/worktree_admission/`、`exp/*-runtime/` | 临时 Claude 副本的真实运行行为、Messages工具循环与worktree隔离护栏 |
 | Clean checkout | `scripts/clean-checkout-gate.sh` | Committed HEAD 在无工作树残留环境中可复现 |
 
 测试放在能观察目标失败模式的最低充分层。高层测试验证接线和真实边界，不重复单元断言制造覆盖数字。
@@ -76,6 +76,8 @@ Normalization 仅去除时间、临时根、PID、hostname 和 implementation la
 ## Runtime Oracle 安全边界
 
 常规 `bun test` 不执行真实 Claude binary。Runtime oracle 只有在显式 `UNBUN_CC_ALLOW_BINARY_EXECUTION=1` 时运行，并且目标必须是临时副本。
+
+Worktree admission的deterministic E2E使用真实Claude subprocess与programmable mock upstream：先进入Git登记的linked worktree，再执行工具调用并核`tool_use.id`／`tool_result.tool_use_id`、filesystem marker、cwd与Git状态。Git护栏用例还提供同进程正负对照：clean guard拒绝`git -C`、`--git-dir`与`--work-tree`显式目标；patched guard允许这些形式，但仍拒绝`cd <shared-checkout> && git ...`，从而证明补丁只关闭explicit-target终审而没有关闭shell chdir护栏。
 
 Session retention oracle 还要求 bubblewrap 屏障：
 

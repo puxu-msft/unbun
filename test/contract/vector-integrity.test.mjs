@@ -19,12 +19,21 @@ import { backupPath, runPatch, runRevert } from '../../archive/generation-one-pa
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const VECTOR_ROOT = join(ROOT, 'contract', 'vectors')
 const GOLDEN_ROOT = join(ROOT, 'contract', 'golden')
+const PYTHON_GOLDEN_ROOT = join(ROOT, 'python', 'cc-patch', 'tests', 'golden')
 const REQUIRED_MANIFESTS = [
   'feature-claude-v1',
   'store-v1',
   'lineage-v1',
   'known-bad-v1',
+  'worktree-admission-v1',
 ]
+const FROZEN_AT = Object.freeze({
+  'feature-claude-v1': '2026-08-08',
+  'store-v1': '2026-07-23',
+  'lineage-v1': '2026-07-23',
+  'known-bad-v1': '2026-07-23',
+  'worktree-admission-v1': '2026-08-08',
+})
 const REQUIRED_COVERAGE = {
   'feature-claude-v1': [
     'source-exec:first-tail-multi-tag',
@@ -39,6 +48,7 @@ const REQUIRED_COVERAGE = {
     'agent-model:receiver-s',
     'agent-model:receiver-a',
     'agent-model:receiver-q',
+    'agent-model:factory-helpers-2.1.226',
     'agent-model:unknown-enum-unsupported',
     'agent-model:multiple-describe-suffixes',
     'channels:decision-clean',
@@ -100,6 +110,23 @@ const REQUIRED_COVERAGE = {
     'known-bad:adjacent-bak',
     'known-bad:collapsed-error-exit',
   ],
+  'worktree-admission-v1': [
+    'worktree-admission:clean',
+    'worktree-admission:patched',
+    'worktree-admission:mixed',
+    'worktree-admission:unknown-name-empty',
+    'worktree-admission:unknown-managed-root',
+    'worktree-admission:unknown-managed',
+    'worktree-admission:unknown-permission',
+    'worktree-admission:unknown-tool-prompt',
+    'worktree-admission:unknown-git-explicit-target',
+    'worktree-admission:optional-git-explicit-target-absent',
+    'worktree-admission:byte-exact-reverse',
+    'dependency:worktree-admission-closure',
+    'dependency:agent-model-worktree-admission-order',
+    'dependency:reject-remove-source-exec-with-worktree-admission',
+    'dependency:allow-remove-source-exec-and-worktree-admission',
+  ],
 }
 
 const created = []
@@ -150,7 +177,7 @@ describe('frozen vector manifests', () => {
       expect(value.provenance).toEqual({
         source: expect.any(String),
         audit_basis: expect.any(String),
-        frozen_at: expect.stringMatching(/^2026-07-23$/),
+        frozen_at: FROZEN_AT[name],
       })
       expect(value.vectors.length).toBeGreaterThan(0)
 
@@ -195,7 +222,11 @@ test('golden checksum inventory is complete and self-consistent', () => {
     const path = join(ROOT, match[2])
     checksummed[match[3]].push(match[2].slice(`contract/golden/${match[3]}/`.length))
     expect(existsSync(path)).toBe(true)
-    expect(sha256(readFileSync(path))).toBe(match[1])
+    const sharedBytes = readFileSync(path)
+    expect(sha256(sharedBytes)).toBe(match[1])
+    const pythonCopy = join(PYTHON_GOLDEN_ROOT, match[2].split('/').pop())
+    expect(existsSync(pythonCopy), `missing Python golden copy ${pythonCopy}`).toBe(true)
+    expect(readFileSync(pythonCopy)).toEqual(sharedBytes)
   }
   for (const version of Object.keys(checksummed)) {
     expect(checksummed[version].sort()).toEqual(
@@ -206,7 +237,7 @@ test('golden checksum inventory is complete and self-consistent', () => {
   expect(readme).toContain('/home/xp/.claude/scripts/cc-patch/tests/golden')
   expect(readme).toContain('1031 bytes')
   expect(readme).toContain('人工审计依据')
-  expect(readme).toContain('五 feature 全 `clean`')
+  expect(readme).toContain('六 feature 全 `clean`')
 })
 
 test('known-bad vectors are executable positive controls against generation-one JS', async () => {

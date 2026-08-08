@@ -1,0 +1,312 @@
+event: message_start
+data: {"type":"message_start","message":{"id":"QPjIp4bAXhpXysLepC3NurrFkJZtNxraZjUlF2h26YB8rvcTqybVrAjLsrITuxMpXZaDI+pE/Zm2usZ0/Mc2hEalg8JpoJ7z4LiqTNN1mt5Mabpz/xrA/2IKeOaA7gYpwt4jMLZT1yuB0T2svLoCJ/qRVO0UEA6ChRSJXepgScDMfGekEda2W+/YEtdb+YZXkJo0wa4MK69K7owma4BMmbHR1kOWsimTpLfhHx9ZQaltX8zyUqQBBOFkjV9G7l+yD9cG+rugJ0aKm1DR48aaaJAqTmHA/Hf/wfz3BXahl4r+XQP/3JXkDuvZ5aFqdCyghg/3CK6frP3goFoarU9cZvQihYED0yXRBpE6gxIf1vW0Gzv46g76e+EnKyqOXvX4WmeVovhnMmlqudBjr1T7+G9nvFWYDoV436jrT3ePyzU=","type":"message","role":"assistant","model":"gpt-5.6-sol","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":0,"output_tokens":0}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"**Evaluating API schema**\n\nI"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"’m"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" noticing"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" that"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" API"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" schema"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" calls"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" for"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" both"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" strings"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" which"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" seems"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" odd"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" since"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" semantics"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" suggest"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" they're"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" optional"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" I"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" need"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" to"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" figure"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" out"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" how"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" to"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" omit"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" key"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" but"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" tool"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" call"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" JSON"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" generator"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" might"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" allow"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" me"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" to"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" send"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" path"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" manually"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" I"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" think"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" I"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" should"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" proceed"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" with"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" recipient"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" using"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" {\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"path"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"..."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"}"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" even"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" though"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" it"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"’s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" marked"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" as"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" required"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" It's"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" bit"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" confusing"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" but"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" let's"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" see"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" if"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" it"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" works"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" that"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" way"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"!"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"copilot-api:synthetic-reasoning:v1:RnZQWnVaVkFuZXEzbnRkazZvRktvM1Z2NmE3VUs4eW5DV0haMHRYNjhFeURrT2l2bldkQVhmSHcrenQrY1Q2NzE5bUpFczBPUHF1Wm5sOVN0Q1NKWFNxQnlwZTNvUU5FWThYRmV6Vm1YVDVKMnZDb3l4UmZsMTJuRi95bkR5V2RJMDhNTzYzajd3WTNHWnZvVGNVZTAyck82WjFKOXM4Mkp1UmMwQlY1U2FPK2gwSjJGU1h0dWhxS3J4TlhUMHd5eDFWQXVTc0tCVjNEQjdJa3VNclBrZE1ReGZuMGZmRFhZbmZqV3VJcnhpSHFWcUpjL2hwMjhCZVBWRlRlTXlUMy9qcmkzUER0TUZyNi9xNWRTMVQ4RFhodTlpdWQ4OVVwVkQ5N3lKZm9HaWhqUmpqWTNGTDFZcnJuUGRRMXBLcXVGSHhJSThFR1BjRHFsVlR5cklYNDZlYm1VT3VTK2Vwa1M0VzZlVGxOS08xSXN5M3hycjBqMm1GVmZMZ3FFc0FzR3I3Vmd5REZqdXczSjJqcDhGdHViVlJLSkk3MWtqOElXcDdkOGpGVnAzQndyZms1OHlIcFoyd2M4SzNtdG9acTJtZ2lkUm8zZTEyNFZpcEZOWUswRnQzOVhlRVVVZExTQy9HeTBBWHdXYlYrV2ZzTTBUWVN5WDNVQWZEYlc5OFRLdHBSTk1mczNWbm5MajF1SDFsQWg1U0NLUWxWb3hKWklWc3lPTnJCTzF0R0xYU0xrUGQzeTlUc25QOWkrVzhvZGovaVMxYjhLRzhONDllYVJVRWg0RzN0RUNDaWNMTkU5bFl6ZWN5VjhEVmcwMnE1UVg4UVNBUlRLNWVRanhzRHVXQmM1WCsvYnNYWjRleWlRNHBDNndLb0JBdi91bXErUElWWG9GeFpCa2tNQ3dvWHpTejFONmVHbUVBNitQajU3Vm16WEJYVXdqbVJRdlpjbXpjQWEzU1kyQzE1cDE2WTNlTzliSTNaY0UvajRVSTVOL291bWdBaUZlZmZnbGh3RjYyKzJWSStHWWdzbjVXdzQ2YTRGRlVTWStiSGhIdlNmUmg5Vi9CTkEydUVVVEtSVnBBcHZBTzBQL1Yzb2gyTkxuWGdyY0p0UjdlM1VNbGp3WWUwWWVJeUlRc0U2andCeW16dzFBbWU0cHVHa00yUUVlOTlHRExBdVhRNWc5SDB0MWlFMEM5MUkzTmsxZFdGNTNmczJWNEN5cTVpZ0tvdGJYZ2Y4TWl1NWN1TVZ3RzhmcmRXVXlMTGhkR21xRkF3VVl2cjJqYmRVZVc3TUh1d3lCTnhwejErQ0tvbk9ablNyYVd1a3B1dEU4SXBiY1pwZzRsUVRpVVB1R1ZDRUR2bWNQSGJvYnhIaFhqK3RiczVjSWczTWlDcnZMaDdneTNHc2QrM0dXZmpNOU0rUUVIUjEvSHByMUpnZUZRNXVGaFZWSUlQRHg2R01HaWdnOGQyTnJUTFZhNEt1MTF2b3hsVUt2N3BhdlhoOEs1N0xJSURlaVZYanh3THhIdFUwbnVqdXZnMFFGcE4xTjkyUjVGSUl1QlpuZGNjZHVmSHJ5TE1ta3I3OTh5b2NpeUsrRjZ5ZXpoTVlqRGxjTlpLVC9RMHg4aXhlUEErR1pwWmZsMFB2UzBHTXozUkxpQlZsblQ2YTJFbm9GYy9nTmw5bEtwQ0hwV1JjOU9LL2J0U1NkVUIzQUJoVzBmelowc3lmSWNqOUd2ZkpXSytreGMyQjYrZy9qOWErM1MxTnZDcVZza1BVYThsV3lIb0s3SmxyeVNYZXQreGsvdnBzSzhBazZCT0hPNzRTWUxjK2wzdUhMRnVJRXRFR1U5VFZPYjdjY245ZVFxeHhnZHRKUG1KeVIvOTN1TkY2WjZKd0w4Y2w0Mm5RZndLMWJPU3ptRzBkVE5meVNQUmtSSUYxanZlUTNSWjg1T2FkbWlsQU5wV0RoMjhkQUw0eWx3M0p4VjV1ZDltaHdBVHJ5NldORlF0aHlyaWNDVm9zcHpQOHU0bWNaS3RrNTYzTi90UXREV2t1emFaVTRmMGREdFlBc0cyYjBmUmdad2Q1TkpsQmxrZXB5a3BGOEQwTWpMQ091TjhmcStHbjJYVkNSbTlEVjhTMm5udDc5bXlDMUYzUHRBUTI5a2FmcFFwUVhsSUd3WmN4WlZPTmhrbDBCNWkvWmdrMjdQUG1rWDhXZXE1azhUTnhzazV3eEJFSHRtMGhEVXcrMGJERXhNMUZBU0hZU2dCZjBOYnFsNXdLWWtTME96cVlRZ1cwSkpROGNWVmc3aFVsU2QwSmhyQWxWT2lMaEZMelROUGZYR2NZQ1VEaG1QdFp6MXpaY2FzVFpFam45ZTcycHlTWFlhMCt6cDFJcU12OGlUTlVkY3hnVTVIQUw4MGcxNkd0RGNqcTZYQzBYalV6eEJOeXFJRysxOXVOYmpENUcvT1ZMOGhRYjFYV1NmQ2o5ejFtdE51S2VmNXJzckRMaVFtRUc0bGNuWk9oZGJNRTJTR0R1OWtwVG1DRDZQcmRSL1VkdXQ3VmQ3QmVNdkQ0Z1pqc3E5MDUraDNHT2VmekNXYzVpSDF4dVN2enRDbWlnTXBac21IWGNyZFFZQmhmRUd0MUt6bFRtNlVLS0tYZXp1ZEV0VUUxalVUb0JRUnorZEpLZXc1ZDNudDU1akVTNzRLT3laMnV3SU5IRG9Na29XQ0tIS0dvMTFtbEV0UEc2NWNSdFR0cFE4Zk4vd2g1eTE2SWl5cm5RaTREQVJ5eTJaa2xRSFYyUmt0emh4cldmc2x5WW8vYlpIQWsrT0xWdmR2d0pEalBTbVo1LzMwZUFZTXR5YzBPcHRKc1d0TmhkREtKUzI4anIzR0ZSbE0zUzlHc0VWYTBFbFgzbXVGY3FrVkRnb1cwMzQxWmpJR0M1eVBQSEZuQU81MVlkZ01TT3hTMUxFaHpXbFlCWmRTM3RvRDkxVmVZWTNGVS9FNW15UU9oYUp0Ny9QZXBRb3dlMDhyTVAyTGh1YjVxd3FCYTFITVRKbkRXV2FDVE02S1gxaUtIbWdSR1JzbXJ1WGtQMGU4VFgyQ09aSXlRVzA5cDVMcUNYK0ZrRkJLenJuRS8vOTRnNGNsUlJLMWM2Y2FVL2JYenNkWWs1L2lTRGRYR21jM2ZscldjWW9xbzRXTWloQml6Ri9aUHMreUY2SVNhb04zcXZXUWFhUW93RDNJV0swTFBnN3RCQzlKS3dqTStTS2pmaTdtNGdSdWliR29yRkFQbHhJdWljUDZXS2RrcmNxUlpveWhrYzdxeXNDcThlNFQvcnZZSk9TdkpJZ1VXTEtYWWhXNHpmR3RTQ05MaytYVUREYXcrVmp4Rm01V1JUdVRYTVB3ekF0MFFnYzI0Z0VFK1FYSVlIMXFITlBNOEZGWHVEcms1VldmT3VMVFpSZHJRZVIzVnhXdkxpalc2QTVsZ1V5L2Jwb0N0b05rZlRhN2puRURuMTFBOG1jakdPc0I5NHF1UlhUYzdQenVlR085K2pTQmsxREJLa2RtZUNJYWNIUUZVMHdXL1F6cHhTY091QlZ0VWovNDl5MUttcHdQeVJzT01hdWEwQ25jYTVmVkE1ZG5weG5VZklvMTJ6MVBqM0tSY3RvMENNd3dSeEtzSk5zN1cvRjUzdGxXOFBIV2hRRy9xOVpvanRMT3F6cmVhRVFtZXYrUzl0TzhLT2hwMnJKOCtuZ3JBbmloeGU0Z2lKeTlWQ2MwK0lVUTczbGd5SzhYOGdaU1EwenVlbk1BdCtrSWRmcUVIWEhTU2IzaW9hN3UxNERSYjhMd1lZa0hadlRwZGRUNjY4dCtpM1lqTDJJd3lUTmNHbTA2aG8xaEhsYlRlLys4T2NmMXc0dzdYU245M1YyWGdIVURMUnNVaEw5UDROTlZZUUNhU29lK2dxUllmQ0JzOExDZ0hOMzBQbi93MkI0dkVFaUkrZmpjUXVKNUIzU3Z5eFF0eTNHanFnTzRCemMvMnNFTDV6eUZzOWk0SlFMZ2JZV2xHOG1PTytXemEyUEprRWxVV0pSWnAzc1NERE9Qd2JGOUk3VkFzeHRkeTQ4blFrbzZ0d3g0MGtIODJVUHNlL1NnSTZaNEd1bmJzd1EzakRMQ1FWVzU0NGpibzAwQXJTRWhWVkMzZDhXOVZUN0ZURmNxaFpDZ09GditKT0VneXFycXJSSGJFcHkxK3R4anphWnRoWC9ZTzVseTAzUjRzWFNyK3Z5THkzbTQrMDY2NUcwT0R3dE84c3FMNEpHMU9UdU5zcTl2UXlVWldrSThqSWpyRk16MnFrWTgxOEY5UTN5S0YwdHNNZDB0ZFRnMjFkZzlqSGNYY1dlRmlKdWlYMWhBV0habHhucUw5eFJYb1I3dmE2ZkthL1ZjTDJ4bjlEWGNzY0dwcE1VNVpkUVBGeGI3dHI0UUkwazhTTE52M2J4TGpib3R3ek5KNjRaSGdzU0wvYW03YTQwekJiODZ6RXQ3eUZ3eGV2MGFPSHZlbmtVV3ROSGZnN0EyWUdORURlZG53cmVLdUkrR3lSL3I2Tnp5NFE4VTBWcEMzMnpUNnZ2YkRQaHR5TE9uNXRqOVVTLzRTbEJuMk00NytuUUhNcVpKY1lFenJMdisxS3RTMXZZWTg0ZW9zVGdlaW5NNTMwU3FzWWV6Q0JFOHRTV0NoWkRWZ3h1U1crakp3dGhUK2xMZVpWeXAyeHZNMUlXUEVMSytxdFZuWHlYeThPRHA0cW81RmJUUjhsV2toU2k5ZXRId0craGthUVhscldmTlRTWTluM25RTkJ5bkw4YVJYVGVFME9GTTIvYk4wU1BYbmJ4M0tvNk9DUnBTSmhkRDFpMGxXclZlclNQNlpLb1NhVmd6TDc5TXZ2MVFyYXJtNWRnTEpIb0JqN0JwVG5aajJzZFNLalhuNUQwSStjUU9ZbTdKUDdVSGNHRjd2YWVaZ0ZTc2tWcHM3MGVtVlFBRDFybjNBRHJlMVBvZ1VMOHJlNXYwVDFOeG53QkpESWc1T3BaK3JvNk9LTEVUWmg4NG44VWpRemdqK0RoMlM4Z3BPNHJnN0dQcXlOcXI4aFFCcTI3ays2Rk0ySFByVzVVU1A5WEpnMG1qdGJYV2g0UWRhd2VwT1cxYVAvcXgvR0lrV055aVZGRWpDZDBuMGh1c0ZXMHhVS0ZTM1RRUUtWSWMrcHkzVHRFMFUvSnJ3K3FhS0M3OE1CcWk2ckVmcWFTaE5abFRKOWlINjlHZHkvQmVvODc3M3hrSWRNWnRrRnIyTUZVNWRmOTcwOGVIME1kMkpFZ2hOWWlIZE1RbDFKR29rUW9PZVdqV1BBSWQ4S01WT0dZWHRGNXB0SC9NbGNKbFhOdW1aWHpiMjVtM21QakxBbis4cHdxcWtkZnExRmROTTZNSDZYeWNVZk5wa1ozZ0FxWDE1V3hsY0tvTnRSTklOWjl6TGMxZFVTS0MrcEk0VVpIZ25YUzhqRmtyUXN1a1lQQjFNTCt4bVVvMExxYm96WXVnN2pHZ29FSStLb2dIRUZrPQ"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"call_1ukMPiHwNVx4s7FvEGmGgaDv","name":"EnterWorktree","input":{}}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"name"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\":\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"omit"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\",\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"path"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\"."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"work"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"tree"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"/B"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\"}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"input_tokens":3,"output_tokens":79,"cache_read_input_tokens":6677,"cache_creation_input_tokens":93}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

@@ -27,6 +27,22 @@
       "expected_write": true
     },
     {
+      "id": "apply-worktree-admission",
+      "entry_features": [],
+      "requested_features": ["worktree-admission"],
+      "expected_features": ["source-exec", "worktree-admission"],
+      "expected_edits": 7,
+      "expected_write": true
+    },
+    {
+      "id": "revert-worktree-admission-to-clean",
+      "entry_features": ["source-exec", "worktree-admission"],
+      "requested_features": [],
+      "expected_features": [],
+      "expected_edits": 7,
+      "expected_write": true
+    },
+    {
       "id": "entry-digest-mismatch",
       "entry_features": [],
       "requested_features": ["agent-model"],
