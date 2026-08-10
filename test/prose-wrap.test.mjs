@@ -16,13 +16,12 @@ import {
 } from '../scripts/prose-wrap.mjs'
 
 describe('prose-wrap detector', () => {
-  test('loads all required residual ledgers from the producer-adjacent directory', () => {
-    const ledgers = new Set(residualLedger().map((entry) => entry.ledger))
-    expect(ledgers).toEqual(new Set([
-      'scripts/prose-wrap-residuals/markdown.json',
-      'scripts/prose-wrap-residuals/javascript.json',
-      'scripts/prose-wrap-residuals/python-shell.json',
-    ]))
+  test('loads the single residual ledger and every entry carries a decided category', () => {
+    const entries = residualLedger()
+    expect(new Set(entries.map((entry) => entry.ledger))).toEqual(new Set(['exp/prose-wrap/residuals.json']))
+    // 空账本会让这条断言空跑通过，所以先证明账本里确实有东西可查。
+    expect(entries.length).toBeGreaterThan(0)
+    expect(entries.every((entry) => entry.category && entry.category !== 'fix')).toBe(true)
   })
 
   test('marks sentence-internal Markdown breaks as blocking fixes', () => {

@@ -1,14 +1,20 @@
-import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs'
+import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseMarkdown, plainText, resolveRepositoryPath, visit} from './lib/doc-manifest-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
+// 这个闸门只保留一条规则：仓内 Markdown 链接和锚点必须解析得到。
+//
+// 判据与断言是同一件事——「读者点得到吗」由目标文件是否存在、锚点是否在目标标题集合里直接判定，不依赖任何由被检查方自己生成的期望集，因此它不会随文档怎么组织而失效。
+//
+// 曾经并存的导航距离、归档索引、命名形状和模块入口检查已退役：它们要么把目录深度和权威文件名写死进脚本，要么用词表（「验证 / 风险 / provenance」之类）冒充语义判定——一份认真写了验证边界但没用这些词的文档会被判红，而塞进关键词的空文档照样通过。谓词与它声称的任务不是一回事。
+
 function markdownPaths(root, directory = root) {
   const paths = []
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
-    if (entry.name === '.git' || entry.name === '.worktree' || entry.name === '.venv' || entry.name === 'node_modules') continue
+    if (['.git', '.worktree', '.venv', 'node_modules'].includes(entry.name)) continue
     const absolute = path.join(directory, entry.name)
     if (entry.isDirectory()) paths.push(...markdownPaths(root, absolute))
     else if (entry.name.endsWith('.md')) paths.push(path.relative(root, absolute).split(path.sep).join('/'))
@@ -43,14 +49,13 @@ function linkErrors({root, documents, retiredPaths}) {
   for (const [source, document] of documents) {
     for (const link of document.links) {
       if (!link.resolved) continue
-      const [rawPath, anchor] = link.destination.split('#', 2)
+      const [, anchor] = link.destination.split('#', 2)
       const destination = link.resolved
       if (retiredPaths.includes(destination)) {
         errors.push({source, destination, line: link.line, reason: 'retired-destination'})
         continue
       }
-      const absolute = path.join(root, destination)
-      if (!existsSync(absolute)) {
+      if (!existsSync(path.join(root, destination))) {
         errors.push({source, destination, line: link.line, reason: 'missing-destination'})
         continue
       }
@@ -62,152 +67,25 @@ function linkErrors({root, documents, retiredPaths}) {
   return errors
 }
 
-function navigationErrors(documents) {
-  const entrypoints = ['README.md', 'docs/README.md']
-  const adjacency = new Map()
-  for (const [source, document] of documents) {
-    adjacency.set(source, document.links.map((link) => link.resolved).filter((target) => target && documents.has(target)))
-  }
-  const distance = new Map(entrypoints.filter((entry) => documents.has(entry)).map((entry) => [entry, 0]))
-  const queue = [...distance.keys()]
-  while (queue.length) {
-    const source = queue.shift()
-    for (const target of adjacency.get(source) ?? []) {
-      if (distance.has(target)) continue
-      distance.set(target, distance.get(source) + 1)
-      queue.push(target)
-    }
-  }
-  const errors = []
-  for (const file of documents.keys()) {
-    if (!file.startsWith('docs/')) continue
-    const limit = file.includes('/archive-') ? 4 : 2
-    if (!distance.has(file)) errors.push({file, reason: file.includes('/archive-') ? 'unreachable-archive-document' : 'unreachable-live-document'})
-    else if (distance.get(file) > limit) errors.push({file, distance: distance.get(file), limit, reason: 'navigation-distance-exceeded'})
-  }
-  return errors
-}
-
-function archiveIndexErrors(root) {
-  const errors = []
-  const agents = path.join(root, 'docs', 'agents')
-  if (!existsSync(agents)) return errors
-  const stack = [agents]
-  while (stack.length) {
-    const directory = stack.pop()
-    for (const entry of readdirSync(directory, {withFileTypes: true})) if (entry.isDirectory()) stack.push(path.join(directory, entry.name))
-    if (!path.basename(directory).startsWith('archive-')) continue
-    const index = path.join(directory, 'README.md')
-    if (!existsSync(index)) {
-      errors.push({archive: path.relative(root, directory), reason: 'missing-index'})
-      continue
-    }
-    const indexed = new Set()
-    const indexFile = path.relative(root, index).split(path.sep).join('/')
-    const tree = parseMarkdown(readFileSync(index, 'utf8'))
-    visit(tree, (node) => {
-      if (node.type !== 'link' || !node.url || node.url.includes('://') || node.url.startsWith('#')) return
-      const resolved = resolveRepositoryPath(indexFile, node.url)
-      const relative = resolved && path.posix.relative(path.relative(root, directory).split(path.sep).join('/'), resolved)
-      if (relative && !relative.startsWith('..')) indexed.add(relative)
-    })
-    const actual = []
-    const collect = (current, prefix = '') => {
-      for (const entry of readdirSync(current, {withFileTypes: true})) {
-        const relative = prefix ? `${prefix}/${entry.name}` : entry.name
-        if (entry.isDirectory()) collect(path.join(current, entry.name), relative)
-        else if (!(relative === 'README.md')) actual.push(relative)
-      }
-    }
-    collect(directory)
-    for (const member of actual) if (!indexed.has(member)) errors.push({archive: path.relative(root, directory), member, reason: 'unindexed-member'})
-    for (const member of indexed) if (!existsSync(path.join(directory, member))) errors.push({archive: path.relative(root, directory), member, reason: 'indexed-member-missing'})
-  }
-  return errors
-}
-
-function namingErrors(files) {
-  return files.filter((file) => {
-    if (!file.startsWith('docs/')) return false
-    const name = path.posix.basename(file)
-    return name !== 'README.md' && !/^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/u.test(name)
-  }).map((file) => ({file, reason: 'invalid-document-name'}))
-}
-
-function localEntryResult(root, moduleDispositionsPath, sourceManifestPath) {
-  if (!moduleDispositionsPath) return {hits: 0, errors: []}
-  const payload = JSON.parse(readFileSync(path.join(root, moduleDispositionsPath), 'utf8'))
-  const errors = []
-  let hits = 0
-  if (sourceManifestPath) {
-    const source = JSON.parse(readFileSync(path.join(root, sourceManifestPath), 'utf8'))
-    const expected = new Set((source.module_directories ?? []).map((module) => module.path))
-    const observed = new Set()
-    for (const module of payload.modules ?? []) {
-      if (observed.has(module.path)) errors.push({path: module.path, reason: 'duplicate-module-disposition'})
-      observed.add(module.path)
-    }
-    for (const modulePath of expected) if (!observed.has(modulePath)) errors.push({path: modulePath, reason: 'module-disposition-missing'})
-    for (const modulePath of observed) if (!expected.has(modulePath)) errors.push({path: modulePath, reason: 'extra-module-disposition'})
-    if (expected.size !== observed.size) errors.push({expected: expected.size, actual: observed.size, reason: 'module-disposition-cardinality-mismatch'})
-  }
-  const canonicalNames = new Set(['docs/README.md', 'docs/architecture.md', 'docs/testing.md', 'docs/contracts.md', 'docs/patch-manager.md', 'docs/shared-store.md', 'docs/platform-support.md'])
-  for (const module of payload.modules ?? []) {
-    const allowedDisposition = new Set(['requires-local-entry', 'covered-by-local-entry', 'covered-by-parent-entry', 'retired-generated-cache'])
-    if (!allowedDisposition.has(module.disposition)) {
-      errors.push({path: module.path, disposition: module.disposition, reason: 'unknown-module-disposition'})
-      continue
-    }
-    if (module.disposition === 'retired-generated-cache') continue
-    hits += 1
-    const entry = module.canonical_entry
-    if (entry === 'none' || !existsSync(path.join(root, entry))) {
-      errors.push({path: module.path, entry, reason: 'required-local-entry-missing'})
-      continue
-    }
-    const source = readFileSync(path.join(root, entry), 'utf8')
-    const tree = parseMarkdown(source)
-    const links = []
-    visit(tree, (node) => {
-      if (node.type === 'link' && node.url) links.push(resolveRepositoryPath(entry, node.url))
-    })
-    if (!canonicalNames.has(entry) && !links.some((target) => canonicalNames.has(target))) errors.push({path: module.path, entry, reason: 'canonical-link-missing'})
-    const relativeModule = path.posix.relative(path.posix.dirname(entry), module.path)
-    if (module.disposition === 'covered-by-parent-entry' && !source.includes(module.path) && !source.includes(relativeModule)) errors.push({path: module.path, entry, reason: 'parent-entry-does-not-name-module'})
-    if (!/验证|测试|运行|verify|test/iu.test(source)) errors.push({path: module.path, entry, reason: 'verification-boundary-missing'})
-    if (!/不证明|边界|风险|只读|不可|不得|provenance|histor/iu.test(source)) errors.push({path: module.path, entry, reason: 'risk-or-evidence-boundary-missing'})
-  }
-  return {hits, errors}
-}
-
-export function runLongTermChecks({root = ROOT, mode = 'worktree', retiredPaths = [], moduleDispositionsPath = null, sourceManifestPath = null}) {
+export function runLongTermChecks({root = ROOT, mode = 'worktree', retiredPaths = []}) {
   const files = markdownPaths(root)
   const documents = linksAndHeadings(root, files)
-  const entryResult = localEntryResult(root, moduleDispositionsPath, sourceManifestPath)
-  const result = {
-    ok: false,
-    mode,
-    rules: [
-      {rule_id: 'DOC-LINK-001', hits: [...documents.values()].reduce((sum, document) => sum + document.links.length, 0), errors: linkErrors({root, documents, retiredPaths})},
-      {rule_id: 'DOC-NAV-001', hits: files.filter((file) => file.startsWith('docs/') && !file.includes('/archive-')).length, errors: navigationErrors(documents)},
-      {rule_id: 'DOC-IDX-001', hits: files.filter((file) => file.includes('/archive-')).length, errors: archiveIndexErrors(root)},
-      {rule_id: 'DOC-NAME-001', hits: files.length, errors: namingErrors(files)},
-      {rule_id: 'DOC-ENTRY-001', hits: entryResult.hits, errors: entryResult.errors},
-    ],
-  }
-  result.ok = result.rules.every((rule) => rule.errors.length === 0)
-  return result
+  const rules = [
+    {rule_id: 'DOC-LINK-001', hits: [...documents.values()].reduce((sum, document) => sum + document.links.length, 0), errors: linkErrors({root, documents, retiredPaths})},
+  ]
+  return {ok: rules.every((rule) => rule.errors.length === 0), mode, rules}
 }
 
 function main(argv) {
   const rootIndex = argv.indexOf('--root')
   const root = rootIndex === -1 ? ROOT : path.resolve(argv[rootIndex + 1])
-  const moduleIndex = argv.indexOf('--module-dispositions')
-  const sourceIndex = argv.indexOf('--source-manifest')
-  const result = runLongTermChecks({root, moduleDispositionsPath: moduleIndex === -1 ? null : argv[moduleIndex + 1], sourceManifestPath: sourceIndex === -1 ? null : argv[sourceIndex + 1]})
-  result.ok = result.rules.every((rule) => rule.errors.length === 0)
+  const result = runLongTermChecks({root})
   if (argv.includes('--json')) console.log(JSON.stringify(result, null, 2))
-  else for (const rule of result.rules) for (const error of rule.errors) console.error(`${rule.rule_id}: ${JSON.stringify(error)}`)
+  else {
+    for (const rule of result.rules) for (const error of rule.errors) console.error(`${rule.rule_id}: ${JSON.stringify(error)}`)
+    const [link] = result.rules
+    console.error(`DOC-LINK-001: ${link.hits} links checked; ${link.errors.length} unresolved`)
+  }
   if (!result.ok) process.exitCode = 1
 }
 

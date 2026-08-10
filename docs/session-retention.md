@@ -132,4 +132,4 @@ uv run --directory python/cc-patch pytest -q tests/test_session_gc.py tests/test
 
 - [Patch manager](patch-manager.md)
 - [测试与 oracle](testing.md)
-- [历史开发资料](agents/session-retention/README.md)
+- [项目演进史](history/README.md)

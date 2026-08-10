@@ -70,8 +70,8 @@
 | evidence_revision | installed Claude 2.1.222，2026-08-06；JS/Python 全 registry cross-version tests 独立收敛 |
 | 临时边界 | 2.1.222 上禁止应用或恢复 channels；不得把 decision site 降为 optional |
 | 下一动作 | `worktree-admission` live 部署的 Phase 0 gatekeeper：新增 helper-based capability decision variant，保留新增 `kind:"era"` 协议硬前置，建立双侧独立 fixture |
-| acceptance_oracle | [`AC-WA-00`](agents/worktree-admission/spec.md#ac-wa-00修复-21222-channels-baseline-gatekeeper)：JS/Python full/windowed 对 2.1.222 报 clean、sites>0，details/substates 一致；patched variant 保留 capability + era 前置；三项定向 mutation 归因变红；两套公开 CLI 能在临时副本建立 baseline |
-| source_backlinks | `migration-found-claude-2-1-222-channels`、`docs/agents/worktree-admission/spec.md` |
+| acceptance_oracle | `AC-WA-00`：JS/Python full/windowed 对 2.1.222 报 clean、sites>0，details/substates 一致；patched variant 保留 capability + era 前置；三项定向 mutation 归因变红；两套公开 CLI 能在临时副本建立 baseline |
+| source_backlinks | `migration-found-claude-2-1-222-channels`；实现见 `lib/patch/targets/claude/site-grammar.mjs` 与 `python/cc-patch/src/cc_patch/features/` |
 
 ### `real-size-alternating-smoke`
 

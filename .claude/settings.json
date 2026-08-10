@@ -6,5 +6,8 @@
       "Bash(cd /home/xp/src/unbun *)",
       "Read(//home/xp/.local/share/claude/versions/**)"
     ]
+  },
+  "worktree": {
+    "bgIsolation": "none"
   }
 }

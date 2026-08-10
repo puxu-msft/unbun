@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,7 +10,7 @@ import jsx from 'acorn-jsx'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
-import {trackedFiles as repositoryTrackedFiles, classifyTrackedFile as classifyRepositoryFile, scopeInventory as repositoryScopeInventory} from './lib/repository-roster.mjs'
+import {classifyTrackedFile as classifyRepositoryFile, scopeInventory as repositoryScopeInventory} from './lib/repository-roster.mjs'
 
 const ROOT = path.resolve(import.meta.dir, '..')
 const AcornJsx = Parser.extend(jsx())
@@ -206,14 +206,23 @@ export function applyFixes(source, findings) {
 }
 
 export function trackedFiles() {
-  const rosterPath = path.join(ROOT, 'exp/prose-wrap/tracked-files.json')
+  // 名册快照已退役。它原本只为「`git archive` 解出的副本没有 .git」提供回退，代价是一份 68KB 的路径清单，每次增删文件都会漂移。改为：有 .git 就问 git，没有就遍历文件系统——两者都由当前树直接求值，不存在需要同步的第二真相。
   try {
-    return repositoryTrackedFiles({root: ROOT, mode: 'worktree', rosterPath})
-  } catch (caught) {
-    // `git archive` intentionally has no .git directory. Only missing Git metadata may fall back; roster drift remains fail-loud.
-    if (caught.message?.startsWith('tracked-file roster drift:')) throw caught
-    return repositoryTrackedFiles({root: ROOT, mode: 'archive', rosterPath})
+    return execFileSync('git', ['ls-files'], {cwd: ROOT, encoding: 'utf8'}).trim().split('\n').filter(Boolean)
+  } catch {
+    return walkFiles(ROOT)
   }
+}
+
+function walkFiles(root, directory = root) {
+  const files = []
+  for (const entry of readdirSync(directory, {withFileTypes: true})) {
+    if (['.git', '.worktree', '.venv', 'node_modules'].includes(entry.name)) continue
+    const absolute = path.join(directory, entry.name)
+    if (entry.isDirectory()) files.push(...walkFiles(root, absolute))
+    else files.push(path.relative(root, absolute).split(path.sep).join('/'))
+  }
+  return files.sort()
 }
 
 function scopeConfig() {
@@ -288,45 +297,18 @@ export function fingerprintFindings(findings) {
 }
 
 export function residualLedger() {
-  const files = [
-    'scripts/prose-wrap-residuals/markdown.json',
-    'scripts/prose-wrap-residuals/javascript.json',
-    'scripts/prose-wrap-residuals/python-shell.json',
-  ]
-  return files.flatMap((file) => {
-    const absolute = path.join(ROOT, file)
-    try {
-      const payload = JSON.parse(readFileSync(absolute, 'utf8'))
-      const entries = Array.isArray(payload) ? payload : payload.entries ?? payload.residuals
-      const defaultKind = file.includes('markdown') ? 'markdown-soft-break' : null
-      return entries.map((entry) => {
-        const normalizedKind = {
-          'line-comment-break': 'js-line-comment-break',
-          'python-comment': 'python-line-comment-break',
-          'python-docstring': 'python-docstring-break',
-          'shell-comment': 'shell-comment-break',
-        }[entry.kind] ?? entry.kind ?? defaultKind
-        // Python ledger occurrences are human-facing 1-based indexes for duplicate fingerprints; all current fingerprints are unique, so normalize their first occurrence to the checker's 0.
-        const occurrence = file.includes('python') && Number.isInteger(entry.occurrence) ? entry.occurrence - 1 : entry.occurrence
-        const previous = normalizedKind === 'python-docstring-break'
-          ? entry.previous.replace(/^(?:[rubf]*)?(?:"""|''')/i, '').replace(/(?:"""|''')$/, '')
-          : entry.previous
-        const next = normalizedKind === 'python-docstring-break'
-          ? entry.next.replace(/^(?:[rubf]*)?(?:"""|''')/i, '').replace(/(?:"""|''')$/, '')
-          : entry.next
-        // Python report fingerprints import rows (including their inline noqa); tokenizer findings only expose the comment token. Normalize both to the comment payload without weakening the parser.
-        const normalizePythonComment = (value) => value.includes(' # ')
-          ? value.slice(value.indexOf(' # ') + 3)
-          : value.replace(/^#\s?/, '')
-        const normalizedPrevious = normalizedKind === 'python-line-comment-break' ? normalizePythonComment(previous) : previous
-        const normalizedNext = normalizedKind === 'python-line-comment-break' ? normalizePythonComment(next) : next
-        return { ...entry, kind: normalizedKind, previous: normalizedPrevious, next: normalizedNext, occurrence, ledger: file }
-      })
-    } catch (caught) {
-      if (caught.code === 'ENOENT') throw new Error(`required residual ledger is missing: ${file}`, {cause: caught})
-      throw caught
-    }
-  })
+  // 单一账本，字段与检查器的发现形态一一对应。
+  //
+  // 这里曾经有三份按语言拆分的账本，外加一层把它们的 kind、occurrence 和 docstring 前缀归一化成检查器形态的兼容代码——那层代码本身就是账本格式漂移过的证据。合并为一份后，写入方与读取方是同一个模块，不需要任何转换。
+  const file = 'exp/prose-wrap/residuals.json'
+  const absolute = path.join(ROOT, file)
+  try {
+    const payload = JSON.parse(readFileSync(absolute, 'utf8'))
+    return (payload.residuals ?? []).map((entry) => ({...entry, ledger: file}))
+  } catch (caught) {
+    if (caught.code === 'ENOENT') throw new Error(`required residual ledger is missing: ${file}`, {cause: caught})
+    throw caught
+  }
 }
 
 export function applyResidualLedger(findings, residuals = residualLedger()) {

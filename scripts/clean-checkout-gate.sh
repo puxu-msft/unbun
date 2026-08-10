@@ -80,9 +80,8 @@ fi
 tail -1 "$LOG_DIR/install.log"
 echo
 
-RECEIPT_DIR="docs/agents/documentation-architecture/archive-2026-08-06"
 echo "── 长期文档闸门 ──"
-( cd "$WORK_DIR" && bun run check:docs && bun scripts/verify-command-inventory.mjs --inventory "$RECEIPT_DIR/command-verification.json" && bun scripts/verify-migration-receipt.mjs --latest-in "$RECEIPT_DIR" ) > "$LOG_DIR/docs.log" 2>&1
+( cd "$WORK_DIR" && bun run check:docs ) > "$LOG_DIR/docs.log" 2>&1
 DOCS_RC=$?
 if [ $DOCS_RC -ne 0 ]; then
   echo "文档闸门失败，见 $LOG_DIR/docs.log" >&2

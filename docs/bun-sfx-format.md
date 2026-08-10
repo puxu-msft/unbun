@@ -50,7 +50,7 @@ Claude 版本号解析是产品专属能力。它从入口 bundle 中的 `@anthr
 
 ## 不再采用的模型
 
-早期探索曾把 ELF 文件末尾 48 字节误认为 Bun footer，并推断 trailer 后到 EOF 是 TOC。实测证明该区域是 ELF section header table；历史原文及订正保存在 [`docs/agents/bun-sfx-tooling/archive-2026-08-05/`](agents/bun-sfx-tooling/archive-2026-08-05/README.md)。
+早期探索曾把 ELF 文件末尾 48 字节误认为 Bun footer，并推断 trailer 后到 EOF 是 TOC。实测证明该区域是 ELF section header table；被证伪的原始推断连同就地订正保留在 [`archive/README.md`](../archive/README.md)。
 
 ## 维护与验证
 

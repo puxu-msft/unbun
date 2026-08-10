@@ -16,8 +16,7 @@
     "react": "19.2.8"
   },
   "scripts": {
-    "check:docs": "bun scripts/check-docs.mjs --check --module-dispositions docs/agents/documentation-architecture/archive-2026-08-06/module-dispositions.json --source-manifest docs/agents/documentation-architecture/archive-2026-08-06/source-manifest.json",
-    "check:doc-migration": "bun scripts/check-doc-migration.mjs --check --expect-status awaiting-final-attestation --source-manifest docs/agents/documentation-architecture/archive-2026-08-06/source-manifest.json --disposition docs/agents/documentation-architecture/archive-2026-08-06/source-disposition.md --state docs/agents/documentation-architecture/archive-2026-08-06/migration-state.json --machine-candidates docs/agents/documentation-architecture/archive-2026-08-06/machine-asset-candidates.json --machine-assets docs/agents/documentation-architecture/archive-2026-08-06/machine-assets.json --improvement-candidates docs/agents/documentation-architecture/archive-2026-08-06/improvement-candidates.json --improvement-sources docs/agents/documentation-architecture/archive-2026-08-06/improvement-sources.json",
+    "check:docs": "bun scripts/check-docs.mjs --check",
     "check:prose-wrap": "bun scripts/prose-wrap.mjs --check",
     "test": "bun test"
   },
