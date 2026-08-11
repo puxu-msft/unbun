@@ -142,6 +142,7 @@ def test_actual_registry_description_includes_declared_site_tables():
             {"kind": "permission-auto-allow", "essential": True},
             {"kind": "tool-prompt", "essential": True},
             {"kind": "git-explicit-target", "essential": False},
+            {"kind": "shell-exec-git-guard", "essential": True},
         ],
     }
 

@@ -197,7 +197,7 @@ describe('unbun cc public process entry', () => {
     ]))
     expect(patched).toMatchObject({
       success: true,
-      results: [{ applied: ['source-exec', 'worktree-admission'], edits: 7 }],
+      results: [{ applied: ['source-exec', 'worktree-admission'], edits: 8 }],
       errors: [],
     })
     expect((await jsonStatus(target)).features).toMatchObject({
@@ -229,7 +229,7 @@ describe('unbun cc public process entry', () => {
     ]))
     expect(reverted).toMatchObject({
       success: true,
-      results: [{ applied: [], edits: 7 }],
+      results: [{ applied: [], edits: 8 }],
       errors: [],
     })
     expect(await readFile(target)).toEqual(clean)

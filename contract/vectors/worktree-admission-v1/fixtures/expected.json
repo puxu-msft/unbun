@@ -1,46 +1,49 @@
 {
   "clean": {
     "state": "clean",
-    "sites": 6,
+    "sites": 7,
     "substates": [
       ["worktree-admission:name-empty-normalization:0", "clean"],
       ["worktree-admission:managed-root-fallback:0", "clean"],
       ["worktree-admission:managed-location:0", "clean"],
       ["worktree-admission:permission-auto-allow:0", "clean"],
       ["worktree-admission:tool-prompt:0", "clean"],
-      ["worktree-admission:git-explicit-target:0", "clean"]
+      ["worktree-admission:git-explicit-target:0", "clean"],
+      ["worktree-admission:shell-exec-git-guard:0", "clean"]
     ]
   },
   "patched": {
     "state": "patched",
-    "sites": 6,
+    "sites": 7,
     "substates": [
       ["worktree-admission:name-empty-normalization:0", "patched"],
       ["worktree-admission:managed-root-fallback:0", "patched"],
       ["worktree-admission:managed-location:0", "patched"],
       ["worktree-admission:permission-auto-allow:0", "patched"],
       ["worktree-admission:tool-prompt:0", "patched"],
-      ["worktree-admission:git-explicit-target:0", "patched"]
+      ["worktree-admission:git-explicit-target:0", "patched"],
+      ["worktree-admission:shell-exec-git-guard:0", "patched"]
     ]
   },
-  "mixed": {"state": "mixed", "sites": 6},
+  "mixed": {"state": "mixed", "sites": 7},
   "optional_absent": {
     "state": "clean",
-    "sites": 5,
+    "sites": 6,
     "substates": [
       ["worktree-admission:name-empty-normalization:0", "clean"],
       ["worktree-admission:managed-root-fallback:0", "clean"],
       ["worktree-admission:managed-location:0", "clean"],
       ["worktree-admission:permission-auto-allow:0", "clean"],
       ["worktree-admission:tool-prompt:0", "clean"],
-      ["worktree-admission:git-explicit-target:absent", "absent"]
+      ["worktree-admission:git-explicit-target:absent", "absent"],
+      ["worktree-admission:shell-exec-git-guard:0", "clean"]
     ]
   },
   "unknown": {"state": "unsupported", "code": "worktree_admission_variant_unsupported"},
   "metadata": {
     "name": "worktree-admission",
     "title": "Registered worktree admission",
-    "description": "Allow EnterWorktree to enter any Git-registered worktree in its existing repository scope instead of requiring the built-in `.claude/worktrees/` directory.",
+    "description": "Allow EnterWorktree to enter any Git-registered worktree in its existing repository scope, and let a worktree-isolated session run the git commands the built-in shell guard refuses because it cannot statically verify them.",
     "requires": ["source-exec"],
     "reversible": true
   }

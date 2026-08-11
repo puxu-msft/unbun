@@ -31,7 +31,7 @@
       "entry_features": [],
       "requested_features": ["worktree-admission"],
       "expected_features": ["source-exec", "worktree-admission"],
-      "expected_edits": 7,
+      "expected_edits": 8,
       "expected_write": true
     },
     {
@@ -39,7 +39,7 @@
       "entry_features": ["source-exec", "worktree-admission"],
       "requested_features": [],
       "expected_features": [],
-      "expected_edits": 7,
+      "expected_edits": 8,
       "expected_write": true
     },
     {

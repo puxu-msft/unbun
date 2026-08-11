@@ -18,7 +18,7 @@
     {
       "name": "worktree-admission",
       "title": "Registered worktree admission",
-      "description": "Allow EnterWorktree to enter any Git-registered worktree in its existing repository scope instead of requiring the built-in `.claude/worktrees/` directory.",
+      "description": "Allow EnterWorktree to enter any Git-registered worktree in its existing repository scope, and let a worktree-isolated session run the git commands the built-in shell guard refuses because it cannot statically verify them.",
       "requires": ["source-exec"],
       "reversible": true
     }

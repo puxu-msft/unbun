@@ -33,6 +33,7 @@ TOOL_USE_IDS = [
     "toolu_write_a",
     "toolu_git_explicit_4",
     "toolu_git_shell_negative",
+    "toolu_git_named_twice",
 ]
 
 
@@ -237,7 +238,7 @@ await writeFile(binary, bytes)
     )
 
 
-def _apply_without_git_explicit_target(binary: Path) -> None:
+def _apply_without_git_guard_relaxations(binary: Path) -> None:
     script = r'''
 import { readFile, writeFile } from "node:fs/promises"
 import { claudeFeatureRegistry } from "./lib/patch/targets/claude/index.mjs"
@@ -247,7 +248,9 @@ bytes = claudeFeatureRegistry.get("source-exec").apply(bytes).bytes
 const worktree = claudeFeatureRegistry.get("worktree-admission")
 const desired = worktree.observe_substates(bytes).map((site) => ({
   ...site,
-  state: site.id.includes(":git-explicit-target:") ? "clean" : "patched",
+  // 负控必须让整道护栏保持有效：两个 Git 相关站点都留 clean，否则 shell-exec 站点
+  // 会把拒绝分支整体中和，clean 侧就再也观察不到任何阻断。
+  state: /:(git-explicit-target|shell-exec-git-guard):/.test(site.id) ? "clean" : "patched",
 }))
 bytes = worktree.replay_substates(bytes, desired).bytes
 if (claudeFeatureRegistry.get("source-exec").detect(bytes).state !== "patched") throw new Error("source-exec mutation failed")
@@ -315,6 +318,8 @@ def _patched_binary(root: Path) -> tuple[Path, list[str], int]:
     binary = root / "claude"
     shutil.copy2(DEFAULT_CLAUDE, binary)
     binary.chmod(binary.stat().st_mode | 0o100)
+    # baseline-before-binary 要求 clean 入口字节，而源二进制可能已被部署过。先归一化，使 harness 不依赖 `UNBUN_CC_E2E_BINARY` 恰好处于 clean 态。
+    _normalize_worktree_fixture_to_clean(binary)
     patch = subprocess.run(
         [
             "bun",
@@ -697,7 +702,7 @@ def run_git_guard_scenario(*, patched: bool) -> GitGuardScenarioResult:
             patch_applied = list(receipt["applied"])
             patch_edits = int(receipt["edits"])
         else:
-            _apply_without_git_explicit_target(binary)
+            _apply_without_git_guard_relaxations(binary)
 
         command_specs = [
             f"git -C {main} status --short",
@@ -705,6 +710,8 @@ def run_git_guard_scenario(*, patched: bool) -> GitGuardScenarioResult:
             f"git --git-dir={git_dir} status --short",
             f"git --git-dir={git_dir} --work-tree={linked} status --short",
             f"cd {main} && git status --short",
+            # 最后一条覆盖跨命令段的显式目标。护栏其余「无法验证」分支不在此逐条枚举：22 条分支全部汇流到同一个 `if(<verdict>)` 闸门，而站点覆盖的正是该闸门本身，由单元测试逐字节钉住；在此堆砌无鉴别力的用例只会制造空跑。
+            f"git status --short && git -C {main} status --short",
         ]
         actions: list[tuple[str, dict[str, object]]] = [
             ("EnterWorktree", {"path": str(linked)}),

@@ -26,9 +26,15 @@
 | `channels` | 保留 capability check，解除后续注册门禁 | `source-exec` | 否 |
 | `session-gc` | 停止 retention cutoff 和其它会话 image-cache 清理 | 无 | 是 |
 | `draft-retention` | 停止草稿 sweep 并解除读取 TTL | 无 | 是 |
-| `worktree-admission` | 允许进入同仓库Git登记worktree、规范化空可选name，并放开Git显式`-C`／`--git-dir`／`--work-tree`目标参数；shell `cd`与环境注入护栏保留 | `source-exec` | 是 |
+| `worktree-admission` | 允许进入同仓库Git登记worktree、规范化空可选name，并中和worktree隔离会话对Bash内git命令的拒绝闸门 | `source-exec` | 是 |
 
-`worktree-admission`当前有5个essential sites与1个optional `git-explicit-target` site。Claude 2.1.214不存在该Git guard，因此合法状态为optional absent；2.1.217、2.1.220、2.1.222与2.1.226各有6个present sites。Feature 名册会增长。两边必须同步，shared store 用 feature-set digest 阻止名册或字节语义不同的实现互相消费资产。
+`worktree-admission`当前有6个essential sites与1个optional `git-explicit-target` site。Claude 2.1.214不存在该Git guard，因此合法状态为optional absent；2.1.217及之后各版本present。
+
+隔离护栏由两处独立判定构成，本feature只动其中一处。`git-explicit-target` site只放开「已确证指向shared checkout的显式`-C`／`--git-dir`／`--work-tree`」这一条分支；`shell-exec-git-guard` site改写的是该判定的调用点闸门，因此其全部22条拒绝分支一并失效——其中绝大多数拒绝的理由是「无法在执行前证明命令不越界」（heredoc、复合命令、同一命令内多次出现git、运行时计算路径），而非「已证明越界」。相邻的cwd逃逸护栏不在本feature范围内，仍然生效：它拦的是Bash工具自身cwd落在shared checkout的情形。
+
+被覆盖的是`if(<verdict>)`中的标识符，无法从站点自身恢复；解析器改从紧邻且从不被改写的`let <verdict>=r==="bash"?`声明取回该名字，reverse因此仍逐字节成立。等长恒假表达式按标识符长度取`0`、`!1`、`!!0`、`!!!1`，向量覆盖长度1、2、4以同时压住两种奇偶。
+
+Feature 名册会增长。两边必须同步，shared store 用 feature-set digest 阻止名册或字节语义不同的实现互相消费资产。
 
 ## Feature 接口
 
@@ -112,7 +118,9 @@ CLI/TUI 不直接操作 store 或 binary bytes。
 
 ### Claude 2.1.226 新版本接纳
 
-2.1.226把Agent model schema从接收者链`receiver.enum([...])`改成独立helper factory调用。双实现现同时支持旧39字节receiver-chain与新37字节helper-factory core；新variant动态保留enum／string helper并可byte-exact reverse，`agent-model.semantics_version`相应升级为2。真实2.1.226副本apply→reverse后SHA逐字节等于原件，五版本full／windowed gates全绿。
+2.1.226把Agent model schema从接收者链`receiver.enum([...])`改成独立helper factory调用。双实现现同时支持旧39字节receiver-chain与新37字节helper-factory core；新variant动态保留enum／string helper并可byte-exact reverse，`agent-model.semantics_version`相应升级为2。真实2.1.226副本apply→reverse后SHA逐字节等于原件。
+
+等长填充必须落在注释**内部**。`string()/* any model ....*/`合法，而把填充放到注释之后会拼出`$()/*$r*/....optional()`——连续裸点后接标识符不是合法JavaScript。字节roundtrip、golden比对与向量断言对此全都不敏感：它们只比字节。唯一能证伪的oracle是让补丁后的源码真的被解析，因此接纳一个新variant时必须同时打上`source-exec`并真正启动该二进制。反向mutation已实测：注释外填充使真实2.1.226启动即报`SyntaxError: Unexpected token '...'`，注释内填充正常输出版本号。
 
 ### 其它证据缺口
 

@@ -30,6 +30,7 @@ def corpus(**states: str) -> bytes:
                     INPUT["git_redirect"][states.get("git_redirect", "clean")].encode("latin-1"),
                 )
             ),
+            INPUT["shell_exec"][states.get("shell_exec", "clean")].encode("latin-1"),
         )
     )
 
@@ -105,12 +106,13 @@ def test_exposes_frozen_reversible_source_exec_dependent_metadata():
         {"kind": "permission-auto-allow", "essential": True},
         {"kind": "tool-prompt", "essential": True},
         {"kind": "git-explicit-target", "essential": False},
+        {"kind": "shell-exec-git-guard", "essential": True},
     ]
 
 
 def test_classifies_clean_patched_and_mixed_states_with_stable_substates():
     assert projection(corpus()) | {"code": None} == EXPECTED["clean"] | {"code": None}
-    assert projection(corpus(name_empty="patched", managed_root="patched", managed="patched", permission="patched", tool_prompt="patched", git_redirect="patched")) | {"code": None} == EXPECTED["patched"] | {"code": None}
+    assert projection(corpus(name_empty="patched", managed_root="patched", managed="patched", permission="patched", tool_prompt="patched", git_redirect="patched", shell_exec="patched")) | {"code": None} == EXPECTED["patched"] | {"code": None}
     assert projection(corpus(managed="patched"))["state"] == EXPECTED["mixed"]["state"]
     assert projection(corpus(managed="patched"))["sites"] == EXPECTED["mixed"]["sites"]
     assert projection(corpus(git_redirect="absent")) | {"code": None} == EXPECTED["optional_absent"] | {"code": None}
@@ -132,7 +134,7 @@ def test_fails_closed_when_any_essential_grammar_is_unaudited():
 
 def test_normalizes_only_the_whole_empty_optional_name_while_retaining_nonempty_guards():
     data = bytearray(corpus())
-    assert worktree_admission.FEATURE.apply(data) == 6
+    assert worktree_admission.FEATURE.apply(data) == 7
     assert b'e&&!nameRx.test(segment)' in data
     assert b'segment=="."||segment==".."' in data
     assert b'replace(/\\.+$/,"")==".git"' in data
@@ -141,20 +143,28 @@ def test_normalizes_only_the_whole_empty_optional_name_while_retaining_nonempty_
 
 def test_allows_explicit_git_targeting_while_retaining_the_rest_of_the_guard():
     data = bytearray(corpus())
-    assert worktree_admission.FEATURE.apply(data) == 6
+    assert worktree_admission.FEATURE.apply(data) == 7
     assert b"for(let{flag:G,dir:V}of targets)if(chk(r,r))return reject" in data
     assert b"if(chk(V,r))return reject" not in data
     assert b"redirects git to the shared checkout via ${G}" in data
 
 
+def test_neutralizes_the_shell_exec_verdict_while_keeping_its_declaration():
+    # 被覆盖的标识符从紧邻且从不被改写的 `let <verdict>=r==="bash"?` 声明恢复，reverse 才成立。
+    data = bytearray(corpus())
+    assert worktree_admission.FEATURE.apply(data) == 7
+    assert b'let vd=r==="bash"?chk(pc=await prs(e),cw,rt):null;if(!1)return log(' in data
+    assert b":null;if(vd)" not in data
+
+
 def test_applies_idempotently_and_reverses_byte_exactly():
     clean = corpus()
     data = bytearray(clean)
-    assert worktree_admission.FEATURE.apply(data) == 6
+    assert worktree_admission.FEATURE.apply(data) == 7
     assert len(data) == len(clean)
     assert projection(bytes(data))["state"] == EXPECTED["patched"]["state"]
     assert worktree_admission.FEATURE.apply(data) == 0
-    assert worktree_admission.FEATURE.reverse(data) == 6
+    assert worktree_admission.FEATURE.reverse(data) == 7
     assert bytes(data) == clean
 
 

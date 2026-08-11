@@ -18,6 +18,7 @@ function corpus(states = {}) {
     input.permission[states.permission ?? 'clean'],
     input.tool_prompt[states.tool_prompt ?? 'clean'],
     ...(states.git_redirect === 'absent' ? [] : [input.git_redirect[states.git_redirect ?? 'clean']]),
+    input.shell_exec[states.shell_exec ?? 'clean'],
   ].join(FILLER), 'latin1')
 }
 
@@ -47,12 +48,13 @@ describe('worktree-admission feature', () => {
       { kind: 'permission-auto-allow', essential: true },
       { kind: 'tool-prompt', essential: true },
       { kind: 'git-explicit-target', essential: false },
+      { kind: 'shell-exec-git-guard', essential: true },
     ])
   })
 
   test('classifies clean, patched, and mixed states with stable substates', () => {
     expect(projection(corpus())).toMatchObject(expected.clean)
-    expect(projection(corpus({ name_empty: 'patched', managed_root: 'patched', managed: 'patched', permission: 'patched', tool_prompt: 'patched', git_redirect: 'patched' }))).toMatchObject(expected.patched)
+    expect(projection(corpus({ name_empty: 'patched', managed_root: 'patched', managed: 'patched', permission: 'patched', tool_prompt: 'patched', git_redirect: 'patched', shell_exec: 'patched' }))).toMatchObject(expected.patched)
     expect(projection(corpus({ managed: 'patched' }))).toMatchObject(expected.mixed)
     expect(projection(corpus({ git_redirect: 'absent' }))).toMatchObject(expected.optional_absent)
   })
@@ -85,15 +87,23 @@ describe('worktree-admission feature', () => {
     expect(text).toContain('redirects git to the shared checkout via ${G}')
   })
 
+  // 被覆盖的是 `if(<verdict>)` 里的标识符，它在 patched 态下已不可读；reverse 之所以仍能逐字节还原，是因为解析器从紧邻且从不被改写的 `let <verdict>=r==="bash"?` 声明恢复该名字。
+  test('neutralizes the shell-exec verdict while keeping the parser call and its declaration', () => {
+    const text = worktreeAdmissionFeature.apply(corpus()).bytes.toString('latin1')
+    expect(text).toContain('let vd=r==="bash"?chk(pc=await prs(e),cw,rt):null;if(!1)return log(')
+    expect(text).not.toContain(':null;if(vd)')
+    expect(text).toContain('[worktree] blocked shell exec: command redirects git into the shared checkout')
+  })
+
   test('applies idempotently and reverses byte exactly', () => {
     const clean = corpus()
     const applied = worktreeAdmissionFeature.apply(clean)
-    expect(applied.edits).toBe(6)
+    expect(applied.edits).toBe(7)
     expect(applied.bytes.length).toBe(clean.length)
     expect(projection(applied.bytes)).toMatchObject(expected.patched)
     expect(worktreeAdmissionFeature.apply(applied.bytes).edits).toBe(0)
     const reversed = worktreeAdmissionFeature.reverse(applied.bytes)
-    expect(reversed.edits).toBe(6)
+    expect(reversed.edits).toBe(7)
     expect(reversed.bytes).toEqual(clean)
   })
 

@@ -51,6 +51,9 @@ const SNIPPETS = [
   'In both cases the target must be a worktree under \\`.claude/worktrees/\\` of the same repository, and from a pinned agent the switch only affects this agent, not the parent session.',
   // worktree-admission Git explicit target guard：继续使用独立 identifiers，且该站点在 2.1.214 缺失。
   'for(let{flag:option,dir:destination}of targets)if(pathEscapes(destination,guardedRoot))return reject(`redirects git to the shared checkout via ${option}`)',
+  // worktree-admission shell-exec guard：verdict 标识符长度取 4，用以覆盖 `!!!1` 这一奇偶分支。
+  'let verd=r==="bash"?inspectGit(parsed=await parseCmd(request),workdir,guardedRoot):null;'
+  + 'if(verd)return note(`[worktree] blocked shell exec: command redirects git into the shared checkout: cwd=${workdir} isolationRoot=${guardedRoot}`,{level:"warn"})',
 ]
 
 function sha256(bytes) {

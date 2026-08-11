@@ -54,6 +54,8 @@ def make_bundle() -> bytearray:
         'return{behavior:"ask",decisionReason:{reason:`permission-root relocation \\u2014 a model-supplied worktree outside .claude/worktrees/`}}}'
         'In both cases the target must be a worktree under \\`.claude/worktrees/\\` of the same repository, and from a pinned agent the switch only affects this agent, not the parent session.'
         'for(let{flag:opt,dir:targetPath}of redirects)if(escapesWt(targetPath,guardedDir))return reject(`redirects git to the shared checkout via ${opt}`)'
+        'let v=r==="bash"?probeGit(cmd=await parseIt(req),wd,guardedDir):null;'
+        'if(v)return note(`[worktree] blocked shell exec: command redirects git into the shared checkout: cwd=${wd} isolationRoot=${guardedDir}`,{level:"warn"})'
         + DECISION_JS
     )
     return bytearray(text.encode("latin-1"))

@@ -410,7 +410,7 @@ def test_worktree_admission_closes_source_exec_and_requires_joint_revert(
         "source-exec",
         "worktree-admission",
     ]
-    assert patched_payload["results"][0]["edits"] == 7
+    assert patched_payload["results"][0]["edits"] == 8
 
     before_refusal = binary.read_bytes()
     refused = _run_ccpatch(
@@ -447,7 +447,7 @@ def test_worktree_admission_closes_source_exec_and_requires_joint_revert(
     reverted_payload = json.loads(reverted.stdout)
     _validate(reverted_payload, "write-envelope.schema.json")
     assert reverted_payload["results"][0]["applied"] == []
-    assert reverted_payload["results"][0]["edits"] == 7
+    assert reverted_payload["results"][0]["edits"] == 8
     assert binary.read_bytes() == clean
 
 

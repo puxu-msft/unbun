@@ -32,7 +32,7 @@ const FROZEN_AT = Object.freeze({
   'store-v1': '2026-07-23',
   'lineage-v1': '2026-07-23',
   'known-bad-v1': '2026-07-23',
-  'worktree-admission-v1': '2026-08-08',
+  'worktree-admission-v1': '2026-08-11',
 })
 const REQUIRED_COVERAGE = {
   'feature-claude-v1': [
@@ -121,6 +121,8 @@ const REQUIRED_COVERAGE = {
     'worktree-admission:unknown-tool-prompt',
     'worktree-admission:unknown-git-explicit-target',
     'worktree-admission:optional-git-explicit-target-absent',
+    'worktree-admission:unknown-shell-exec',
+    'worktree-admission:shell-exec-verdict-neutralized',
     'worktree-admission:byte-exact-reverse',
     'dependency:worktree-admission-closure',
     'dependency:agent-model-worktree-admission-order',

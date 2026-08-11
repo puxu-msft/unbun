@@ -20,6 +20,54 @@ PROMPT_PATCHED = b"may be any Git-registered linked worktree      "
 GIT_TARGET_ANCHOR = b"redirects git to the shared checkout via ${"
 GIT_TARGET_CLEAN = b"guard(d,w)"
 GIT_TARGET_PATCHED = b"guard(w,w)"
+# 锚点必须带上 `: cwd=${`：模板字面量在 bun 的字符串表里是分段存储的，不含插值标记，因此这一段只在真正的源码中出现，可排除字符串表里的同文副本。
+SHELL_EXEC_ANCHOR = b"blocked shell exec: command redirects git into the shared checkout: cwd=${"
+SHELL_EXEC_CLEAN = b"if(v)"
+SHELL_EXEC_PATCHED = b"if(0)"
+
+_IDENTIFIER_BYTES = set(b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_$")
+
+
+def _always_false(length: int) -> bytes | None:
+    """与 `<verdict>` 等长的恒假表达式。取反次数的奇偶决定真假。"""
+    if length < 1:
+        return None
+    negations = length - 1
+    return b"!" * negations + (b"1" if negations % 2 == 1 else b"0")
+
+
+def _parse_shell_exec_guard(data: bytes, anchor_offset: int) -> ParsedSite | None:
+    # `if(<verdict>)` 里的标识符会被恒假表达式覆盖，无法从站点自身恢复；解析器改从紧邻且从不被改写的 `let <verdict>=r==="bash"?` 声明取回该名字，reverse 才能逐字节还原。
+    lower = max(0, anchor_offset - 320)
+    marker_offset = data.rfind(b":null;if(", lower, anchor_offset)
+    if marker_offset == -1:
+        return None
+    core_offset = marker_offset + len(b":null;")
+
+    declaration_end = data.rfind(b'=r==="bash"?', lower, marker_offset)
+    if declaration_end == -1:
+        return None
+    identifier_start = declaration_end
+    while identifier_start > lower and data[identifier_start - 1] in _IDENTIFIER_BYTES:
+        identifier_start -= 1
+    if identifier_start == declaration_end or identifier_start < 4:
+        return None
+    if data[identifier_start - 4 : identifier_start] != b"let ":
+        return None
+    verdict = data[identifier_start:declaration_end]
+
+    falsey = _always_false(len(verdict))
+    if falsey is None:
+        return None
+    clean = b"if(" + verdict + b")"
+    patched = b"if(" + falsey + b")"
+    if len(clean) != len(patched):
+        return None
+
+    # 拒绝分支的形状必须是 `if(<verdict>)return <log>(`；否则锚点落在别处，不可改写。
+    if data[core_offset + len(clean) : core_offset + len(clean) + 7] != b"return ":
+        return None
+    return ParsedSite(core_offset, clean, patched)
 
 
 def _replace_unique(value: bytes, old: bytes, new: bytes) -> bytes | None:
@@ -287,12 +335,20 @@ SITES = (
         GIT_TARGET_PATCHED,
         _parse_git_explicit_target,
     ),
+    SiteSpec(
+        "shell-exec-git-guard",
+        True,
+        SHELL_EXEC_ANCHOR,
+        SHELL_EXEC_CLEAN,
+        SHELL_EXEC_PATCHED,
+        _parse_shell_exec_guard,
+    ),
 )
 
 FEATURE = SiteFeature(
     name="worktree-admission",
     title="Registered worktree admission",
-    description="Allow EnterWorktree to enter any Git-registered worktree in its existing repository scope instead of requiring the built-in `.claude/worktrees/` directory.",
+    description="Allow EnterWorktree to enter any Git-registered worktree in its existing repository scope, and let a worktree-isolated session run the git commands the built-in shell guard refuses because it cannot statically verify them.",
     requires=["source-exec"],
     sites=SITES,
 )

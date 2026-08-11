@@ -3,16 +3,16 @@
   "schema_version": 1,
   "feature_contract": "claude-v1",
   "provenance": {
-    "source": "Claude Code 2.1.214, 2.1.217, 2.1.220, 2.1.222 and 2.1.226 extracted source plus AC-WA-01 through AC-WA-05 and the user-requested Git explicit-target guard relaxation",
-    "audit_basis": "Each essential site appears exactly once in every audited source bundle. The Git explicit-target guard appears exactly once in 2.1.217 and later and is absent in 2.1.214, so it is optional. Expected patch cores are manually derived, equal length and byte-exact reversible.",
-    "frozen_at": "2026-08-08"
+    "source": "Claude Code 2.1.214, 2.1.217, 2.1.220, 2.1.222 and 2.1.226 extracted source plus AC-WA-01 through AC-WA-05, the user-requested Git explicit-target guard relaxation and the user-requested shell-exec guard neutralization",
+    "audit_basis": "Each essential site appears exactly once in every audited source bundle. The Git explicit-target guard appears exactly once in 2.1.217 and later and is absent in 2.1.214, so it is optional. The shell-exec guard call site was censused in 2.1.220, 2.1.222 and 2.1.226, where its interpolation-bearing anchor is unique and excludes the Bun string-table copy. Expected patch cores are manually derived, equal length and byte-exact reversible.",
+    "frozen_at": "2026-08-11"
   },
   "vectors": [
     {
       "id": "worktree-admission-sites",
       "source": {
-        "description": "Six equal-length worktree source sites covering empty optional-name normalization, managed-root fallback, managed-location enforcement, permission confirmation, the model-visible tool prompt and optional Git explicit-target isolation relaxation.",
-        "audit_basis": "Five installed Claude versions were censused independently. Source-only anchors exclude Bun bytecode constant decoys; the name rewrite and Git redirect rewrite preserve equal length and minified identifiers; 2.1.214 proves the Git site optional-absence path."
+        "description": "Seven equal-length worktree source sites covering empty optional-name normalization, managed-root fallback, managed-location enforcement, permission confirmation, the model-visible tool prompt, optional Git explicit-target relaxation and neutralization of the shell-exec git verdict.",
+        "audit_basis": "Installed Claude versions were censused independently. Source-only anchors exclude Bun string-table decoys; the name, Git redirect and shell-exec rewrites preserve equal length and minified identifiers; 2.1.214 proves the Git site optional-absence path. The shell-exec verdict identifier is recovered from its own declaration, which the patch never overwrites, so reversal stays byte exact; fixtures cover verdict lengths one, two and four so both parities of the equal-length falsey expression are exercised."
       },
       "input_state": "mixed",
       "expected_substates": {
@@ -46,6 +46,11 @@
           "patched",
           "absent",
           "unsupported"
+        ],
+        "shell-exec-git-guard": [
+          "clean",
+          "patched",
+          "unsupported"
         ]
       },
       "expected_code": "worktree_admission_variant_unsupported",
@@ -61,21 +66,23 @@
         "worktree-admission:unknown-tool-prompt",
         "worktree-admission:unknown-git-explicit-target",
         "worktree-admission:optional-git-explicit-target-absent",
+        "worktree-admission:unknown-shell-exec",
+        "worktree-admission:shell-exec-verdict-neutralized",
         "worktree-admission:byte-exact-reverse"
       ],
       "files": [
         {
           "path": "fixtures/input.json",
-          "size": 4938,
-          "sha256": "0433bbc7a917f973909c411f460e1fca1e62a08617fd86843584bd1a3f0561e6"
+          "size": 5608,
+          "sha256": "e4634655e8144c572b0df61ca6cdb560e03e51e7e588885a269a4140686dea04"
         },
         {
           "path": "fixtures/expected.json",
-          "size": 1834,
-          "sha256": "47bae2734413662845cbb22501479b4110a288ef902ca6915d4dfca7c30a5a35"
+          "size": 2089,
+          "sha256": "dbdff98fb61614917a656c8ff7c7688be36fce3eb15baf6558ee3e55d884b514"
         }
       ],
-      "expected_output_sha256": "47bae2734413662845cbb22501479b4110a288ef902ca6915d4dfca7c30a5a35"
+      "expected_output_sha256": "dbdff98fb61614917a656c8ff7c7688be36fce3eb15baf6558ee3e55d884b514"
     },
     {
       "id": "worktree-admission-dependency-closure",

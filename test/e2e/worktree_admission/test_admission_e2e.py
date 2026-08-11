@@ -32,7 +32,7 @@ class WorktreeAdmissionE2ETest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.patch_applied, ["source-exec", "worktree-admission"])
-        self.assertEqual(result.patch_edits, 11)
+        self.assertEqual(result.patch_edits, 12)
         self.assertEqual(result.tool_use_ids, result.tool_result_ids)
         self.assertEqual(result.tool_use_ids, [
             "toolu_enter_a",
@@ -55,31 +55,32 @@ class WorktreeAdmissionE2ETest(unittest.TestCase):
         self.assertEqual(result.b_branch_after, result.b_branch_before)
         self.assertEqual(result.final_result, "scenario complete")
 
-    def test_clean_git_guard_blocks_explicit_targets_and_shell_chdir(self) -> None:
+    def test_clean_git_guard_blocks_explicit_targets_and_unverifiable_forms(self) -> None:
         result = run_git_guard_scenario(patched=False)
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.tool_use_ids, result.tool_result_ids)
         self.assertEqual(
             result.tool_result_errors,
-            [False, True, True, True, True, True],
+            [False, True, True, True, True, True, True],
         )
         for content in result.tool_result_contents[1:5]:
             self.assertIn("git operations must target its own worktree", content)
         self.assertIn("changes directory to the shared checkout", result.tool_result_contents[5])
+        # `&&` 会被切成两个命令段，故这一条由 `-C` 分支先行拦下，而不是「同一命令里 git 出现两次」。
+        self.assertIn("must target its own worktree", result.tool_result_contents[6])
 
-    def test_patched_git_guard_allows_explicit_targets_but_keeps_shell_chdir_guard(self) -> None:
+    def test_patched_git_guard_admits_every_previously_refused_form(self) -> None:
+        # 第 7 站点中和的是拒绝分支本身，因此 22 条分支一并失效——包括 shell chdir 与「无法验证」两类。真实越界的剩余防线是 PFd cwd 护栏与 git-preference 插件。
         result = run_git_guard_scenario(patched=True)
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.patch_applied, ["source-exec", "worktree-admission"])
-        self.assertEqual(result.patch_edits, 11)
+        self.assertEqual(result.patch_edits, 12)
         self.assertEqual(result.tool_use_ids, result.tool_result_ids)
-        self.assertEqual(
-            result.tool_result_errors,
-            [False, False, False, False, False, True],
-        )
-        self.assertIn("changes directory to the shared checkout", result.tool_result_contents[5])
+        self.assertEqual(result.tool_result_errors, [False] * 7)
+        for content in result.tool_result_contents:
+            self.assertNotIn("must target its own worktree", content)
 
     def test_registered_nested_repo_and_invalid_resolver_targets(self) -> None:
         results = {result.case_id: result for result in run_resolver_corpus()}

@@ -23,12 +23,17 @@
     "clean": "for(let{flag:G,dir:V}of targets)if(chk(V,r))return reject(`redirects git to the shared checkout via ${G}`)",
     "patched": "for(let{flag:G,dir:V}of targets)if(chk(r,r))return reject(`redirects git to the shared checkout via ${G}`)"
   },
+  "shell_exec": {
+    "clean": "let vd=r===\"bash\"?chk(pc=await prs(e),cw,rt):null;if(vd)return log(`[worktree] blocked shell exec: command redirects git into the shared checkout: cwd=${cw} isolationRoot=${rt}`,{level:\"warn\"})",
+    "patched": "let vd=r===\"bash\"?chk(pc=await prs(e),cw,rt):null;if(!1)return log(`[worktree] blocked shell exec: command redirects git into the shared checkout: cwd=${cw} isolationRoot=${rt}`,{level:\"warn\"})"
+  },
   "unknown": {
     "name_empty": "function validateName(e){for(let segment of e.split(\"/\")){if(segment===\".\"||segment===\"..\")throw Error(`dot`);if(segment.toLowerCase().replace(/\\.+$/,\"\")===\".git\")throw Error(`git`);if(!otherRx.match(segment))throw Error(`each \"/\"-separated segment must be non-empty and contain only letters, digits, dots, underscores, and dashes`)}}function afterName(){}",
     "managed_root": "async function enter(e,{requireManagedLocation:t}){let s=target(),a=repo();if(t){let g=helper[a],r;try{r=await fs.realpath(g)}catch{throw new Error(`Cannot enter worktree: ${g} does not exist, so ${e} cannot be a worktree managed by Claude Code.`)}}",
     "managed": "if(!canon(s).includes(canon(g+sep)))throw new Error(`Switching from this session is limited to worktrees managed by Claude Code (created under .claude/worktrees/ of this repository).`)",
     "permission": "async checkPermissions(e){if(!e.target)return{behavior:\"allow\",updatedInput:e};return{reason:`a model-supplied worktree outside .claude/worktrees/`}}",
     "tool_prompt": "use only a managed worktree from the same repository, and from a pinned agent the switch only affects this agent, not the parent session.",
-    "git_redirect": "for(let{flag:G,dir:V}of targets)if(chk[V,r])return reject(`redirects git to the shared checkout via ${G}`)"
+    "git_redirect": "for(let{flag:G,dir:V}of targets)if(chk[V,r])return reject(`redirects git to the shared checkout via ${G}`)",
+    "shell_exec": "let vd=r===\"zsh\"?chk(pc=await prs(e),cw,rt):null;if(vd)return log(`[worktree] blocked shell exec: command redirects git into the shared checkout: cwd=${cw} isolationRoot=${rt}`,{level:\"warn\"})"
   }
 }

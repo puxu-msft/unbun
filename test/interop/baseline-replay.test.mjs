@@ -106,7 +106,7 @@ describe('public CLI cross-language baseline replay', () => {
 
       expect((await invoke(first, context, 'patch', ['worktree-admission'])).results[0]).toMatchObject({
         applied: ['source-exec', 'worktree-admission'],
-        edits: 7,
+        edits: 8,
       })
       await expectStates(second, context, statesWith({
         'source-exec': 'patched',
@@ -134,7 +134,7 @@ describe('public CLI cross-language baseline replay', () => {
       expect(await readFile(context.binary)).toEqual(beforeRefusal)
 
       expect((await invoke(second, context, 'revert', ['source-exec', 'worktree-admission'])).results[0])
-        .toMatchObject({ applied: [], edits: 7 })
+        .toMatchObject({ applied: [], edits: 8 })
       expect(await readFile(context.binary)).toEqual(context.original)
       await expectStates(first, context, statesWith())
     }, 30_000)

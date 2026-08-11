@@ -5,8 +5,8 @@ import { probeClaudeBinary } from '../../lib/patch/targets/claude/probe.mjs'
 import { PUBLIC_CLI_BOUNDARIES, runCli } from './cli-harness.mjs'
 
 const BINARIES = Object.freeze([
-  Object.freeze({ label: 'clean 2.1.214', path: '/home/xp/.local/share/claude/versions/2.1.214' }),
-  Object.freeze({ label: 'patched 2.1.217', path: '/home/xp/.local/share/claude/versions/2.1.217' }),
+  Object.freeze({ label: 'clean 2.1.220', path: '/home/xp/.local/share/claude/versions/2.1.220' }),
+  Object.freeze({ label: 'patched 2.1.222', path: '/home/xp/.local/share/claude/versions/2.1.222' }),
 ])
 
 function publicFeatures(features) {
