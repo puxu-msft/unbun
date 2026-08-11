@@ -48,6 +48,17 @@ def test_supports_2_1_226_factory_helpers_and_preserves_them_exactly():
     assert bytes(data) == original
 
 
+def test_factory_patched_core_keeps_padding_inside_the_comment():
+    # 注释若被提前闭合，填充点就落到表达式里，拼出 `$()/*$r*/....optional()`——非法 JavaScript。
+    patched = agent_model._factory_patched_core(b"$r", b"$")
+
+    assert patched is not None
+    assert patched.startswith(b"$()/*$r")
+    assert patched.endswith(b"*/")
+    assert b"*/" not in patched[:-2]
+    assert len(patched) == len(b"$r" + agent_model.FACTORY_ARGS)
+
+
 def test_apply_matches_frozen_golden_agent_region():
     clean = CLEAN_GOLDEN.read_bytes()
     expected = ALL_PATCHED_GOLDEN.read_bytes()

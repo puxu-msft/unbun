@@ -89,11 +89,13 @@ def _identifier_before(data: bytes, end: int, lower: int) -> tuple[int, bytes] |
 
 
 def _factory_patched_core(enum_helper: bytes, string_helper: bytes) -> bytes | None:
+    # 等长填充必须落在注释**内部**：`$()/*$r.....*/` 合法，而 `$()/*$r*/.....` 会让后随的 `.optional()` 前出现连续裸点，不是合法 JavaScript。字节 roundtrip 对此不敏感。
     clean = enum_helper + FACTORY_ARGS
-    prefix = string_helper + b"()/*" + enum_helper + b"*/"
-    if len(prefix) > len(clean):
+    head = string_helper + b"()/*" + enum_helper
+    tail = b"*/"
+    if len(head) + len(tail) > len(clean):
         return None
-    return prefix + b"." * (len(clean) - len(prefix))
+    return head + b"." * (len(clean) - len(head) - len(tail)) + tail
 
 
 def _factory_variant(
@@ -141,7 +143,7 @@ def _factory_variant(
         core_offset = model_offset + len(b"model:")
         value = data[core_offset:suffix_offset]
         match = __import__("re").fullmatch(
-            rb"([A-Za-z_$][A-Za-z0-9_$]*)\(\)/\*([A-Za-z_$][A-Za-z0-9_$]*)\*/\.*",
+            rb"([A-Za-z_$][A-Za-z0-9_$]*)\(\)/\*([A-Za-z_$][A-Za-z0-9_$]*)\.*\*/",
             value,
         )
         if match is not None:

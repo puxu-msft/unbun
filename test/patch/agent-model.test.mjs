@@ -21,6 +21,16 @@ describe('agent-model feature', () => {
     expect(agentModelFeature.reverse(applied.bytes).bytes).toEqual(knownBad)
   })
 
+  // 等长填充必须落在注释**内部**。落在外部会拼出 `$()/*$r*/....optional()`——连续裸点后接标识符不是合法 JavaScript，而字节级 roundtrip 与 golden 比对都对此不敏感（它们只比字节）。唯一能证伪的 oracle 是把补丁后的源码真的交给 JS 解析器。
+  test('every audited variant stays syntactically valid JavaScript after patching', () => {
+    for (const variant of input.audited_variants) {
+      const original = Buffer.from(variant.ascii, 'latin1')
+      const patched = agentModelFeature.apply(original).bytes.toString('latin1')
+      expect(() => new Function('E', 'S', 'A', 'Q', '$', '$r', `return {${patched}}`)).not.toThrow()
+      expect(patched).not.toMatch(/\.{2,}(?![^/]*\*\/)/)
+    }
+  })
+
   test('supports every audited receiver and preserves it exactly', () => {
     for (const variant of input.audited_variants) {
       const original = Buffer.from(variant.ascii, 'latin1')
