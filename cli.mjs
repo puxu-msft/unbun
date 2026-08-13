@@ -52,7 +52,7 @@ function probeScript(name) {
 // extract 核心：纯读 bin → 权威切 app bundle → esbuild 美化 → 写盘四产物。
 // 返回 { outdir, manifest } 便于测试断言与后续子命令消费。stderr 打印进度，不污染 stdout。
 //
-// P3 并行提速：`strings` 是**外部子进程**（OS 进程），与 beautify（同步 CPU、阻塞 JS 事件循环 ~3s）无数据依赖。用 `spawn`（异步、无 shell 数组参数，保持现有无注入特性）**在 beautify 之前**启动 strings，让 OS 在 beautify 阻塞事件循环期间照样调度 strings 子进程 → 二者 CPU/IO 真并行；beautify 返回后再 `await` strings 完成。净耗时 ≈ max(beautify, strings) ≈ 3s，而非串行 ~4.9s（提速 ~36%）。
+// P3 并行提速：`strings` 是**外部子进程**（OS 进程），与异步 esbuild beautify 无数据依赖。用 `spawn`（异步、无 shell 数组参数，保持现有无注入特性）**在 beautify 之前**启动 strings，让两者真并行；beautify 返回后再 `await` strings 完成。
 // runExtract 因此为 async，所有调用点（dispatch case 'extract' / 顶层入口链 / 测试）须 await（漏 await → strings 可能未写完就断言 strings-n6.txt = 假绿/竞态）。strings 非零退出 / spawn error → reject 传播（fail-loud，不吞）。
 export async function runExtract({ bin, outdir } = {}) {
   bin = bin || defaultBinary()
@@ -66,16 +66,20 @@ export async function runExtract({ bin, outdir } = {}) {
   const stringsPath = join(outdir, 'strings-n6.txt')
   const fd = openSync(stringsPath, 'w')
   const child = spawn('strings', ['-a', '-n', '6', bin], { stdio: ['ignore', fd, 'inherit'] })
+  // stringsClosed 只表示「子进程 stdio 已关闭」，与命令成败无关；异常清理靠它等子进程真正退出，别拿 stringsDone 兼职。
+  const stringsClosed = new Promise((resolve) => child.once('close', resolve))
   const stringsDone = new Promise((res, rej) => {
     child.on('close', (code) => (code === 0 ? res() : rej(new Error(`strings exit ${code}`))))
     child.on('error', rej) // spawn 失败（strings 不存在等）→ 传播，不吞
   })
+  // strings 可能在异步 beautify 还没返回时就先失败；立刻挂处理者，免得 Bun 在我们 await 之前就判成 unhandled rejection。原 Promise 仍保持 rejected，下面 await stringsDone 照样 fail-loud。
+  stringsDone.catch(() => {})
   console.error(`[extract] spawned strings → ${stringsPath} (runs in parallel with beautify)`)
 
-  // beautify（同步阻塞事件循环 ~3s，此间 OS 后台并行跑 strings 子进程）+ 写盘 + await strings 全包进 try：**任一同步步骤（beautify / writeFileSync）在 await 之前抛**（esbuild 崩、磁盘满 / EACCES）时， catch 也保证不遗留 strings 子进程 / fd、且 stringsDone 的迟到 reject 不逃逸成 unhandled rejection； finally 无论成败都关 fd（关早了会截断 strings 写，故必在 await/kill 之后）。fail-loud：主错误照原样 rethrow。
+  // 异步 beautify + 写盘 + await strings 全包进 try：任一步骤抛错时 catch 都保证不遗留 strings 子进程 / fd； finally 无论成败都关 fd（关早了会截断 strings 写，故必在 await/kill 之后）。fail-loud：主错误照原样 rethrow。
   let prettyLines
   try {
-    const pretty = beautify(app)
+    const pretty = await beautify(app)
 
     const appPath = join(outdir, 'app.js')
     writeFileSync(appPath, app)
@@ -90,13 +94,11 @@ export async function runExtract({ bin, outdir } = {}) {
     await stringsDone
     console.error(`[extract] wrote ${stringsPath}`)
   } catch (err) {
-    // beautify/write 在 await 前抛：stringsDone 可能仍 pending 或稍后 reject → 挂 noop catch 标记「已处理」，
-    // 避免 unhandled rejection 打崩进程 / bun:test runner（await stringsDone 若已 reject，此处冗余无害）。
-    stringsDone.catch(() => {})
     try { child.kill() } catch { /* 已退出：kill 无操作 */ } // 别把 strings 子进程孤儿留在后台扫 257MB
+    await stringsClosed // kill 只发信号；等它真的关掉再收 fd、再把错误交出去
     throw err // 主错误照原样传播，不吞（never-swallow-errors）
   } finally {
-    closeSync(fd) // 成败都关父侧 fd（child stdout 是其 dup，已随 await/kill 后不再写）
+    closeSync(fd) // 成败都在 child close 之后关父侧 fd（child stdout 是其 dup）
   }
 
   const manifest = {
