@@ -29,10 +29,10 @@
 bun test
 uv run --directory python/cc-patch pytest -q
 bun run check:prose-wrap
-bun run check:doc-migration
+bun run check:docs
 ```
 
-文档迁移关闭后，`bun run check:docs` 进入 clean-checkout 常驻 gate。
+文档迁移已关闭，`check:doc-migration` 随之移除；`bun run check:docs` 是接替它的 clean-checkout 常驻 gate。`package.json` 当前只定义 `test`、`check:docs` 和 `check:prose-wrap` 三个入口。
 
 ## False-Green 防线
 
@@ -109,11 +109,9 @@ Clean 正控必须真实触发 sweep 并删除受控旧 fixture。Patched 侧必
 
 ## 文档 Gate
 
-- Source manifest 绑定迁移前 committed bytes、H2 ranges 和 section hashes。
-- Long-term docs gate 检查 links、navigation、archive complement、命名和局部入口。
-- Migration gate 检查 source/disposition、机器资产和开放事项补集。
+- Docs gate（`check:docs`）只检查仓内 Markdown 链接和锚点可解析。它不约束目录深度、文件命名或入口措辞——那些规则要么把权威文件名写死进脚本，要么用词表冒充语义判定，已随文档迁移一并移除。
 - Prose gate 使用 parser ranges 和 `exp/prose-wrap/residuals.json` 这份单一 required ledger，不把作者意图伪装成机械可判定事实；ledger 缺失、出现 unledgered finding、stale fingerprint 或 immutable mismatch 都失败。该 ledger 本身被 `exp/prose-wrap/immutable-baseline.json` 按 hash 钉住，合法变更必须在同一提交内一并更新 baseline。
-- 文档路径迁移必须在同一 index transaction 更新 residual 内路径、scope、tracked roster 和 immutable baseline；四面任一漏接都由 mutation 拒绝。
+- 文档或源码路径变动必须在同一提交内更新 residual 内路径、`scope.json` 与 immutable baseline；三处任一漏接都由 stale fingerprint 或 immutable mismatch 拒绝。
 - Section-to-target 语义保全由独立 reviewer 全量复核，不由 checker 自证。
 
 ## 首轮系统评审沉淀

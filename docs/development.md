@@ -34,7 +34,7 @@ JavaScript/Bun 与 Python 是长期并行实现。修改共同可观察行为时
 bun test
 uv run --directory python/cc-patch pytest -q
 bun run check:prose-wrap
-bun run check:doc-migration
+bun run check:docs
 ```
 
 详细测试层次和真实 binary 边界见 [测试与验收](testing.md)。
@@ -52,25 +52,25 @@ Prose checker 使用：
 
 Checker 只自动修复 parser 允许范围内的高置信项。不确定边界进入 residual ledger，不把作者意图伪装成纯文本可判定事实。
 
-## Residual Ledgers
+## Residual Ledger
 
-长期 residual 位于 producer 邻近目录：
+长期 residual 集中在一份账本：
 
 ```text
-scripts/prose-wrap-residuals/
-  markdown.json
-  javascript.json
-  python-shell.json
+exp/prose-wrap/residuals.json
 ```
 
-三份文件都是 required input，缺一份即 fail loud。每条记录以 file、kind、previous、next 和 occurrence 形成 fingerprint，分类为 intentional boundary、structural 或 suppression。Checker 双向验证：live finding 必须有 ledger，ledger entry 必须仍在 live corpus；duplicate 和非连续 occurrence 被拒绝。
+它是 required input，缺失即 fail loud。曾经按语言拆成三份（markdown／javascript／python-shell）并额外套一层归一化代码，那层代码本身就是账本格式漂移过的证据；合并为一份后写入方与读取方是同一个模块，不需要任何转换。
 
-路径重命名时，必须在同一 staged transaction 更新：
+每条记录以 file、kind、previous、next 和 occurrence 形成 fingerprint，分类为 intentional boundary、structural 或 suppression。Checker 双向验证：live finding 必须有 ledger，ledger entry 必须仍在 live corpus；duplicate 和非连续 occurrence 被拒绝。
+
+账本自身被 `exp/prose-wrap/immutable-baseline.json` 按 hash 钉住。路径重命名或账本内容合法变动时，必须在同一 staged transaction 更新三处：
 
 1. Residual entry 内的 `file` 及文字中的文档路径。
 2. `exp/prose-wrap/scope.json`。
-3. `exp/prose-wrap/tracked-files.json`。
-4. `exp/prose-wrap/immutable-baseline.json`。
+3. `exp/prose-wrap/immutable-baseline.json` 中该账本的 hash。
+
+只改其中一两处，会分别以 stale fingerprint 或 immutable mismatch 失败。
 
 ## 文档信息架构
 
@@ -84,10 +84,10 @@ scripts/prose-wrap-residuals/
 
 ```bash
 bun run check:docs
-bun run check:doc-migration
+bun run check:prose-wrap
 ```
 
-迁移期间，migration gate 检查不可变 source snapshot、章节处置、机器资产和开放事项。迁移结束后，长期 gate 检查 links、navigation、archive complement、命名、局部入口和 command inventory。机械 gate 不能证明技术事实和语义完整性；这些由 ground-truth worksheet 和独立 reviewer 补足。
+文档迁移已结束，migration gate 连同 `check:doc-migration` 一并移除。当前 `check:docs` 只检查一件事：仓内 Markdown 链接和锚点必须解析得到（理由见 [`docs/README.md`](README.md) 的维护命令一节）。机械 gate 不能证明技术事实和语义完整性；这些由 ground-truth worksheet 和独立 reviewer 补足。
 
 ## 精确 Git 提交
 
