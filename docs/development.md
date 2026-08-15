@@ -74,7 +74,7 @@ scripts/prose-wrap-residuals/
 
 ## 文档信息架构
 
-文档分类、命名、archive 和 authority registry 以 [`docs/README.md`](README.md) 为唯一规范来源。新增当前事实先更新 canonical 文档；spec、plan、findings、review 等开发资料放入对应 `docs/agents/<topic>/`。
+文档分类、命名、archive 和 authority registry 以 [`docs/README.md`](README.md) 为唯一规范来源。新增当前事实先更新 canonical 文档；spec、plan、findings、review 等开发过程材料**不进入版本控制**，完成时把结论蒸馏到 canonical 活文档、[`roadmap.md`](roadmap.md)、可复现实验（`exp/`）与 [`history/`](history/README.md)。
 
 普通文档维护直接更新 canonical 文档并运行长期 gates。整仓或跨 topic 的重命名、拆分／合并、authority 消歧和批量归档使用 user 级 skill `reorganizing-project-documentation`，它提供冻结输入、绑定矩阵与独立语义复核的流程。
 
