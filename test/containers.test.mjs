@@ -1,11 +1,8 @@
 // test/containers.test.mjs — 容器层（ELF / PE32+ / Mach-O）解析与角色映射。
 //
-// 分层判据（spec §3.1）：容器层只回答「这个文件里的具名字节区间在哪」，**不认识 Bun 格式**——不认
-// trailer、不认 Offsets、不认 blob。所以这里全部用内存态合成容器（test/fixtures/containers.mjs），
-// 每条不变量配一个「只改一个字段」的定向 mutation 打红（正样本对照，防同源绿）。
+// 分层判据（spec §3.1）：容器层只回答「这个文件里的具名字节区间在哪」，**不认识 Bun 格式**——不认 trailer、不认 Offsets、不认 blob。所以这里全部用内存态合成容器（test/fixtures/containers.mjs），每条不变量配一个「只改一个字段」的定向 mutation 打红（正样本对照，防同源绿）。
 //
-// 事实基线来自 spec §2 的只读实测：真实 claude.exe 2.1.233（PE32+，12 sections，两个同名 `__DATA,_`）
-// 与 Bun 1.3.14 从 Linux 交叉编译的四目标产物。
+// 事实基线来自 spec §2 的只读实测：真实 claude.exe 2.1.233（PE32+，12 sections，两个同名 `__DATA,_`）与 Bun 1.3.14 从 Linux 交叉编译的四目标产物。
 import { test, expect, describe } from 'bun:test'
 import { bufferReader } from '../lib/io/raw-reader.mjs'
 import { readContainer, SUPPORTED_FORMATS } from '../lib/containers/index.mjs'
@@ -54,8 +51,7 @@ describe('dispatch', () => {
     expect([...SUPPORTED_FORMATS].sort()).toEqual(['elf', 'macho', 'pe'])
   })
 
-  // 用户实际撞到的错：readBinary 对 PE 报 "not an ELF file"。分派后未知格式必须报**实际 magic**，
-  // 而不是拿 ELF 的名义拒绝一切非 ELF 输入。
+  // 用户实际撞到的错：readBinary 对 PE 报 "not an ELF file"。分派后未知格式必须报**实际 magic**，而不是拿 ELF 的名义拒绝一切非 ELF 输入。
   test('unknown magic names the actual bytes and the supported formats', () => {
     const buf = Buffer.from('this is not any container at all, just plain text')
     expect(() => read(buf)).toThrow(/unrecognized container format/i)
@@ -255,8 +251,7 @@ describe('mach-o 64', () => {
 })
 
 describe('elf regression', () => {
-  // ELF 路径必须继续填 reader.elf（既有 test/bun-binary.test.mjs 断言 shoff/shentsize/shnum），
-  // 并且新增的 container/sectionList 也要一并填上。
+  // ELF 路径必须继续填 reader.elf（既有 test/bun-binary.test.mjs 断言 shoff/shentsize/shnum），并且新增的 container/sectionList 也要一并填上。
   test('still fills reader.elf alongside the new container fields', () => {
     const buf = Buffer.alloc(300, 0)
     buf[0] = 0x7f; buf[1] = 0x45; buf[2] = 0x4c; buf[3] = 0x46; buf[4] = 2

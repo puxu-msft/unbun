@@ -1,10 +1,8 @@
 // test/layout-formats.test.mjs — layout 分账在三种容器格式下的角色映射与恒等式。
 //
-// 核心不变量：五分类之和**精确**等于文件大小。它在三格式下都必须成立，因为 otherSections 是余项
-// （PE 尾部的 Authenticode/调试数据、Mach-O 的 __LINKEDIT 与签名都被它自然吸收）。
+// 核心不变量：五分类之和**精确**等于文件大小。它在三格式下都必须成立，因为 otherSections 是余项（PE 尾部的 Authenticode/调试数据、Mach-O 的 __LINKEDIT 与签名都被它自然吸收）。
 //
-// engine 的构成按格式不同（spec §3.3）：ELF 是 .text+.rodata，PE 是 .text+.rdata（**不是** .rodata），
-// Mach-O 是 __TEXT 下的 __text+__cstring+__const。写死 ELF 名字会让 PE 的 engine 一栏少算整个只读数据段。
+// engine 的构成按格式不同（spec §3.3）：ELF 是 .text+.rodata，PE 是 .text+.rdata（**不是** .rodata）， Mach-O 是 __TEXT 下的 __text+__cstring+__const。写死 ELF 名字会让 PE 的 engine 一栏少算整个只读数据段。
 import { test, expect, describe } from 'bun:test'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -64,8 +62,7 @@ describe.each(CASES)('layout on $format', ({ format, engineNames, bunName, bunPa
   })
 })
 
-// PE 专项：.bun 的 SizeOfRawData 带零填充时，分账必须按 VirtualSize 记账，
-// 否则 bunBytecodeAndMeta 会把填充字节算成「字节码」，且五分类之和不再等于文件大小。
+// PE 专项：.bun 的 SizeOfRawData 带零填充时，分账必须按 VirtualSize 记账，否则 bunBytecodeAndMeta 会把填充字节算成「字节码」，且五分类之和不再等于文件大小。
 test('pe: zero padding after the bun payload is accounted as other, not bytecode', () => {
   const { path, built } = sfxFile('pe', { bunPadding: 64 })
   const layout = computeLayout(path)

@@ -320,14 +320,7 @@ export function runDiff({ a, b, outdir } = {}) {
   return { outdir, outPath, diff }
 }
 
-// rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损（app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打印进度，不污染 stdout。返回 { out, appJs } 便于测试断言与后续消费。
-//
-// 用 execFileSync 数组参数（**无 shell**）跑 bun：appJs/out 路径含 `$(...)` / 反引号 / `$VAR` 等 shell 元字符也不被求值（注入面消失；同 extract 的 strings 教训，绝不拼 shell 字符串）。
-//
-// 已知局限（原生依赖）：纯 app.js（无外部原生依赖）可无损 round-trip；`bun --compile` 会内联 `with {type:'file'}` 资产，但**不处理 app.js 直接 require 的外部 `.node` 路径**。真 claude 的 app.js 引用 2 个 napi 原生模块（image-processor.node 等），其 round-trip 需连带原生资产、属 gitignored smoke，不在本命令的纯 app.js round-trip 契约内（见 unbun docs / task 5.1 report 局限）。
-// Bun 交叉编译目标名，形如 `bun-<os>-<arch>[-<variant>]`（bun-windows-x64、bun-darwin-arm64、
-// bun-linux-x64-musl、bun-linux-arm64-baseline …）。在入口就校验：坏 target 直接丢给 bun 只会得到
-// 一条埋在构建输出里的错，不如在这里说清楚。
+// Bun 交叉编译目标名，形如 `bun-<os>-<arch>[-<variant>]`（bun-windows-x64、bun-darwin-arm64、bun-linux-x64-musl、bun-linux-arm64-baseline …）。在入口就校验：坏 target 直接丢给 bun 只会得到一条埋在构建输出里的错，不如在这里说清楚。
 const BUN_TARGET = /^bun-[a-z0-9]+-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 // rebuildArgs({ appJs, out, target }) → bun build 的 argv（纯函数，便于单测命令构造本身）。
@@ -342,14 +335,18 @@ export function rebuildArgs({ appJs, out, target = null }) {
   return args
 }
 
-// bun 为 windows target 自动补 `.exe`：`--outfile out` 实际产出 `out.exe`。
-// 不认这条，chmod 与「产物在哪」的提示都会指向一个不存在的路径。
+// bun 为 windows target 自动补 `.exe`：`--outfile out` 实际产出 `out.exe`。不认这条，chmod 与「产物在哪」的提示都会指向一个不存在的路径。
 export function rebuiltArtifactPath(out, exists = existsSync) {
   if (exists(out)) return out
   if (exists(`${out}.exe`)) return `${out}.exe`
   return out
 }
 
+// rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损（app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打印进度，不污染 stdout。返回 { out, appJs, target } 便于测试断言与后续消费。
+//
+// 用 execFileSync 数组参数（**无 shell**）跑 bun：appJs/out 路径含 `$(...)` / 反引号 / `$VAR` 等 shell 元字符也不被求值（注入面消失；同 extract 的 strings 教训，绝不拼 shell 字符串）。
+//
+// 已知局限（原生依赖）：纯 app.js（无外部原生依赖）可无损 round-trip；`bun --compile` 会内联 `with {type:'file'}` 资产，但**不处理 app.js 直接 require 的外部 `.node` 路径**。真 claude 的 app.js 引用 2 个 napi 原生模块（image-processor.node 等），其 round-trip 需连带原生资产、属 gitignored smoke，不在本命令的纯 app.js round-trip 契约内（见 unbun docs / task 5.1 report 局限）。
 export function runRebuild({ input, out, target = null } = {}) {
   if (!input) throw new Error('rebuild: missing input (appdir or app.js path)')
   // 输入判别：以 `.js` 结尾 → 直接当 app.js；否则视作 extract 产物目录、补 `<dir>/app.js`。
@@ -609,9 +606,7 @@ export async function dispatch(argv) {
       await runCc(argv.slice(3))
       return
     case 'rebuild': {
-      // rebuild <appdir|app.js> [out] [--target <bun-target>]。round-trip 完整性 oracle：
-      // bun build --compile 反向重打包。--target 交叉编译到别的平台（从 PE/Mach-O 产物提取后
-      // 重打包时需要；缺省仍是宿主平台，行为不变）。缺输入 → 用法提示 + 非零退出。
+      // rebuild <appdir|app.js> [out] [--target <bun-target>]。round-trip 完整性 oracle： bun build --compile 反向重打包。--target 交叉编译到别的平台（从 PE/Mach-O 产物提取后重打包时需要；缺省仍是宿主平台，行为不变）。缺输入 → 用法提示 + 非零退出。
       const rest = argv.slice(3)
       const targetAt = rest.findIndex((a) => a === '--target' || a.startsWith('--target='))
       let target = null

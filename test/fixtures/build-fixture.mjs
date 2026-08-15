@@ -318,12 +318,9 @@ export function buildVersionAnchorFixture({ outDir, name = 'renamed-copy', versi
 // ── 交叉编译 fixture（opt-in）──────────────────────────────────────────────────
 //
 // Bun 能从任一主机为三种容器格式产出**真实** SFX（`--target=bun-{linux,windows,darwin}-…`）。
-// 这是对「合成 fixture 与解析器同源、可能一起错、一起绿」的独立对冲：合成件由本仓库构造，
-// 真实产物由 Bun 构造，两者对不上就是真信号。
+// 这是对「合成 fixture 与解析器同源、可能一起错、一起绿」的独立对冲：合成件由本仓库构造，真实产物由 Bun 构造，两者对不上就是真信号。
 //
-// 代价：每个目标 60–100MB，且**首次**需联网拉对应目标的 Bun 运行时（约 20–40MB）。故默认不跑，
-// 由 UNBUN_CROSS_FIXTURES=1 显式开启（见 test/cross-format-e2e.test.mjs）。产物走与 mini 相同的
-// 内容寻址缓存，键含 target，跨 test-run 复用。
+// 代价：每个目标 60–100MB，且**首次**需联网拉对应目标的 Bun 运行时（约 20–40MB）。故默认不跑，由 UNBUN_CROSS_FIXTURES=1 显式开启（见 test/cross-format-e2e.test.mjs）。产物走与 mini 相同的内容寻址缓存，键含 target，跨 test-run 复用。
 
 // bun 为 windows target 自动补 `.exe`；缓存的 binName 必须与实际产物名一致，否则每次都判未命中。
 export function crossFixtureName(target) {

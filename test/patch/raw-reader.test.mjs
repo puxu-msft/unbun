@@ -91,8 +91,7 @@ test('readElfBinary parses ELF metadata and is the only layer that rejects non-E
   const elfPath = tempFile('minimal.elf', minimalElf64())
   const elf = readElfBinary(elfPath)
   try {
-    // objectContaining：section 条目现在还带 name/type/zerofill/index（容器层的 richest-context
-    // 元数据，三格式统一透出）。本断言关心的是「这个 section 落在 128、长 1」，不是条目的字段全集。
+    // objectContaining：section 条目现在还带 name/type/zerofill/index（容器层的 richest-context 元数据，三格式统一透出）。本断言关心的是「这个 section 落在 128、长 1」，不是条目的字段全集。
     expect(elf.sections['']).toEqual(expect.objectContaining({ off: 128, size: 1 }))
     expect(elf.elf).toEqual({ shoff: 64, shentsize: 64, shnum: 1 })
   } finally {

@@ -2,10 +2,7 @@
 //
 // spec §2.4 / §2.5 的实测事实：Bun 内嵌资源的两处特征随**目标平台**分化，不随构建主机、也不是版本漂移。
 //
-//   容器格式   bunfs 前缀        napi blob 头
-//   elf        /$bunfs/          \x7fELF
-//   pe         B:/~BUN/          MZ                （真实 claude.exe 2.1.233 实测）
-//   macho      /$bunfs/          \xcf\xfa\xed\xfe  （推断，无真实样本——见 roadmap macho-napi-head-evidence）
+//   容器格式   bunfs 前缀        napi blob 头   elf        /$bunfs/          \x7fELF   pe         B:/~BUN/          MZ                （真实 claude.exe 2.1.233 实测）   macho      /$bunfs/          \xcf\xfa\xed\xfe  （推断，无真实样本——见 roadmap macho-napi-head-evidence）
 //
 // 取**严格**映射而非三格式并集：docs/bun-sfx-format.md 已立的规矩是「显式拒绝而非放宽到模糊扫描」。
 // 并集会让 PE 产物里冒出 ELF 前缀时静默通过，丢掉一次真实的格式漂移信号。下面每条都配反向用例。
@@ -67,8 +64,7 @@ function syntheticGraph({
   writeRecord(1, n1, c1, assetLoader)
 
   const reader = bufferReader(buf)
-  // Mach-O 的载荷 section 叫 `__BUN,__bun`，不是顶层 `.bun`——所以 module-graph 必须经 container 的
-  // roles.bun 取窗口，不能写死 sections['.bun']。format 为 null 时模拟「无 container 的老调用方」。
+  // Mach-O 的载荷 section 叫 `__BUN,__bun`，不是顶层 `.bun`——所以 module-graph 必须经 container 的 roles.bun 取窗口，不能写死 sections['.bun']。format 为 null 时模拟「无 container 的老调用方」。
   const bunSection = { off: bunOff, size: 850 }
   const bunName = format === 'macho' ? '__BUN,__bun' : '.bun'
   reader.sections = { [bunName]: bunSection }
@@ -134,8 +130,7 @@ describe('napi blob head is taken per container format', () => {
 })
 
 describe('backward compatibility', () => {
-  // test/module-graph.test.mjs 手工构造 reader.sections 且不设 reader.container；
-  // 缺省必须回落 elf，否则既有测试全线崩。
+  // test/module-graph.test.mjs 手工构造 reader.sections 且不设 reader.container；缺省必须回落 elf，否则既有测试全线崩。
   test('defaults to elf when the reader carries no container', () => {
     expect(parse({ format: null }).blobs).toHaveLength(2)
   })

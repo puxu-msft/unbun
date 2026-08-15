@@ -1,12 +1,8 @@
 // test/fixtures/containers.mjs — 内存态合成 PE32+ / Mach-O 容器构造器。
 //
-// 与 test/bun-binary.test.mjs 里的 `elfWithSections()` 同一路数：**在内存里现造**结构可控的容器
-// buffer，而不是往库里塞二进制 fixture。好处是每条不变量都能配一个「只改一个字段」的定向 mutation
-// （正样本对照：先证明测试能打红，再信它的绿），且零仓库体积。
+// 与 test/bun-binary.test.mjs 里的 `elfWithSections()` 同一路数：**在内存里现造**结构可控的容器 buffer，而不是往库里塞二进制 fixture。好处是每条不变量都能配一个「只改一个字段」的定向 mutation （正样本对照：先证明测试能打红，再信它的绿），且零仓库体积。
 //
-// 这里只造**容器外壳**——section 表、段头、名字。壳里装什么由调用方给（payload），容器层本来就不该
-// 认识 Bun 格式（spec §3.1）。需要真 `.bun` 载荷做端到端集成的，用 test/fixtures/bun-payloads/ 下
-// 那几百字节的真实交叉编译切片。
+// 这里只造**容器外壳**——section 表、段头、名字。壳里装什么由调用方给（payload），容器层本来就不该认识 Bun 格式（spec §3.1）。需要真 `.bun` 载荷做端到端集成的，用 test/fixtures/bun-payloads/ 下那几百字节的真实交叉编译切片。
 
 const PE_DOS_SIZE = 64
 const PE_COFF_HEADER_SIZE = 20
@@ -21,8 +17,7 @@ const MACHO_SECTION_SIZE = 80
 // peWithSections({ sections, ... }) → Buffer
 //
 // sections: [{ name, virtualSize, rawSize, rawPtr, virtualAddress, characteristics, body }]
-//   name 超过 8 字节会被截断（**这是真实行为**：真实 claude.exe 里两个 section 都叫 `__DATA,_`，
-//   正是 8 字节截断撞名；见 spec §2.3）。body 给了就写进 rawPtr 处。
+//   name 超过 8 字节会被截断（**这是真实行为**：真实 claude.exe 里两个 section 都叫 `__DATA,_`，  正是 8 字节截断撞名；见 spec §2.3）。body 给了就写进 rawPtr 处。
 //   virtualSize 省略 → 等于 rawSize；显式给 0 → 落 0（用于验证「VirtualSize=0 时回落 SizeOfRawData」）。
 export function peWithSections({
   sections = [],
@@ -49,8 +44,7 @@ export function peWithSections({
   if (stringTable) end = Math.max(end, pointerToSymbolTable + numberOfSymbols * 18 + stringTable.length)
   const buf = Buffer.alloc(totalSize ?? end)
 
-  // 越界写入静默跳过：本构造器要能造出「字段指向文件外」的畸形容器（配 totalSize 钉死文件大小），
-  // 若照写会在**构造 fixture 时**就 RangeError，测不到被测代码的守卫。
+  // 越界写入静默跳过：本构造器要能造出「字段指向文件外」的畸形容器（配 totalSize 钉死文件大小），若照写会在**构造 fixture 时**就 RangeError，测不到被测代码的守卫。
   const fits = (off, len) => off >= 0 && off + len <= buf.length
 
   buf.write('MZ', 0, 'latin1')
@@ -86,8 +80,7 @@ export function peWithSections({
   return buf
 }
 
-// COFF 字符串表：4 字节长度头 + 一串 NUL 结尾名字。返回 { table, offsets }，offsets[name] 是可写进
-// section 名字段的 `/nnn` 形式（PE 长名机制）。
+// COFF 字符串表：4 字节长度头 + 一串 NUL 结尾名字。返回 { table, offsets }，offsets[name] 是可写进 section 名字段的 `/nnn` 形式（PE 长名机制）。
 export function coffStringTable(names) {
   const parts = []
   const offsets = {}
@@ -193,8 +186,7 @@ function writeU64(buf, off, value, bigEndian) {
 
 // ── 完整合成 SFX ─────────────────────────────────────────────────────────────
 //
-// 上面的构造器只造容器外壳。这里再往壳里装一个**结构合法的 Bun module graph**，产出可直接落盘、
-// 走完 readBinary → parseModuleGraph → extract/layout 全链路的合成 SFX。
+// 上面的构造器只造容器外壳。这里再往壳里装一个**结构合法的 Bun module graph**，产出可直接落盘、走完 readBinary → parseModuleGraph → extract/layout 全链路的合成 SFX。
 //
 // 为什么值得造：真实交叉编译产物每个 60–100MB 且首次需联网下载目标运行时（见 P5 的 opt-in 路径）。
 // 合成 SFX 只有几 KB、离线、确定性，足以覆盖「三格式的 layout 分账与入口提取」这类集成不变量。
@@ -258,8 +250,7 @@ export function buildBunGraph({ format = 'elf', version = null, withNative = tru
   }
 }
 
-// syntheticSfx({ format, version }) → { bytes, bunOff, graph, engineBytes }
-// engineBytes 是 engine 角色各 section 长度之和，供 layout 分账断言当独立 oracle。
+// syntheticSfx({ format, version }) → { bytes, bunOff, graph, engineBytes } engineBytes 是 engine 角色各 section 长度之和，供 layout 分账断言当独立 oracle。
 export function syntheticSfx({ format = 'elf', version = null, bunPadding = 0 } = {}) {
   const graph = buildBunGraph({ format, version })
   const textSize = 256

@@ -1,11 +1,12 @@
 // test/cross-format-e2e.test.mjs — 对**真实** Bun 交叉编译产物跑完整静态链路（opt-in）。
 //
-// 存在理由是防一类特定的假绿：test/containers.test.mjs 与 test/layout-formats.test.mjs 用的
-// 合成容器/合成 SFX 都由本仓库构造，与解析器同源——两边可能对同一个误解一起错、一起绿。
+// 存在理由是防一类特定的假绿：test/containers.test.mjs 与 test/layout-formats.test.mjs 用的合成容器/合成 SFX 都由本仓库构造，与解析器同源——两边可能对同一个误解一起错、一起绿。
 // 这里的输入由 Bun 自己产出，是独立的真相源。
 //
-// 默认不跑：每个目标 60–100MB，且首次需联网拉对应目标的 Bun 运行时（约 20–40MB）。
-//   开启： UNBUN_CROSS_FIXTURES=1 bun test test/cross-format-e2e.test.mjs
+// 默认不跑：每个目标 60–100MB，且首次需联网拉对应目标的 Bun 运行时（约 20–40MB）。开启方式：
+//
+//   UNBUN_CROSS_FIXTURES=1 bun test test/cross-format-e2e.test.mjs
+//
 // 未开启时显式 skip（bun test 会如实列为 skipped），不假装绿。
 import { test, expect, describe } from 'bun:test'
 import { readBinary } from '../lib/bun-binary.mjs'

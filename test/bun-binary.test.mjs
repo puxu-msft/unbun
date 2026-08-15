@@ -30,8 +30,7 @@ test('reads ELF sections incl .bun and locates section header table at EOF', () 
 })
 
 // A2 守卫①：无法识别的容器输入 fail-loud（never-swallow-errors），不静默产垃圾 sections。
-// readBinary 现在分派 ELF / PE32+ / Mach-O，故对纯文本报的是「认不出容器格式」并附上实际 magic，
-// 而不再拿 ELF 的名义拒绝一切非 ELF 输入——后者对着一个合法 PE32+ 是误导（这正是本次改动的起因）。
+// readBinary 现在分派 ELF / PE32+ / Mach-O，故对纯文本报的是「认不出容器格式」并附上实际 magic，而不再拿 ELF 的名义拒绝一切非 ELF 输入——后者对着一个合法 PE32+ 是误导（这正是本次改动的起因）。
 // 断言 ELF-only 拒绝语义的是 test/patch/raw-reader.test.mjs 里的 readElfBinary。
 test('rejects unrecognized container input with a clear error (not garbage sections)', () => {
   const p = tmpFile(Buffer.from('this is not an elf file at all, just plain text'))

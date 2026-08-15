@@ -1,10 +1,8 @@
 // test/rebuild-target.test.mjs — rebuild 的 --target 透传（spec §3.7）。
 //
-// 为什么需要：rebuild 现在无条件为**宿主平台**重打包。从 claude.exe 提取出 app 再 rebuild，在 Linux
-// 上会静默产出一个 ELF——round-trip 语义断裂而没有任何提示。透传 --target 把这条故事补完整。
+// 为什么需要：rebuild 现在无条件为**宿主平台**重打包。从 claude.exe 提取出 app 再 rebuild，在 Linux 上会静默产出一个 ELF——round-trip 语义断裂而没有任何提示。透传 --target 把这条故事补完整。
 //
-// 这里只测**命令构造与产物路径推断**（纯函数，离线、毫秒级）。真实交叉编译端到端属 opt-in 路径
-// （首次需联网拉目标运行时），见 test/cross-format-e2e.test.mjs。
+// 这里只测**命令构造与产物路径推断**（纯函数，离线、毫秒级）。真实交叉编译端到端属 opt-in 路径（首次需联网拉目标运行时），见 test/cross-format-e2e.test.mjs。
 import { test, expect, describe } from 'bun:test'
 import { rebuildArgs, rebuiltArtifactPath } from '../cli.mjs'
 
