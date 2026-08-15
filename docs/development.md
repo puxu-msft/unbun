@@ -52,6 +52,11 @@ Prose checker 使用：
 
 Checker 只自动修复 parser 允许范围内的高置信项。不确定边界进入 residual ledger，不把作者意图伪装成纯文本可判定事实。
 
+两条容易踩的操作顺序：
+
+- **新文件先 `git add` 再跑 gate**。扫描范围取自 tracked file roster，未跟踪的新文件根本不被检查——提交前绿、提交后红。
+- **重写已有注释文字后，别直接 `--fix`**。既有断行可能已被人工裁定为合法（intentional boundary 或 structural），改写文字会让 fingerprint 失配、退回分类器默认的 blocking，`--fix` 便会把「冒号 + 命令行」这类正确断行错误合并。正确做法是把同一段文字替换也施加到 ledger 条目上，保留原裁定。
+
 ## Residual Ledger
 
 长期 residual 集中在一份账本：

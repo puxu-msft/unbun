@@ -13320,6 +13320,60 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/cli-split-naming.test.mjs — split 对「已提取 app.js」输入的默认 outdir 命名。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "回归缺陷：`unbun split <dir>/app.js` 必然抛 `outdirName: Claude version must be a safe semver filename segment: \"app\"`。成因是 app.js 分支把 version 从**文件名**猜（`basename` 去掉 `.js`，对 `app.js` 即字面 `\"app\"`），而 `outdirName` 见 version 非空就按 semver 校验。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "回归缺陷：`unbun split <dir>/app.js` 必然抛 `outdirName: Claude version must be a safe semver filename segment: \"app\"`。成因是 app.js 分支把 version 从**文件名**猜（`basename` 去掉 `.js`，对 `app.js` 即字面 `\"app\"`），而 `outdirName` 见 version 非空就按 semver 校验。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "它躲过既有测试是因为 `test/cli-split.test.mjs` 总是显式传 `outdir`——传了就绕过 `outdirName`，而缺陷只在**默认 outdir**（真实 CLI 用法）这条路上触发。故此处刻意不传 outdir，并自清理产物。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "它躲过既有测试是因为 `test/cli-split.test.mjs` 总是显式传 `outdir`——传了就绕过 `outdirName`，而缺陷只在**默认 outdir**（真实 CLI 用法）这条路上触发。故此处刻意不传 outdir，并自清理产物。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "修法是让 app.js 分支和二进制分支用**同一个真相源**：从 app 正文的 P0-d 锚（`parseVersion`）解析，而不是从文件名猜。副产品是 `split <dir>/app.js` 与 `extract <bin>` 现在落进同一个 `claude-code-<version>/` 目录，下游 rebuild/diff 找得到配套产物。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     }
   ]
 }

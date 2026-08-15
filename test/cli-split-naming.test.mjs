@@ -1,15 +1,10 @@
 // test/cli-split-naming.test.mjs — split 对「已提取 app.js」输入的默认 outdir 命名。
 //
-// 回归缺陷：`unbun split <dir>/app.js` 必然抛 `outdirName: Claude version must be a safe semver
-// filename segment: "app"`。成因是 app.js 分支把 version 从**文件名**猜（`basename` 去掉 `.js`，
-// 对 `app.js` 即字面 `"app"`），而 `outdirName` 见 version 非空就按 semver 校验。
+// 回归缺陷：`unbun split <dir>/app.js` 必然抛 `outdirName: Claude version must be a safe semver filename segment: "app"`。成因是 app.js 分支把 version 从**文件名**猜（`basename` 去掉 `.js`，对 `app.js` 即字面 `"app"`），而 `outdirName` 见 version 非空就按 semver 校验。
 //
-// 它躲过既有测试是因为 `test/cli-split.test.mjs` 总是显式传 `outdir`——传了就绕过 `outdirName`，
-// 而缺陷只在**默认 outdir**（真实 CLI 用法）这条路上触发。故此处刻意不传 outdir，并自清理产物。
+// 它躲过既有测试是因为 `test/cli-split.test.mjs` 总是显式传 `outdir`——传了就绕过 `outdirName`，而缺陷只在**默认 outdir**（真实 CLI 用法）这条路上触发。故此处刻意不传 outdir，并自清理产物。
 //
-// 修法是让 app.js 分支和二进制分支用**同一个真相源**：从 app 正文的 P0-d 锚（`parseVersion`）解析，
-// 而不是从文件名猜。副产品是 `split <dir>/app.js` 与 `extract <bin>` 现在落进同一个
-// `claude-code-<version>/` 目录，下游 rebuild/diff 找得到配套产物。
+// 修法是让 app.js 分支和二进制分支用**同一个真相源**：从 app 正文的 P0-d 锚（`parseVersion`）解析，而不是从文件名猜。副产品是 `split <dir>/app.js` 与 `extract <bin>` 现在落进同一个 `claude-code-<version>/` 目录，下游 rebuild/diff 找得到配套产物。
 import { test, expect, afterAll, describe } from 'bun:test'
 import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -30,8 +25,7 @@ function tmp(prefix) {
   return d
 }
 
-// 最小可 split 的 app bundle（外层 @bun-cjs IIFE + 一个 esm helper 和两个模块），
-// 形态取自 test/split.test.mjs 的合成 bundle。
+// 最小可 split 的 app bundle（外层 @bun-cjs IIFE + 一个 esm helper 和两个模块），形态取自 test/split.test.mjs 的合成 bundle。
 function appSource({ version = null } = {}) {
   const anchor = version
     ? `PACKAGE_URL:"@anthropic-ai/claude-code",README_URL:"https://x",VERSION:"${version}"`
@@ -56,8 +50,7 @@ describe('split on an extracted app.js, default outdir', () => {
     expect(existsSync(outdir)).toBe(true)
   }, 60_000)
 
-  // version 取 app 正文的权威锚，而**不是**文件名——因此与 extract 对同一二进制的产物同名，
-  // 下游 rebuild/diff 找得到配套目录（E3 = A4 一致性，现在覆盖到 app.js 输入分支）。
+  // version 取 app 正文的权威锚，而**不是**文件名——因此与 extract 对同一二进制的产物同名，下游 rebuild/diff 找得到配套目录（E3 = A4 一致性，现在覆盖到 app.js 输入分支）。
   test('names the directory from the version anchor in the app source', async () => {
     const input = splitAppFile(appSource({ version: '9.9.9' }))
     const { outdir } = await runSplit({ input })
@@ -66,8 +59,7 @@ describe('split on an extracted app.js, default outdir', () => {
     expect(dirname(dirname(outdir))).toBe(join(repoRoot(), 'refs'))
   }, 60_000)
 
-  // 无锚的通用 bundle：version 为 null → outdirName 按既定规则回落 basename
-  // （`test/outdir-naming.test.mjs` 已把 `claude-code-app.js` 定为预期回落值）。
+  // 无锚的通用 bundle：version 为 null → outdirName 按既定规则回落 basename （`test/outdir-naming.test.mjs` 已把 `claude-code-app.js` 定为预期回落值）。
   test('falls back to the basename when the app carries no version anchor', async () => {
     const input = splitAppFile(appSource())
     const { outdir } = await runSplit({ input })

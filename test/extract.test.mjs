@@ -17,4 +17,4 @@ test('extracts app bundle that re-parses; version best-effort', () => {
   // 且须是 x.y.z。通用 SFX 无此锚时 parseVersion best-effort 返回 null，但那不走本用例。
   expect(version).not.toBeNull()
   expect(version).toMatch(/^\d+\.\d+\.\d+$/)
-})
+}, 30_000) // 读 ~300MB 二进制 + 权威切 ~26MB app + 真 esbuild beautify：单跑约 4.6s，默认 5s 只是勉强够。全量并发下会越线（实测 5003ms / 5186ms 两次打红）。与 split/layout/cli-split 的同类重活用例取同一放宽值。
