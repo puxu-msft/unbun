@@ -13221,6 +13221,78 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "exp/container-formats/probe.mjs — 只读探针：对任意可执行文件报告容器结构与 Bun 载荷定位。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "这是 2026-08-15 那次「为什么 unbun 读不了 claude.exe」调查所用探针的整理版。它**不依赖 lib/**，是独立的第二实现，因此可以用来复核 lib/containers/ 的解析结果，而不是自证。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "这是 2026-08-15 那次「为什么 unbun 读不了 claude.exe」调查所用探针的整理版。它**不依赖 lib/**，是独立的第二实现，因此可以用来复核 lib/containers/ 的解析结果，而不是自证。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "用法：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "用法：",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "bun exp/container-formats/probe.mjs <binary> [<binary> ...]",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "bun exp/container-formats/probe.mjs <binary> [<binary> ...]",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "报告：容器格式、section/segment 表全量、Bun trailer magic 的全部出现位置，以及每处 magic 落在哪个 section 内。最后一项是关键——引擎只读数据区里有一份 HMR 常量副本，真 trailer 在载荷 section 尾部，二者必须能被区分开。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     }
   ]
 }
