@@ -2,7 +2,7 @@
 //
 // 与 test/bun-binary.test.mjs 里的 `elfWithSections()` 同一路数：**在内存里现造**结构可控的容器 buffer，而不是往库里塞二进制 fixture。好处是每条不变量都能配一个「只改一个字段」的定向 mutation （正样本对照：先证明测试能打红，再信它的绿），且零仓库体积。
 //
-// 这里只造**容器外壳**——section 表、段头、名字。壳里装什么由调用方给（payload），容器层本来就不该认识 Bun 格式（spec §3.1）。需要真 `.bun` 载荷做端到端集成的，用 test/fixtures/bun-payloads/ 下那几百字节的真实交叉编译切片。
+// 这里只造**容器外壳**——section 表、段头、名字。壳里装什么由调用方给（payload），容器层本来就不该认识 Bun 格式（spec §3.1）。需要真 `.bun` 载荷做端到端集成的，用本文件下方的 syntheticSfx（壳里装一个结构合法的 Bun module graph）。
 
 const PE_DOS_SIZE = 64
 const PE_COFF_HEADER_SIZE = 20

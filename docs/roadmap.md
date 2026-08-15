@@ -111,7 +111,7 @@
 | 当前结果 | 双实现与五版本probe通过；deterministic mock、billed真实模型选择与Git guard正负行为E2E通过；live 2.1.222为6-site patched SHA `c09bcfad…`，matching clean baseline SHA `10caae8f…`，旧5-site activation manifest已按`feature_set_mismatch`进入quarantine |
 | acceptance_oracle | 合法Git registered worktree自动进入；无效路径按真实谓词直接拒绝；4种explicit Git targeting在patched子进程成功而shell chdir负控仍拒绝；JS/Python exact replay一致；live binary可从matching baseline恢复 |
 | 后续触发 | 第二个真实 provider 出现时新增独立 adapter；第二个需要动态 cassette 选择的场景出现时再设计通用 matcher |
-| source_backlinks | `docs/agents/worktree-admission/spec.md` |
+| source_backlinks | 实现见 `lib/patch/targets/claude/worktree-admission.mjs`、契约见 `contract/vectors/worktree-admission-v1`、E2E 见 `test/e2e/worktree_admission/`（原 spec 属开发过程材料，按文档政策未入库） |
 
 ## 跨实现语义
 

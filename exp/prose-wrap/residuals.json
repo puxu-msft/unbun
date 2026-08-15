@@ -1976,7 +1976,7 @@
       "file": "exp/probe-module-graph.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "结论沉淀在 docs/FINDINGS-phase0.md，本脚本是复现证据的可执行探针：",
+      "next": "结论沉淀在 docs/bun-sfx-format.md，本脚本是复现证据的可执行探针：",
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
@@ -1984,7 +1984,7 @@
     {
       "file": "exp/probe-module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "结论沉淀在 docs/FINDINGS-phase0.md，本脚本是复现证据的可执行探针：",
+      "previous": "结论沉淀在 docs/bun-sfx-format.md，本脚本是复现证据的可执行探针：",
       "next": "cd tools/unbun && bun exp/probe-module-graph.mjs [binary]",
       "occurrence": 0,
       "category": "structural",
@@ -2444,7 +2444,7 @@
       "file": "lib/extract.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（FINDINGS-phase0.md P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
+      "next": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（phase-0 findings P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
@@ -2452,7 +2452,7 @@
     {
       "file": "lib/extract.mjs",
       "kind": "js-line-comment-break",
-      "previous": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（FINDINGS-phase0.md P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
+      "previous": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（phase-0 findings P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
@@ -2533,7 +2533,7 @@
     {
       "file": "lib/extract.mjs",
       "kind": "js-line-comment-break",
-      "previous": "FINDINGS-phase0.md P0-d 真锚：完整 PACKAGE_URL 元数据对象里的 VERSION。minifier 内联多份、",
+      "previous": "phase-0 findings P0-d 真锚：完整 PACKAGE_URL 元数据对象里的 VERSION。minifier 内联多份、",
       "next": "值一致，取首个即可。命中即取，否则 null（通用 SFX / 未来布局变动 → best-effort，不阻塞）。",
       "occurrence": 0,
       "category": "intentional-boundary",
@@ -2723,7 +2723,7 @@
       "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "边界全来自 **module-graph 精确 blob 偏移/长度 + ELF section 元数据**——engine=`.text+.rodata`， `.bun` 内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，`.bun` 剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 exp/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
+      "next": "边界全来自 **module-graph 精确 blob 偏移/长度 + 容器 section 元数据**——engine 与载荷窗口都取容器层归一化的角色（ELF `.text+.rodata`、PE `.text+.rdata`、Mach-O `__TEXT` 三节；载荷在 ELF/PE 是 `.bun`、Mach-O 是 `__BUN,__bun`），载荷内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，载荷剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 archive/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
@@ -2731,7 +2731,7 @@
     {
       "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
-      "previous": "边界全来自 **module-graph 精确 blob 偏移/长度 + ELF section 元数据**——engine=`.text+.rodata`， `.bun` 内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，`.bun` 剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 exp/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
+      "previous": "边界全来自 **module-graph 精确 blob 偏移/长度 + 容器 section 元数据**——engine 与载荷窗口都取容器层归一化的角色（ELF `.text+.rodata`、PE `.text+.rdata`、Mach-O `__TEXT` 三节；载荷在 ELF/PE 是 `.bun`、Mach-O 是 `__BUN,__bun`），载荷内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，载荷剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 archive/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
@@ -2920,7 +2920,7 @@
     {
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "按 FINDINGS-phase0.md 的实测记录布局逐条解码，返回 { entryPointId, blobs }。",
+      "previous": "按 phase-0 实测的记录布局逐条解码，返回 { entryPointId, blobs }。",
       "next": "blob = { name, offset, length, loader, isEntry }：offset/length 是文件内绝对偏移与长度，",
       "occurrence": 0,
       "category": "intentional-boundary",
@@ -5171,7 +5171,7 @@
       "file": "lib/split.mjs",
       "kind": "js-line-comment-break",
       "previous": "Bun `--compile` 的入口 bundle 是一个 `@bun-cjs` 外层 IIFE，体内顶层用两族 minify 后的 helper",
-      "next": "把每个原始模块包成懒初始化 wrapper（FINDINGS-phase0.md P0-c）：",
+      "next": "把每个原始模块包成懒初始化 wrapper（phase-0 findings P0-c）：",
       "occurrence": 0,
       "category": "structural",
       "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
@@ -5179,7 +5179,7 @@
     {
       "file": "lib/split.mjs",
       "kind": "js-line-comment-break",
-      "previous": "把每个原始模块包成懒初始化 wrapper（FINDINGS-phase0.md P0-c）：",
+      "previous": "把每个原始模块包成懒初始化 wrapper（phase-0 findings P0-c）：",
       "next": "- `__esm`（ESM 懒初始化，零参 thunk）：`var X=<esmHelper>(()=>…)`",
       "occurrence": 0,
       "category": "structural",
@@ -9716,7 +9716,7 @@
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
       "previous": "无换行 14 字节（真 trailer 是 \"\\n---- Bun! ----\\n\"）",
-      "next": "实证结构常量（FINDINGS-phase0.md P0-a）——带自证，勿当作永恒真理。",
+      "next": "实证结构常量（phase-0 findings P0-a）——带自证，勿当作永恒真理。",
       "occurrence": 0,
       "category": "structural",
       "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
@@ -12578,7 +12578,7 @@
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "字节级布局权威见 tools/unbun/docs/FINDINGS-phase0.md（Task 0.2 已逆向确证、跨 195/201/205 三版核验）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含该容器格式的 bunfs 前缀 + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
+      "next": "字节级布局权威见 docs/bun-sfx-format.md（Task 0.2 逆向确证、跨 195/201/205 三版核验；原始逆向记录 FINDINGS-phase0.md 属开发过程材料，按 docs/README.md 的分类政策不再入库，下文的 P0-x 与「降级项 #N」是那份记录里的历史编号）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含该容器格式的 bunfs 前缀 + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
@@ -12586,7 +12586,7 @@
     {
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "字节级布局权威见 tools/unbun/docs/FINDINGS-phase0.md（Task 0.2 已逆向确证、跨 195/201/205 三版核验）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含该容器格式的 bunfs 前缀 + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
+      "previous": "字节级布局权威见 docs/bun-sfx-format.md（Task 0.2 逆向确证、跨 195/201/205 三版核验；原始逆向记录 FINDINGS-phase0.md 属开发过程材料，按 docs/README.md 的分类政策不再入库，下文的 P0-x 与「降级项 #N」是那份记录里的历史编号）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含该容器格式的 bunfs 前缀 + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
@@ -12902,7 +12902,7 @@
       "file": "test/fixtures/containers.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "这里只造**容器外壳**——section 表、段头、名字。壳里装什么由调用方给（payload），容器层本来就不该认识 Bun 格式（spec §3.1）。需要真 `.bun` 载荷做端到端集成的，用 test/fixtures/bun-payloads/ 下那几百字节的真实交叉编译切片。",
+      "next": "这里只造**容器外壳**——section 表、段头、名字。壳里装什么由调用方给（payload），容器层本来就不该认识 Bun 格式（spec §3.1）。需要真 `.bun` 载荷做端到端集成的，用本文件下方的 syntheticSfx（壳里装一个结构合法的 Bun module graph）。",
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
@@ -13293,6 +13293,33 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "已提取的 app.js：直接读文件当 app。version 从 **app 正文的权威锚**解析（parseVersion 的 P0-d 锚，与二进制分支同一真相源），无锚 → null 让 outdirName 回落 basename。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "曾经从文件名猜（`basename` 去掉 `.js`），对最常见的 `app.js` 得到字面 `\"app\"`，再被 outdirName 的 semver 校验拒掉——`unbun split <dir>/app.js` 因此**必然**失败。改用正文锚顺带修好一致性：同一二进制的 `extract <bin>` 与 `split <dir>/app.js` 现在落进同一个 `claude-code-<version>/`，下游 rebuild/diff 找得到配套目录（E3 = A4 扩展到 app.js 输入分支）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "app.js 输入 → version 从 **app 正文的权威锚**解析，与 extract 对同一二进制解出的值一致。",
+      "next": "这条断言曾写作 `toBe('app')`——把「从文件名 basename 推 version」这个缺陷固化成了预期：对 `app.js` 推出字面 'app'，再被 outdirName 的 semver 校验拒掉，使 `unbun split <dir>/app.js`必然失败（本用例传了显式 outdir，绕过 outdirName，故当时没暴露）。回归见 test/cli-split-naming.test.mjs。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     }
   ]
 }
