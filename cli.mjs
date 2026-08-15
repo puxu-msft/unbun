@@ -325,7 +325,32 @@ export function runDiff({ a, b, outdir } = {}) {
 // 用 execFileSync 数组参数（**无 shell**）跑 bun：appJs/out 路径含 `$(...)` / 反引号 / `$VAR` 等 shell 元字符也不被求值（注入面消失；同 extract 的 strings 教训，绝不拼 shell 字符串）。
 //
 // 已知局限（原生依赖）：纯 app.js（无外部原生依赖）可无损 round-trip；`bun --compile` 会内联 `with {type:'file'}` 资产，但**不处理 app.js 直接 require 的外部 `.node` 路径**。真 claude 的 app.js 引用 2 个 napi 原生模块（image-processor.node 等），其 round-trip 需连带原生资产、属 gitignored smoke，不在本命令的纯 app.js round-trip 契约内（见 unbun docs / task 5.1 report 局限）。
-export function runRebuild({ input, out } = {}) {
+// Bun 交叉编译目标名，形如 `bun-<os>-<arch>[-<variant>]`（bun-windows-x64、bun-darwin-arm64、
+// bun-linux-x64-musl、bun-linux-arm64-baseline …）。在入口就校验：坏 target 直接丢给 bun 只会得到
+// 一条埋在构建输出里的错，不如在这里说清楚。
+const BUN_TARGET = /^bun-[a-z0-9]+-[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+// rebuildArgs({ appJs, out, target }) → bun build 的 argv（纯函数，便于单测命令构造本身）。
+export function rebuildArgs({ appJs, out, target = null }) {
+  const args = ['build', '--compile', appJs, '--outfile', out]
+  if (target != null) {
+    if (typeof target !== 'string' || !BUN_TARGET.test(target)) {
+      throw new Error(`rebuild: invalid --target ${JSON.stringify(target)} (expected e.g. bun-linux-x64, bun-windows-x64, bun-darwin-arm64)`)
+    }
+    args.push(`--target=${target}`)
+  }
+  return args
+}
+
+// bun 为 windows target 自动补 `.exe`：`--outfile out` 实际产出 `out.exe`。
+// 不认这条，chmod 与「产物在哪」的提示都会指向一个不存在的路径。
+export function rebuiltArtifactPath(out, exists = existsSync) {
+  if (exists(out)) return out
+  if (exists(`${out}.exe`)) return `${out}.exe`
+  return out
+}
+
+export function runRebuild({ input, out, target = null } = {}) {
   if (!input) throw new Error('rebuild: missing input (appdir or app.js path)')
   // 输入判别：以 `.js` 结尾 → 直接当 app.js；否则视作 extract 产物目录、补 `<dir>/app.js`。
   let appJs, appdir
@@ -339,12 +364,15 @@ export function runRebuild({ input, out } = {}) {
   if (!existsSync(appJs)) throw new Error(`rebuild: app.js not found: ${appJs}`)
   out = (out || join(appdir, 'rebuilt')).replace(/\/$/, '')
   mkdirSync(dirname(out), { recursive: true }) // out 父目录可能不存在（写到新位置）
-  console.error(`[rebuild] bun build --compile ${appJs} → ${out}`)
+  const args = rebuildArgs({ appJs, out, target }) // target 非法在此 fail-fast，先于建目录之外的任何副作用
+  console.error(`[rebuild] bun ${args.join(' ')}`)
   // execFileSync 数组参数、无 shell：路径不经 shell quoting（注入面消失，见函数头说明）。
-  execFileSync('bun', ['build', '--compile', appJs, '--outfile', out], { stdio: ['ignore', 'inherit', 'inherit'] })
-  chmodSync(out, 0o755) // 保执行位（round-trip 要能被 spawn 跑）
-  console.error(`[rebuild] rebuilt ${out}（提示：启动较慢；round-trip oracle：跑得起来 ⇒ 抽取无损）`)
-  return { out, appJs }
+  execFileSync('bun', args, { stdio: ['ignore', 'inherit', 'inherit'] })
+  const artifact = rebuiltArtifactPath(out)
+  chmodSync(artifact, 0o755) // 保执行位（round-trip 要能被 spawn 跑）
+  const note = target ? `（交叉编译到 ${target}，本机可能跑不起来）` : '（提示：启动较慢；round-trip oracle：跑得起来 ⇒ 抽取无损）'
+  console.error(`[rebuild] rebuilt ${artifact}${note}`)
+  return { out: artifact, appJs, target }
 }
 
 // ── cc: 运行时内省（唯一会**跑目标**的命令族；只对副本打桩+跑，对 live 二进制只读）──────────
@@ -580,16 +608,26 @@ export async function dispatch(argv) {
       // cc <patch|patch-loader-hook|run|introspect> <bin> [flags]。patch 就地改写 live；其余只对副本/只读。
       await runCc(argv.slice(3))
       return
-    case 'rebuild':
-      // rebuild <appdir|app.js> [out]。round-trip 完整性 oracle：bun build --compile 反向重打包。
-      // 缺输入 → 用法提示 + 非零退出。
-      if (!argv[3]) {
-        console.error('usage: unbun rebuild <appdir|app.js> [out]')
+    case 'rebuild': {
+      // rebuild <appdir|app.js> [out] [--target <bun-target>]。round-trip 完整性 oracle：
+      // bun build --compile 反向重打包。--target 交叉编译到别的平台（从 PE/Mach-O 产物提取后
+      // 重打包时需要；缺省仍是宿主平台，行为不变）。缺输入 → 用法提示 + 非零退出。
+      const rest = argv.slice(3)
+      const targetAt = rest.findIndex((a) => a === '--target' || a.startsWith('--target='))
+      let target = null
+      if (targetAt >= 0) {
+        const raw = rest[targetAt]
+        target = raw.startsWith('--target=') ? raw.slice('--target='.length) : rest[targetAt + 1]
+        rest.splice(targetAt, raw.startsWith('--target=') ? 1 : 2)
+      }
+      if (!rest[0]) {
+        console.error('usage: unbun rebuild <appdir|app.js> [out] [--target <bun-target>]')
         process.exitCode = 1
         return
       }
-      runRebuild({ input: argv[3], out: argv[4] || undefined })
+      runRebuild({ input: rest[0], out: rest[1] || undefined, target })
       return
+    }
     default:
       if (PLACEHOLDER.has(cmd)) {
         console.error(`[unbun] '${cmd}' not yet implemented`)
