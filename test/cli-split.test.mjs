@@ -24,9 +24,12 @@ afterAll(() => {
 
 // 读 257MB binary + 权威切 ~19MB 一次，缓存 app 供各例复用（split 内部仍解析一次 ~19MB，可接受）。
 let app
+let appVersion
 // hook 超时同 `test/split.test.mjs` 的说明：冷启动重活不该受 5 秒默认 hook 超时约束。
 beforeAll(() => {
-  app = extractApp(defaultBinary()).app
+  const extracted = extractApp(defaultBinary())
+  app = extracted.app
+  appVersion = extracted.version // 独立 oracle：extract 对同一二进制解出的 version
 }, 120_000)
 
 const smallBundle = (handles) => `(function(exports){var h=(e,t)=>()=>(e&&(t=e(e=0)),t);var ${handles.map((h, i) => `${h}=h(()=>${i})`).join(',')};})`
@@ -111,6 +114,8 @@ test('split：写 per-module 文件 + index.json（count 自洽、文件都在�
     expect(() => Parser.parse(content, { ecmaVersion: 'latest' })).not.toThrow()
   }
 
-  // app.js 输入 → version 从 basename 推得（'app'）
-  expect(index.version).toBe('app')
+  // app.js 输入 → version 从 **app 正文的权威锚**解析，与 extract 对同一二进制解出的值一致。
+  // 这条断言曾写作 `toBe('app')`——把「从文件名 basename 推 version」这个缺陷固化成了预期：对 `app.js` 推出字面 'app'，再被 outdirName 的 semver 校验拒掉，使 `unbun split <dir>/app.js`必然失败（本用例传了显式 outdir，绕过 outdirName，故当时没暴露）。回归见 test/cli-split-naming.test.mjs。
+  expect(index.version).toBe(appVersion)
+  expect(appVersion).toMatch(/^\d+\.\d+\.\d+/)
 }, 30_000)

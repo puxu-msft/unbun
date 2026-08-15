@@ -15,7 +15,7 @@ import { dirname, join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultBinary, readBinary, bufferReader } from './lib/bun-binary.mjs'
 import { parseModuleGraph } from './lib/module-graph.mjs'
-import { extractApp, versionFromBlobs } from './lib/extract.mjs'
+import { extractApp, versionFromBlobs, parseVersion } from './lib/extract.mjs'
 import { outdirName, refsOutdir, uniqueAssetName } from './lib/naming.mjs'
 import { splitModules } from './lib/split.mjs'
 import { beautify } from './lib/beautify.mjs'
@@ -126,10 +126,12 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
   if (app == null) {
     input = input || defaultBinary()
     if (input.endsWith('.js')) {
-      // 已提取的 app.js：直接读文件当 app。version 从 basename 推得（无权威锚 → best-effort）。
+      // 已提取的 app.js：直接读文件当 app。version 从 **app 正文的权威锚**解析（parseVersion 的 P0-d 锚，与二进制分支同一真相源），无锚 → null 让 outdirName 回落 basename。
+      //
+      // 曾经从文件名猜（`basename` 去掉 `.js`），对最常见的 `app.js` 得到字面 `"app"`，再被 outdirName 的 semver 校验拒掉——`unbun split <dir>/app.js` 因此**必然**失败。改用正文锚顺带修好一致性：同一二进制的 `extract <bin>` 与 `split <dir>/app.js` 现在落进同一个 `claude-code-<version>/`，下游 rebuild/diff 找得到配套目录（E3 = A4 扩展到 app.js 输入分支）。
       console.error(`[split] reading app.js ${input}`)
       app = readFileSync(input, 'utf8')
-      version = version ?? basename(input).replace(/\.js$/, '')
+      version = version ?? parseVersion(app)
     } else {
       // 二进制：走 extractApp 权威切 app bundle + 版本锚。
       console.error(`[split] reading ${input}`)
@@ -138,7 +140,7 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
       version = version ?? ex.version
     }
   }
-  // E3 = A4：默认 outdir 统一走 outdirName（version || basename），不再自造字面 'app' 回落。version 已在上面从权威锚（二进制）或 basename(app.js) 推出；仍为空时 outdirName 回落 basename(input)（app.js / 二进制路径均合理），纯内存 app（无 input、无 version）才落到字面 'app'（无路径可 basename）。
+  // E3 = A4：默认 outdir 统一走 outdirName（version || basename），不再自造字面 'app' 回落。version 已在上面从权威锚解析（两个输入分支同源）；无锚时 outdirName 回落 basename(input)（app.js / 二进制路径均合理），纯内存 app（无 input、无 version）才落到字面 'app'（无路径可 basename）。
   const { modules, helpers } = splitModules(app)
   outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(input || 'app', version), 'modules')).replace(/\/$/, '')
   mkdirSync(dirname(outdir), { recursive: true })
