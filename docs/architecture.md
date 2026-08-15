@@ -12,7 +12,7 @@
 
 unbun 包含三个并列子系统：
 
-1. **通用 Bun SFX 静态工具**：`extract`、`assets`、`split`、`layout`、`diff` 和 `rebuild`。静态命令只读取目标文件，不执行目标二进制。
+1. **通用 Bun SFX 静态工具**：`extract`、`assets`、`split`、`layout`、`diff` 和 `rebuild`。静态命令只读取目标文件，不执行目标二进制，并接受三种容器格式（ELF、PE32+、Mach-O）。
 2. **Claude Code 只读运行时内省**：`cc run`、`cc introspect` 和 `cc patch-loader-hook`。它们复制目标、对副本打等长 loader-hook 桩并运行副本；live binary 保持只读。
 3. **Claude Code 双实现补丁管理器**：JavaScript/Bun 的 `unbun cc` 与 Python 的 `ccpatch`。两套实现各自实现 feature、probe、store、transaction、CLI 和 TUI，只通过共享 contract 与磁盘 store 互操作。
 
@@ -21,7 +21,7 @@ unbun 包含三个并列子系统：
 | 组件 | 位置 | 职责 |
 |---|---|---|
 | CLI 分发 | `cli.mjs` | 路由通用命令和 `cc` 命名空间 |
-| ELF／raw reader | `lib/bun-binary.mjs`、`lib/io/`、`lib/patch/io/` | 提供按需字节读取和 ELF metadata |
+| 容器／raw reader | `lib/containers/`、`lib/bun-binary.mjs`、`lib/io/`、`lib/patch/io/` | 提供按需字节读取，以及 ELF／PE32+／Mach-O 的 section 与归一化角色 |
 | Bun module graph | `lib/module-graph.mjs` | 定位 trailer、解码 blob 记录并自证边界 |
 | 静态工具 | `lib/extract.mjs`、`lib/split.mjs`、`lib/layout.mjs`、`lib/diff.mjs` | 生成 app、模块、布局和结构 diff |
 | JS patch manager | `lib/patch/` | JavaScript feature、store、transaction、CLI、Ink TUI |
@@ -33,7 +33,7 @@ unbun 包含三个并列子系统：
 
 ```mermaid
 flowchart TD
-  binary["Bun SFX binary"] --> reader["raw/ELF reader"]
+  binary["Bun SFX binary<br/>ELF / PE32+ / Mach-O"] --> reader["raw reader + container parser"]
   reader --> graph["StandaloneModuleGraph decoder"]
   graph --> extract["extract entry bundle"]
   graph --> assets["extract non-entry blobs"]
@@ -45,7 +45,9 @@ flowchart TD
   index --> diff["structural diff"]
 ```
 
-`split.mjs` 消费已经提取的 app 源，不静态依赖 `extract.mjs`；`cli.mjs` 负责编排二进制输入的完整数据流。格式知识只定居在 module graph 层，下游不重复解码原始记录。
+`split.mjs` 消费已经提取的 app 源，不静态依赖 `extract.mjs`；`cli.mjs` 负责编排二进制输入的完整数据流。
+
+格式知识分两层且互不越界：容器层（`lib/containers/`）只回答「具名字节区间在哪」，不认识 trailer、`Offsets` 或 blob；Bun 格式知识只定居在 module graph 层，下游不重复解码原始记录。加入一种新容器格式因此只需触碰容器层与一张按格式索引的 profile 表。
 
 ## 双实现边界
 

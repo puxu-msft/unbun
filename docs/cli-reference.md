@@ -28,9 +28,13 @@ uv run --directory python/cc-patch ccpatch <command>
 | `split [bin\|app.js] [outdir]` | 二进制或 app 源 | `modules/*.js`、`index.json` | 否 |
 | `layout [bin] [outdir]` | Bun SFX | 人类表格、`layout.json` | 否 |
 | `diff <A> <B> [outdir]` | 两份 split index／目录 | `diff.json` | 否 |
-| `rebuild <appdir\|app.js> [out]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
+| `rebuild <appdir\|app.js> [out] [--target T]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
 
 未显式传 `bin` 时，Claude 专属工作流可回落到当前 `claude` 安装；自动化和安全审计应显式传入路径。
+
+静态命令接受 ELF、PE32+ 和 Mach-O 三种容器格式的 Bun SFX，按 magic 自动分派；三者均不匹配时报出实际 magic 与支持列表。Mach-O fat/universal 与 32 位输入被显式拒绝并提示先 `lipo -thin`。
+
+`rebuild` 缺省为宿主平台重打包。`--target <bun-target>`（如 `bun-windows-x64`、`bun-darwin-arm64`）透传给 `bun build --compile`，用于从 PE 或 Mach-O 产物提取后重打包回原平台；Bun 会为 windows target 自动补 `.exe`，命令输出报告的是实际产物路径。
 
 ## Claude 只读内省命令
 

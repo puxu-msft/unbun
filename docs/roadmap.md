@@ -46,6 +46,19 @@
 
 ## Feature 与兼容性
 
+### `macho-napi-head-evidence`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `platform-evidence` |
+| state | `blocked` |
+| topic | `bun-sfx-tooling` |
+| 当前行为 | 容器解析、bunfs 前缀与非 napi blob 已由真实交叉编译 Mach-O 产物验证；napi blob 头检查取 Mach-O magic（`\xcf\xfa\xed\xfe`／`\xfe\xed\xfa\xcf`）属推断，无携带 napi blob 的真实 Mach-O 样本 |
+| 临时边界 | 该检查按推断值实施并 fail-loud；文档明写未验证，不得表述为已证明。ELF 与 PE 两侧均有真实产物证据（PE 来自 Claude 2.1.233 `claude.exe` 的两个 `.node` blob） |
+| 下一动作 | 取得任一含内嵌 `.node` 的真实 macOS Bun SFX——真实 Claude macOS 产物，或在具备 darwin 原生模块的环境交叉编译——比对 napi blob 头字节 |
+| acceptance_oracle | 真实 Mach-O 产物的 napi blob 头与 `FORMAT_PROFILES.macho.nativeHeads` 一致；定向 mutation 能让对应用例变红 |
+| source_backlinks | `docs/bun-sfx-format.md` 的「随目标平台分化的两处格式知识」；实现见 `lib/module-graph.mjs` |
+
 ### `channels-source-exec-dependency`
 
 | 字段 | 值 |

@@ -13,7 +13,7 @@
 | 层次 | 主要位置 | 证明内容 |
 |---|---|---|
 | Unit | `test/*.test.mjs`、Python `tests/test_*.py` | Parser、feature、store、transaction、CLI model 等局部行为 |
-| Fixtures | `test/fixtures/` | 即时构建的非专有 Bun SFX 和缓存边界 |
+| Fixtures | `test/fixtures/` | 即时构建的非专有 Bun SFX、内存态合成容器和缓存边界 |
 | Feature／transaction | `test/patch/` | JavaScript feature、store、transaction 和 TUI 组件 |
 | Contract | `test/contract/`、Python contract consumption tests | Schemas、vectors、golden、错误和平台能力 |
 | Interop | `test/interop/` | 两个公开 CLI、shared store、snapshot、lock 和 fault 双向消费 |
@@ -43,6 +43,18 @@ Golden 和 vector expected 不在日常测试中由被测实现生成。同实�
 ### Positive Control
 
 否定式断言先证明 pattern、fixture 或屏幕 oracle 能命中已知坏样本。Known-bad corpus 继续执行归档的一代实现；PTY harness 有真实 overflow positive control；windowed/full parity 的测试先证明 sites 非空。
+
+容器格式测试同样受此约束：合成 PE/Mach-O 与合成 SFX 由本仓库构造，与解析器同源，故每条不变量都配一个「只改一个字段」的定向 mutation，先证明能打红再采信其绿。
+
+### 同源合成件的独立对冲
+
+合成 fixture 快、离线、可细粒度打红，但它与被测解析器出自同一理解，可能对同一误解一起错、一起绿。容器格式一层因此额外用 Bun 自己产出的真实交叉编译产物复核：
+
+```bash
+UNBUN_CROSS_FIXTURES=1 bun test test/cross-format-e2e.test.mjs
+```
+
+它对 `bun-linux-x64`、`bun-windows-x64`、`bun-darwin-arm64`、`bun-darwin-x64` 四个目标跑完整静态链路（容器识别、模块图解码、layout 分账、入口提取）。默认不跑：每个产物 60–100MB，且首次需联网拉对应目标的 Bun 运行时（约 20–40MB）。未设开关时测试显式列为 skipped 并打印开启方式，不静默通过冒充已覆盖。产物走与 `mini` 相同的内容寻址缓存，键含 target。
 
 ### 失败归因
 
@@ -100,7 +112,7 @@ Clean 正控必须真实触发 sweep 并删除受控旧 fixture。Patched 侧必
 - Source manifest 绑定迁移前 committed bytes、H2 ranges 和 section hashes。
 - Long-term docs gate 检查 links、navigation、archive complement、命名和局部入口。
 - Migration gate 检查 source/disposition、机器资产和开放事项补集。
-- Prose gate 使用 parser ranges 和 `scripts/prose-wrap-residuals/` 中三份 required ledgers，不把作者意图伪装成机械可判定事实；缺任一 ledger、出现 unledgered finding、stale fingerprint 或 immutable mismatch 都失败。
+- Prose gate 使用 parser ranges 和 `exp/prose-wrap/residuals.json` 这份单一 required ledger，不把作者意图伪装成机械可判定事实；ledger 缺失、出现 unledgered finding、stale fingerprint 或 immutable mismatch 都失败。该 ledger 本身被 `exp/prose-wrap/immutable-baseline.json` 按 hash 钉住，合法变更必须在同一提交内一并更新 baseline。
 - 文档路径迁移必须在同一 index transaction 更新 residual 内路径、scope、tracked roster 和 immutable baseline；四面任一漏接都由 mutation 拒绝。
 - Section-to-target 语义保全由独立 reviewer 全量复核，不由 checker 自证。
 
