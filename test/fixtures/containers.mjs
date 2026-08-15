@@ -190,3 +190,163 @@ function writeU64(buf, off, value, bigEndian) {
   if (bigEndian) buf.writeBigUInt64BE(BigInt(value), off)
   else buf.writeBigUInt64LE(BigInt(value), off)
 }
+
+// ── 完整合成 SFX ─────────────────────────────────────────────────────────────
+//
+// 上面的构造器只造容器外壳。这里再往壳里装一个**结构合法的 Bun module graph**，产出可直接落盘、
+// 走完 readBinary → parseModuleGraph → extract/layout 全链路的合成 SFX。
+//
+// 为什么值得造：真实交叉编译产物每个 60–100MB 且首次需联网下载目标运行时（见 P5 的 opt-in 路径）。
+// 合成 SFX 只有几 KB、离线、确定性，足以覆盖「三格式的 layout 分账与入口提取」这类集成不变量。
+// 它**不能**替代真实产物——合成件与解析器同源，故 P5 的真实交叉编译端到端是必要的独立对冲。
+
+const BUNFS_PREFIX = { elf: '/$bunfs/root/', pe: 'B:/~BUN/root/', macho: '/$bunfs/root/' }
+const NATIVE_HEAD = { elf: '\x7fELF\x02\x01\x01\x00', pe: 'MZ\x90\x00\x03\x00\x00\x00', macho: '\xcf\xfa\xed\xfe\x0c\x00\x00\x01' }
+
+// 组装 graph 区（记录/Offsets/trailer 全部相对区首，区首即 graph_base）。
+// 返回 { bytes, blobs }，blobs 是相对区首的偏移，调用方加上 section 起点即得绝对偏移。
+export function buildBunGraph({ format = 'elf', version = null, withNative = true } = {}) {
+  const prefix = BUNFS_PREFIX[format]
+  const versionAnchor = version
+    ? `PACKAGE_URL:"@anthropic-ai/claude-code",README_URL:"https://example.invalid",VERSION:"${version}"`
+    : ''
+  const modules = [
+    { name: `${prefix}cli.js`, body: `// @bun @bun-cjs\n${versionAnchor}\nexport{};`, loader: 1 },
+    { name: `${prefix}chart.min.js`, body: '/*! legal banner */\nvoid 0;', loader: 5 },
+  ]
+  if (withNative) modules.push({ name: `${prefix}image.node`, body: NATIVE_HEAD[format], loader: 10 })
+
+  // 先铺名字与内容，再放记录数组、Offsets 头、trailer。
+  const chunks = []
+  let cursor = 0
+  const place = (text) => {
+    const bytes = Buffer.from(text, 'latin1')
+    const at = cursor
+    chunks.push({ at, bytes })
+    cursor += bytes.length
+    return { off: at, len: bytes.length }
+  }
+  const placed = modules.map((m) => ({ ...m, nameAt: place(m.name), bodyAt: place(m.body) }))
+
+  const recordsStart = cursor
+  const recordsLen = placed.length * 52
+  const osRel = recordsStart + recordsLen
+  const trailerRel = osRel + 32
+  const regionLen = trailerRel + 16
+
+  const bytes = Buffer.alloc(regionLen)
+  for (const c of chunks) c.bytes.copy(bytes, c.at)
+
+  placed.forEach((m, i) => {
+    const rec = recordsStart + i * 52
+    bytes.writeUInt32LE(m.nameAt.off, rec)
+    bytes.writeUInt32LE(m.nameAt.len, rec + 4)
+    bytes.writeUInt32LE(m.bodyAt.off, rec + 8)
+    bytes.writeUInt32LE(m.bodyAt.len, rec + 12)
+    bytes[rec + 49] = m.loader
+  })
+
+  bytes.writeBigUInt64LE(BigInt(osRel), osRel) // byte_count：区首到 Offsets 头，即 graph_base 的推导依据
+  bytes.writeUInt32LE(recordsStart, osRel + 8)
+  bytes.writeUInt32LE(recordsLen, osRel + 12)
+  bytes.writeUInt32LE(0, osRel + 16) // entry_point_id
+  Buffer.from('\n---- Bun! ----\n', 'latin1').copy(bytes, trailerRel)
+
+  return {
+    bytes,
+    blobs: placed.map((m, i) => ({ name: m.name, off: m.bodyAt.off, length: m.bodyAt.len, isEntry: i === 0 })),
+  }
+}
+
+// syntheticSfx({ format, version }) → { bytes, bunOff, graph, engineBytes }
+// engineBytes 是 engine 角色各 section 长度之和，供 layout 分账断言当独立 oracle。
+export function syntheticSfx({ format = 'elf', version = null, bunPadding = 0 } = {}) {
+  const graph = buildBunGraph({ format, version })
+  const textSize = 256
+  const rodataSize = 128
+  const build = { elf: elfSfx, pe: peSfx, macho: machoSfx }[format]
+  if (!build) throw new Error(`syntheticSfx: unknown format ${format}`)
+  const out = build({ graph, textSize, rodataSize, bunPadding })
+  return { ...out, graph, engineBytes: textSize + rodataSize }
+}
+
+function elfSfx({ graph, textSize, rodataSize }) {
+  const names = '\0.text\0.rodata\0.bun\0.shstrtab\0'
+  const nameIdx = { '.text': 1, '.rodata': 7, '.bun': 15, '.shstrtab': 20 }
+  const textOff = 512
+  const rodataOff = textOff + textSize
+  const bunOff = rodataOff + rodataSize
+  const strOff = bunOff + graph.bytes.length
+  const shoff = strOff + names.length
+  const entries = [
+    { name: '.text', off: textOff, size: textSize },
+    { name: '.rodata', off: rodataOff, size: rodataSize },
+    { name: '.bun', off: bunOff, size: graph.bytes.length },
+    { name: '.shstrtab', off: strOff, size: names.length },
+  ]
+  const bytes = Buffer.alloc(shoff + entries.length * 64)
+  bytes[0] = 0x7f; bytes[1] = 0x45; bytes[2] = 0x4c; bytes[3] = 0x46; bytes[4] = 2
+  bytes.writeBigUInt64LE(BigInt(shoff), 0x28)
+  bytes.writeUInt16LE(64, 0x3a)
+  bytes.writeUInt16LE(entries.length, 0x3c)
+  bytes.writeUInt16LE(3, 0x3e) // shstrndx → .shstrtab
+  bytes.fill(0x90, textOff, textOff + textSize)
+  bytes.fill(0x41, rodataOff, rodataOff + rodataSize)
+  graph.bytes.copy(bytes, bunOff)
+  Buffer.from(names, 'latin1').copy(bytes, strOff)
+  entries.forEach((s, i) => {
+    const e = shoff + i * 64
+    bytes.writeUInt32LE(nameIdx[s.name], e)
+    bytes.writeUInt32LE(1, e + 4) // SHT_PROGBITS
+    bytes.writeBigUInt64LE(BigInt(s.off), e + 0x18)
+    bytes.writeBigUInt64LE(BigInt(s.size), e + 0x20)
+  })
+  return { bytes, bunOff }
+}
+
+function peSfx({ graph, textSize, rodataSize, bunPadding }) {
+  const textOff = 1024
+  const rodataOff = textOff + textSize
+  const bunOff = rodataOff + rodataSize
+  // .bun 的 SizeOfRawData 带零填充，VirtualSize 才是真载荷长度——真实 claude.exe 就是这样（452 字节填充）
+  const bunRaw = graph.bytes.length + bunPadding
+  const bytes = peWithSections({
+    sections: [
+      { name: '.text', rawPtr: textOff, rawSize: textSize, virtualSize: textSize, virtualAddress: 4096 },
+      { name: '.rdata', rawPtr: rodataOff, rawSize: rodataSize, virtualSize: rodataSize, virtualAddress: 8192 },
+      { name: '.bun', rawPtr: bunOff, rawSize: bunRaw, virtualSize: graph.bytes.length, virtualAddress: 12288, body: graph.bytes },
+    ],
+    totalSize: bunOff + bunRaw,
+  })
+  bytes.fill(0x90, textOff, textOff + textSize)
+  bytes.fill(0x41, rodataOff, rodataOff + rodataSize)
+  graph.bytes.copy(bytes, bunOff)
+  return { bytes, bunOff }
+}
+
+function machoSfx({ graph, textSize, rodataSize }) {
+  const textOff = 1024
+  const cstringOff = textOff + textSize
+  const constOff = cstringOff + rodataSize
+  const bunOff = constOff + 64
+  const bytes = machoWithSegments({
+    segments: [
+      {
+        name: '__TEXT',
+        fileoff: 0,
+        filesize: bunOff,
+        sections: [
+          { name: '__text', offset: textOff, size: textSize },
+          { name: '__cstring', offset: cstringOff, size: rodataSize },
+          { name: '__const', offset: constOff, size: 0 },
+        ],
+      },
+      { name: '__BUN', fileoff: bunOff, filesize: graph.bytes.length, sections: [{ name: '__bun', offset: bunOff, size: graph.bytes.length }] },
+    ],
+    totalSize: bunOff + graph.bytes.length,
+  })
+  bytes.fill(0x90, textOff, textOff + textSize)
+  bytes.fill(0x41, cstringOff, cstringOff + rodataSize)
+  graph.bytes.copy(bytes, bunOff)
+  return { bytes, bunOff }
+}
