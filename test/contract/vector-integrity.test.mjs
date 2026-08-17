@@ -58,6 +58,7 @@ const REQUIRED_COVERAGE = {
     'channels:essential-feature-flag-missing',
     'channels:permissions-absent',
     'channels:cap-strip-absent',
+    'channels:cap-strip-era-disjunct-2.1.222',
     'channels:best-effort-clean',
     'channels:best-effort-patched',
     'channels:best-effort-mixed',

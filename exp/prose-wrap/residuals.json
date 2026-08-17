@@ -12438,6 +12438,33 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束；单换行是允许保留的语义边界。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "翻转点若靠自由文本搜索，这三类合法输入会让它选错字节或静默失效。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "锚点在而条件读不懂时必须响亮 unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "锚点在而条件读不懂时必须响亮 unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
     }
   ]
 }

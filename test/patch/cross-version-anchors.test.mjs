@@ -15,12 +15,24 @@ import { probeClaudeBinary } from '../../lib/patch/targets/claude/probe.mjs'
 // 拿多个真实版本跑同一套探测。本文件把这条手段固化成回归。
 const VERSIONS_ROOT = '/home/xp/.local/share/claude/versions'
 
+// 版本必须按数字段比较。默认 `.sort()` 是字典序，会把 `2.1.100` 排在 `2.1.99` 之前、`2.10.0` 排在 `2.9.0` 之前；一旦补丁号进位，「最新已装 build」就会选中旧版本，而本闸门的唯一职责恰恰是盯住最新 build 上的文法漂移。
+export function compareVersions(left, right) {
+  const leftParts = left.split('.').map(Number)
+  const rightParts = right.split('.').map(Number)
+  for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index++) {
+    const difference = (leftParts[index] ?? 0) - (rightParts[index] ?? 0)
+    if (difference !== 0) return difference
+  }
+  return 0
+}
+
 function installedVersions() {
   if (!existsSync(VERSIONS_ROOT)) return []
   return readdirSync(VERSIONS_ROOT, { withFileTypes: true })
     .filter((entry) => entry.isFile() && /^\d+(?:\.\d+)+$/.test(entry.name))
-    .map((entry) => path.join(VERSIONS_ROOT, entry.name))
-    .sort()
+    .map((entry) => entry.name)
+    .sort(compareVersions)
+    .map((name) => path.join(VERSIONS_ROOT, name))
 }
 
 const versions = installedVersions()
@@ -33,6 +45,14 @@ function newestVersion() {
 
 describe('cross-version anchor stability', () => {
   const newest = newestVersion()
+
+  test('orders versions numerically, not lexicographically', () => {
+    expect(['2.1.99', '2.1.100'].sort(compareVersions)).toEqual(['2.1.99', '2.1.100'])
+    expect(['2.10.0', '2.9.0'].sort(compareVersions)).toEqual(['2.9.0', '2.10.0'])
+    expect(['2.1.100', '2.1.99'].sort(compareVersions).at(-1)).toBe('2.1.100')
+    // 默认排序在同一组输入上是错的；这条正控证明上面断的不是恒真式。
+    expect(['2.1.99', '2.1.100'].sort().at(-1)).toBe('2.1.99')
+  })
 
   test.skipIf(newest === null)('every declared site kind is observed on the newest installed build', () => {
     const probe = probeClaudeBinary(newest)

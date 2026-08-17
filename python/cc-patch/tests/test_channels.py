@@ -109,6 +109,32 @@ def test_locates_capability_strip_through_era_disjunct_added_in_2_1_222():
     assert channels.locate_capability_strip_sites(data) == sites
 
 
+@pytest.mark.parametrize(
+    ("label", "support"),
+    [
+        ("era-first", '["claude/channel"]&&(!a()||check()&&!era()))delete x["claude/channel"]'),
+        ("string-decoy", '["claude/channel"]&&("decoy||!"&&x||!b()))delete x["claude/channel"]'),
+        ("over-limit", '["claude/channel"]&&(!a()||!b()&&' + "true&&" * 800 + 'true))delete x["claude/channel"]'),
+    ],
+)
+def test_refuses_capability_strip_outside_the_audited_grammar(label, support):
+    """翻转点若靠自由文本搜索，这三类合法输入会让它选错字节或静默失效。
+
+    锚点在而条件读不懂时必须响亮 unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。
+    """
+    data = bytearray(
+        f"{CHANNEL_INPUT['decision_clean']};{CHANNEL_INPUT['support']['essential_clean']};{support}".encode("latin-1")
+    )
+    # 鉴别力正控：锚点必须真的在，否则这条退化成「没有锚点」而不是「锚点在但读不懂」。
+    assert channels.CAP_STRIP_ANCHOR in bytes(data), label
+    assert channels.count_unparsable_capability_strips(data) == 1, label
+    status = channels.FEATURE.detect(bytes(data))
+    assert status.state == "unsupported", label
+    assert channels.CAP_STRIP_UNPARSABLE_CODE in status.detail_codes, label
+    with pytest.raises(ValueError, match=channels.CAP_STRIP_UNPARSABLE_CODE):
+        channels.FEATURE.apply(data)
+
+
 def test_supports_helper_capability_and_preserves_era_gate():
     clean = vector_bundle(CHANNEL_INPUT["helper_era_clean"])
     status = channels.FEATURE.detect(bytes(clean))

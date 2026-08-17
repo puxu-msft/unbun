@@ -34,11 +34,12 @@ BYTE_FALSE = 0x30
 CAP_STRIP_ANCHOR = b'["claude/channel"]&&('
 # 条件闭合后必须紧跟 `)delete`：那个 `)` 关掉外层 `if(`，`delete` 就是被守卫的语句本身。判据是文法而不是右括号个数——2.1.222 起条件新增了第三个析取项 `type==="connected"&&protocolEra==="modern"`，尾部随之从 `)))delete` 变成 `))delete`，而写死括号数的旧守卫从此在所有真机 build 上静默失配。
 CAP_STRIP_BODY = ")delete"
-# 条件体扫描跨度上限，只作 fail-closed 兜底，不参与文法判定。真机条件当前约 86 字节，旧实现那个 80 字节固定窗口本身就是失配的第二个原因。
+# 条件体扫描跨度上限，纯粹是资源上限。达到上限仍未闭合、或条件不符受审计形态时，锚点计入 unparsable 并让整个 feature 报 unsupported——**不能**折叠成 optional absent，那会把「看不懂」伪装成「该版本没有这个站点」。
 CAP_STRIP_MAX_CONDITION = 4096
+CAP_STRIP_UNPARSABLE_CODE = "channels_cap_strip_unparsable"
 PIPE_PAIR = b"||"
 AMP_PAIR = b"&&"
-CAP_STRIP_FLIP = re.compile(r"(?:\|\||&&)!")
+CAP_STRIP_FLIP = re.compile(r"^!\w[\w$]*\(\)(\|\||&&)!")
 
 DOWNSTREAM_GATES = ('kind:"auth"', 'kind:"allowlist"', 'kind:"provider"')
 ESSENTIAL_MISSING_CODE = "channels_essential_site_missing"
@@ -71,9 +72,10 @@ def locate_permissions_flag_sites(data: bytes) -> list[int]:
     return _locate_flag_sites(data, PERMISSIONS_FLAG_PREFIX)
 
 
-def locate_capability_strip_sites(data: bytes) -> list[int]:
-    """定位能力剥离条件里的 ``||``（改成 ``&&`` 即可让 server: 通道的能力不被剥离）。"""
+def _locate_capability_strip(data: bytes) -> tuple[list[int], int]:
+    """返回 (站点偏移列表, 锚点在而条件读不懂的计数)。"""
     sites = []
+    unparsable = 0
     condition_open = len(CAP_STRIP_ANCHOR) - 1
     for off in find_all(data, CAP_STRIP_ANCHOR):
         # 锚点的末字符就是条件的左括号；从它出发做配对匹配，既不数右括号也不量固定字节数。
@@ -81,17 +83,29 @@ def locate_capability_strip_sites(data: bytes) -> list[int]:
             data[off : off + len(CAP_STRIP_ANCHOR) + CAP_STRIP_MAX_CONDITION]
         ).decode("latin-1")
         condition_close = find_matching_delimiter(region, condition_open, "(", ")")
-        if condition_close is None:
+        if condition_close is None or not region.startswith(
+            CAP_STRIP_BODY, condition_close + 1
+        ):
+            unparsable += 1
             continue
-        if not region.startswith(CAP_STRIP_BODY, condition_close + 1):
-            continue
-        # 只在条件体内部找可翻转的那一处，落在守卫之外的 `||!` 不再可能被误选。
+        # 翻转点锚定在条件**开头**：受审计形态恒为 `!IDENT()` 紧跟第一个析取分隔符。自由搜索会选中 era 子句的 `&&!` 或字符串字面量里的假运算符。
         condition = region[condition_open + 1 : condition_close]
-        match = CAP_STRIP_FLIP.search(condition)
+        match = CAP_STRIP_FLIP.match(condition)
         if match is None:
+            unparsable += 1
             continue
-        sites.append(off + condition_open + 1 + match.start())
-    return sites
+        sites.append(off + condition_open + 1 + match.end() - 3)
+    return sites, unparsable
+
+
+def locate_capability_strip_sites(data: bytes) -> list[int]:
+    """定位能力剥离条件里的 ``||``（改成 ``&&`` 即可让 server: 通道的能力不被剥离）。"""
+    return _locate_capability_strip(data)[0]
+
+
+def count_unparsable_capability_strips(data: bytes) -> int:
+    """锚点存在但条件不符受审计文法的数量；大于 0 时该 feature 必须报 unsupported。"""
+    return _locate_capability_strip(data)[1]
 
 
 def find_smallest_enclosing_block(
@@ -408,7 +422,9 @@ def _normalize_slices(windows: list[ProbeSlice | bytes]) -> list[ProbeSlice]:
     ]
 
 
-def _aggregate_status(substates: list[FeatureSubstate]) -> FeatureStatus:
+def _aggregate_status(
+    substates: list[FeatureSubstate], unparsable: int = 0
+) -> FeatureStatus:
     decisions = [site for site in substates if site.identity.startswith("channels:decision:")]
     if not decisions:
         return FeatureStatus(
@@ -432,6 +448,16 @@ def _aggregate_status(substates: list[FeatureSubstate]) -> FeatureStatus:
             sum(site.state != "absent" for site in substates),
             tuple(substates),
             (ESSENTIAL_MISSING_CODE,),
+        )
+    # 锚点在而条件读不懂，与「该版本没有这个站点」是两件事。折叠成 optional absent 会让 apply 照常宣告 patched，而那一处从未被改。
+    if unparsable:
+        return FeatureStatus(
+            "channels",
+            "unsupported",
+            ["capability strip anchor found but its condition does not match the audited grammar"],
+            sum(site.state != "absent" for site in substates),
+            tuple(substates),
+            (CAP_STRIP_UNPARSABLE_CODE,),
         )
 
     details: list[str] = []
@@ -571,7 +597,9 @@ class ChannelsFeature:
         return substates
 
     def detect(self, data: bytes) -> FeatureStatus:
-        return _aggregate_status(self.observe_substates(data))
+        return _aggregate_status(
+            self.observe_substates(data), count_unparsable_capability_strips(data)
+        )
 
     def probe_windows(self, view: bytes) -> list[tuple[int, int]] | None:
         """为决策体和三个支持锚点各开小窗，避免解码锚点之间的无关字节。"""
@@ -623,7 +651,9 @@ class ChannelsFeature:
         if source_size < observed_end:
             raise ValueError("probe slice extends beyond its declared source size")
         present: dict[tuple[str, int, int], FeatureSubstate] = {}
+        unparsable = 0
         for window in normalized:
+            unparsable += count_unparsable_capability_strips(window.data)
             for substate in self.observe_substates(window.data, window.offset):
                 kind = substate.identity.rsplit(":", 1)[0]
                 if substate.state == "absent":
@@ -666,7 +696,7 @@ class ChannelsFeature:
                         essential,
                     )
                 )
-        return _aggregate_status(substates)
+        return _aggregate_status(substates, unparsable)
 
     def replay_substates(
         self,
@@ -741,6 +771,11 @@ class ChannelsFeature:
 
     def apply(self, data: bytearray, log=lambda _message: None) -> int:
         """应用 channels 子集补丁（决策改写 + tengu + permissions + cap-strip）。"""
+        unparsable = count_unparsable_capability_strips(data)
+        if unparsable:
+            raise ValueError(
+                f"FAIL [{CAP_STRIP_UNPARSABLE_CODE}]: capability strip anchor found but its condition does not match the audited grammar"
+            )
         already = len(locate_patched_decision_bodies(data))
         rewritten = apply_decision_rewrite(data)
         if rewritten == 0 and already == 0:

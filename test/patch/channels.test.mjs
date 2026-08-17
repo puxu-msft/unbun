@@ -92,6 +92,22 @@ describe('channels feature', () => {
     expect(reobserved).toEqual([expect.objectContaining({ id: 'channels:cap-strip:0', state: 'patched' })])
   })
 
+  // 翻转点若靠自由文本搜索，这三类合法输入会让它选错字节或静默失效。锚点在而条件读不懂时必须**响亮** unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。
+  test('refuses a capability strip whose condition does not match the audited grammar', () => {
+    const cases = [
+      ['era 子句的 && 排在目标之前', '["claude/channel"]&&(!a()||check()&&!era()))delete x["claude/channel"]'],
+      ['字符串字面量里的假运算符', '["claude/channel"]&&("decoy||!"&&x||!b()))delete x["claude/channel"]'],
+      ['条件长度超过扫描上限', `["claude/channel"]&&(!a()||!b()&&${'true&&'.repeat(800)}true))delete x["claude/channel"]`],
+    ]
+    for (const [label, support] of cases) {
+      const bytes = Buffer.from(`${input.decision_clean};${input.support.essential_clean};${support}`, 'latin1')
+      // 鉴别力正控：锚点必须真的在，否则这条退化成「没有锚点」而不是「锚点在但读不懂」。
+      expect(bytes.toString('latin1'), label).toContain('["claude/channel"]&&(')
+      expect(channelsFeature.detect(bytes), label).toMatchObject({ state: 'unsupported', code: 'channels_cap_strip_unparsable' })
+      expect(() => channelsFeature.apply(bytes), label).toThrow('channels_cap_strip_unparsable')
+    }
+  })
+
   test('supports helper-based capability checks while preserving the era gate', () => {
     const clean = binary(input.helper_era_clean)
     const status = channelsFeature.detect(clean)
