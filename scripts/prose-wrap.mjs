@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -205,24 +205,23 @@ export function applyFixes(source, findings) {
   return output
 }
 
-export function trackedFiles() {
-  // 名册快照已退役。它原本只为「`git archive` 解出的副本没有 .git」提供回退，代价是一份 68KB 的路径清单，每次增删文件都会漂移。改为：有 .git 就问 git，没有就遍历文件系统——两者都由当前树直接求值，不存在需要同步的第二真相。
+export function trackedFiles({ rosterPath = process.env.UNBUN_PROSE_TRACKED_FILES } = {}) {
+  // 名册快照已退役。它原本只为「`git archive` 解出的副本没有 .git」提供回退，代价是一份 68KB 的路径清单，每次增删文件都会漂移。
+  //
+  // 那个回退曾经是**遍历文件系统**，而遍历与 `git ls-files` 不是同一个集合：它照单全收 `.gitignore` 掉的构建产物。实测（2026-08-17，`--runs 2` 的干净检出）：第一轮的 interop 用例经 `uv run` 在副本内生成了 96 个 `__pycache__/*.pyc` 与 `.pytest_cache/*`，它们全部落进 `non-text-excluded` 这一类，于是第二轮的 immutable 基线比对多出 96 个「新增受保护数据」并变红——**闸门因为自己跑出来的产物而判被检对象有缺陷**，与它此前踩过的 `.gate-logs` 污染是同一形态，只是深了一层。
+  //
+  // 现在的解析顺序把「同步一份第二真相」的成本换成了「由抽取方在抽取时导出」：`UNBUN_PROSE_TRACKED_FILES` 指向一份由抽取那一刻的 revision 现算的名册（见 `clean-checkout-gate.sh`），用完即弃、不入库、无从漂移。两者都拿不到时**大声失败**，绝不退回遍历——一个安静给出错误文件集合的检查器，比没有检查器更糟。
+  if (rosterPath) {
+    return readFileSync(rosterPath, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean)
+  }
   try {
     return execFileSync('git', ['ls-files'], {cwd: ROOT, encoding: 'utf8'}).trim().split('\n').filter(Boolean)
-  } catch {
-    return walkFiles(ROOT)
+  } catch (cause) {
+    throw new Error(
+      'cannot enumerate tracked files: no usable git index here. Set UNBUN_PROSE_TRACKED_FILES to a newline-separated roster exported from the revision under test.',
+      {cause},
+    )
   }
-}
-
-function walkFiles(root, directory = root) {
-  const files = []
-  for (const entry of readdirSync(directory, {withFileTypes: true})) {
-    if (['.git', '.worktree', '.venv', 'node_modules'].includes(entry.name)) continue
-    const absolute = path.join(directory, entry.name)
-    if (entry.isDirectory()) files.push(...walkFiles(root, absolute))
-    else files.push(path.relative(root, absolute).split(path.sep).join('/'))
-  }
-  return files.sort()
 }
 
 function scopeConfig() {

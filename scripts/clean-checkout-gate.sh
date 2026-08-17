@@ -71,6 +71,12 @@ echo
 
 git archive HEAD | tar -x -C "$WORK_DIR" || { echo "git archive 失败" >&2; exit 2; }
 
+# 副本里没有 .git，而 prose-wrap 的 scope 需要知道「哪些文件是被跟踪的」。名册在这里从**被抽取的那个 revision** 现算并导出到检出之外，用完即弃：它是导出物不是维护物，因此不存在需要同步的第二真相。
+#
+# 缺了它会怎样（实测 2026-08-17，`--runs 2`）：第一轮的 interop 用例经 `uv run` 在副本内生成 96 个 `__pycache__/*.pyc` 与 `.pytest_cache/*`，第二轮把它们当成新增的受保护数据，immutable 基线比对变红——闸门因为自己跑出来的产物而判被检对象有缺陷。检查器现在在两者都拿不到时大声失败，所以这一行若被删掉，副本里的第一次 `bun test` 就会响亮报错，而不是安静地换一个文件集合。
+git ls-tree -r --name-only HEAD > "$LOG_DIR/tracked-files.txt" || { echo "git ls-tree 失败" >&2; exit 2; }
+export UNBUN_PROSE_TRACKED_FILES="$LOG_DIR/tracked-files.txt"
+
 echo "── 装依赖（子集跑不需要依赖的测试会掩盖这一步的缺失）──"
 ( cd "$WORK_DIR" && bun install --frozen-lockfile ) > "$LOG_DIR/install.log" 2>&1
 if [ $? -ne 0 ]; then

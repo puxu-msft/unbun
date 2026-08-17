@@ -12305,6 +12305,24 @@
       "reason": "shell scanner confirms a structural or complete-sentence boundary outside heredoc data."
     },
     {
+      "file": "scripts/clean-checkout-gate.sh",
+      "kind": "shell-comment-break",
+      "previous": "副本里没有 .git，而 prose-wrap 的 scope 需要知道「哪些文件是被跟踪的」。名册在这里从**被抽取的那个 revision** 现算并导出到检出之外，用完即弃：它是导出物不是维护物，因此不存在需要同步的第二真相。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "scripts/clean-checkout-gate.sh",
+      "kind": "shell-comment-break",
+      "previous": "",
+      "next": "缺了它会怎样（实测 2026-08-17，`--runs 2`）：第一轮的 interop 用例经 `uv run` 在副本内生成 96 个 `__pycache__/*.pyc` 与 `.pytest_cache/*`，第二轮把它们当成新增的受保护数据，immutable 基线比对变红——闸门因为自己跑出来的产物而判被检对象有缺陷。检查器现在在两者都拿不到时大声失败，所以这一行若被删掉，副本里的第一次 `bun test` 就会响亮报错，而不是安静地换一个文件集合。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
       "file": "scripts/prose-wrap-python.py",
       "kind": "python-docstring-break",
       "previous": "Parser-backed Python prose-range detector used by scripts/prose-wrap.mjs.",
@@ -12429,6 +12447,42 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "本轮历史策展新增说明；空行或结构标记形成的段落分隔，非句内硬换行。"
+    },
+    {
+      "file": "scripts/prose-wrap.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "名册快照已退役。它原本只为「`git archive` 解出的副本没有 .git」提供回退，代价是一份 68KB 的路径清单，每次增删文件都会漂移。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "scripts/prose-wrap.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "那个回退曾经是**遍历文件系统**，而遍历与 `git ls-files` 不是同一个集合：它照单全收 `.gitignore` 掉的构建产物。实测（2026-08-17，`--runs 2` 的干净检出）：第一轮的 interop 用例经 `uv run` 在副本内生成了 96 个 `__pycache__/*.pyc` 与 `.pytest_cache/*`，它们全部落进 `non-text-excluded` 这一类，于是第二轮的 immutable 基线比对多出 96 个「新增受保护数据」并变红——**闸门因为自己跑出来的产物而判被检对象有缺陷**，与它此前踩过的 `.gate-logs` 污染是同一形态，只是深了一层。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "scripts/prose-wrap.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "那个回退曾经是**遍历文件系统**，而遍历与 `git ls-files` 不是同一个集合：它照单全收 `.gitignore` 掉的构建产物。实测（2026-08-17，`--runs 2` 的干净检出）：第一轮的 interop 用例经 `uv run` 在副本内生成了 96 个 `__pycache__/*.pyc` 与 `.pytest_cache/*`，它们全部落进 `non-text-excluded` 这一类，于是第二轮的 immutable 基线比对多出 96 个「新增受保护数据」并变红——**闸门因为自己跑出来的产物而判被检对象有缺陷**，与它此前踩过的 `.gate-logs` 污染是同一形态，只是深了一层。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "scripts/prose-wrap.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "现在的解析顺序把「同步一份第二真相」的成本换成了「由抽取方在抽取时导出」：`UNBUN_PROSE_TRACKED_FILES` 指向一份由抽取那一刻的 revision 现算的名册（见 `clean-checkout-gate.sh`），用完即弃、不入库、无从漂移。两者都拿不到时**大声失败**，绝不退回遍历——一个安静给出错误文件集合的检查器，比没有检查器更糟。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     },
     {
       "file": "python/cc-patch/tests/test_channels.py",
@@ -12750,6 +12804,15 @@
       "kind": "js-line-comment-break",
       "previous": "翻转点若靠自由文本搜索，这些合法输入会让它选错字节或静默失效。锚点在而条件读不懂时必须**响亮** unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。",
       "next": "前两条防的是「选错字节」；后五条防的是更隐蔽的一种：扫描器**假装读懂了**。`/[))delete]/` 是合法正则字面量，跳过字符串与注释的通用扫描器会在字符类内部读到假闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件会被当成 cap-strip 改写。判据因此不是「认识更多构造」，而是把能藏起括号的构造逐出受审计字母表。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/prose-wrap.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "名册来源错了不会报错，只会安静地换一个文件集合，而 immutable 比对会把差额报成「被检对象新增了受保护数据」。",
+      "next": "实测（`--runs 2` 的干净检出）：第一轮 interop 用例经 `uv run` 在副本内生成 96 个 `__pycache__/*.pyc` 与 `.pytest_cache/*`，第二轮的遍历式回退把它们全部收进 `non-text-excluded`，闸门因此判自己跑出来的产物是缺陷。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"

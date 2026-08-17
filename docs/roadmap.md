@@ -107,6 +107,21 @@
 | 判据沉淀 | **「认识更多构造」不是扫描器可靠性的判据，「输入字母表封闭」才是。** 通用扫描器的失效模式是**假成功**，而 unparsable 分支只挡得住它知道自己失败的那一半。第二条：**诊断信号必须活在它要影响的那条路径上**——投影层按对外 schema 丢弃未声明的 kind 是对的，所以需要该信号的消费方（候选窗）必须读投影**之前**的原始记录。第三条：**两侧写法相同不等于语义相同**，跨实现 differential 对「同名不同义」的构造天然失明，必须逐字节写死而不是依赖各自语言的默认字符类 |
 | source_backlinks | `lib/patch/targets/claude/channels.mjs`、`lib/patch/targets/claude/probe.mjs`、`python/cc-patch/src/cc_patch/features/channels.py`、`contract/vectors/feature-claude-v1/fixtures/channels-input.json` |
 
+### `clean-gate-tracked-file-roster`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `implemented` |
+| topic | `tooling` |
+| failure_scenario | `scripts/clean-checkout-gate.sh --runs 2` 在干净检出上第一轮全绿、第二轮红在 `prose-wrap detector > detects modified, missing, and newly tracked immutable data`，且报的是被检对象「新增了受保护数据」。实际原因是闸门自己跑出来的产物：第一轮的 interop 用例经 `uv run` 在副本内生成 `__pycache__/*.pyc` 与 `.pytest_cache/*`，第二轮把它们算进了 immutable 集合 |
+| evidence_revision | 2026-08-17，`/tmp/unbun-clean-MMODCZ` 实测：immutable 条目 480 对基线 384，多出的 96 条全部是 `__pycache__/` 与 `.pytest_cache/` 路径 |
+| 根因 | `trackedFiles()` 在没有 `.git` 的副本里回退到**遍历文件系统**，而遍历与 `git ls-files` 不是同一个集合——它照单全收 `.gitignore` 掉的构建产物。回退路径在本仓（有 `.git`）永远不执行，因此这个分歧只在闸门里显形，而闸门恰恰是唯一使用它的地方 |
+| 修复 | 名册改由**抽取方在抽取时导出**：闸门用 `git ls-tree -r --name-only HEAD` 从被抽取的 revision 现算一份，写到检出之外的日志目录并经 `UNBUN_PROSE_TRACKED_FILES` 传入。它是导出物不是维护物，用完即弃，不存在需要同步的第二真相。遍历式回退**删除**：两者都拿不到时大声失败——一个安静给出错误文件集合的检查器比没有检查器更糟，而这正是本条的成因 |
+| acceptance_oracle | 删掉名册分支后，`takes an exported roster when there is no git index, and refuses to guess otherwise` 按名变红；`enumerates tracked files, never build output that git ignores` 先机械确认 `__pycache__` 真的在磁盘上再断言名册里没有它。端到端：`--runs 2` 的干净检出两轮全绿 |
+| 判据沉淀 | 与闸门此前踩过的 `.gate-logs` 污染是**同一形态深了一层**：那次是闸门把自己写的日志当成被检对象的缺陷，这次是把自己跑出来的构建产物当成缺陷。两次都不是被检对象有问题，而闸门给出的信号看起来完全一样。**只在闸门里执行的回退分支等于没有测试覆盖**，所以它要么被删掉，要么由闸门本身端到端跑到 |
+| source_backlinks | `scripts/prose-wrap.mjs`、`scripts/clean-checkout-gate.sh`、`test/prose-wrap.test.mjs` |
+
 ### `real-size-alternating-smoke`
 
 | 字段 | 值 |

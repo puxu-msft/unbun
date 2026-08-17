@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 import {
   analyzeJavaScript,
@@ -12,8 +15,11 @@ import {
   classifyTrackedFile,
   scopeInventory,
   residualLedger,
+  trackedFiles,
   verifyImmutableBaseline,
 } from '../scripts/prose-wrap.mjs'
+
+const ROOT = path.resolve(import.meta.dir, '..')
 
 describe('prose-wrap detector', () => {
   test('loads the single residual ledger and every entry carries a decided category', () => {
@@ -164,6 +170,30 @@ describe('prose-wrap detector', () => {
     const residual = { ...finding, reason: 'intentional' }
     expect(() => applyResidualLedger([finding], [residual, residual])).toThrow('duplicate residual fingerprint')
     expect(() => applyResidualLedger([finding], [{ ...residual, occurrence: 1 }])).toThrow('non-contiguous residual occurrences')
+  })
+
+  // 名册来源错了不会报错，只会安静地换一个文件集合，而 immutable 比对会把差额报成「被检对象新增了受保护数据」。
+  // 实测（`--runs 2` 的干净检出）：第一轮 interop 用例经 `uv run` 在副本内生成 96 个 `__pycache__/*.pyc` 与 `.pytest_cache/*`，第二轮的遍历式回退把它们全部收进 `non-text-excluded`，闸门因此判自己跑出来的产物是缺陷。
+  test('enumerates tracked files, never build output that git ignores', () => {
+    const listed = trackedFiles()
+    expect(listed.length).toBeGreaterThan(100)
+    expect(listed.filter((file) => /(?:^|\/)(?:__pycache__|\.pytest_cache|node_modules)\//.test(file))).toEqual([])
+    // 鉴别力正控：这些产物必须真的在磁盘上，否则「名册里没有」只是因为它们压根不存在。
+    expect(existsSync(path.join(ROOT, 'python/cc-patch/src/cc_patch/__pycache__'))
+      || existsSync(path.join(ROOT, 'node_modules'))).toBe(true)
+  })
+
+  test('takes an exported roster when there is no git index, and refuses to guess otherwise', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'unbun-roster-'))
+    try {
+      const roster = path.join(directory, 'tracked-files.txt')
+      writeFileSync(roster, 'cli.mjs\ncontract/golden/claude-v2/synthetic-clean.bin\n\n')
+      expect(trackedFiles({ rosterPath: roster })).toEqual(['cli.mjs', 'contract/golden/claude-v2/synthetic-clean.bin'])
+      // 名册缺失时必须**大声失败**。安静回退到遍历文件系统正是上面那条缺陷的成因。
+      expect(() => trackedFiles({ rosterPath: path.join(directory, 'absent.txt') })).toThrow(/ENOENT|no such file/i)
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
   })
 
   test('detects modified, missing, and newly tracked immutable data', () => {
