@@ -63,7 +63,8 @@ if [ -n "$DIRTY" ]; then
 fi
 
 WORK_DIR=${KEEP_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/unbun-clean-XXXXXX")}
-LOG_DIR="$WORK_DIR/.gate-logs"
+# 日志必须落在被检检出**之外**。放在里面时，闸门会污染它正在检验的那棵树：prose-wrap 的 scope 在无 .git 的副本里改为遍历文件系统，于是 `.gate-logs/*` 被当成新增的 immutable 数据，闸门把自己写的日志判成被检对象的缺陷。
+LOG_DIR="${WORK_DIR%/}.gate-logs"
 mkdir -p "$LOG_DIR"
 echo "副本目录      : $WORK_DIR"
 echo

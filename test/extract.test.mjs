@@ -17,4 +17,5 @@ test('extracts app bundle that re-parses; version best-effort', () => {
   // 且须是 x.y.z。通用 SFX 无此锚时 parseVersion best-effort 返回 null，但那不走本用例。
   expect(version).not.toBeNull()
   expect(version).toMatch(/^\d+\.\d+\.\d+$/)
-})
+  // 超时随目标体量走，不是随本机手感走：本用例要切一个 ~19MB 的 app bundle 再用真 esbuild 反 minify，而 live 二进制在 2.1.222→2.1.233 之间从 289MB 涨到 324MB。默认 5s 因此在干净检出上失效（实测 8994ms），而它失败时报的是超时，看不出根因是体量增长。
+}, 120_000)
