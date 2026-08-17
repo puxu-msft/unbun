@@ -84,9 +84,10 @@
 | failure_scenario | `channels:cap-strip` 在 2.1.222 起的**每个**真机 build 上判为 absent。上游给能力剥离条件新增第三个析取项 `type==="connected"&&protocolEra==="modern"`，尾部从 `)))delete` 变成 `))delete`，闭合位置也从 80 字节内推到 86 字节；两侧写死这两者的守卫同步失配。因为它是 best-effort 站点，detect 仍报 clean、`sites>0` 仍成立，apply 少打一处却报成功 |
 | evidence_revision | 2026-08-17，installed 2.1.222／2.1.226／2.1.231／2.1.233 只读实测；修复前 sites=3、cap-strip absent，修复后 sites=4，两侧偏移逐字节一致 |
 | 根因 | 守卫用「右括号个数 + 固定字节窗口」代替文法。两侧常量逐字相同，differential 同步失明；全部夹具按旧形态构造，所以两侧测试对该缺陷零鉴别力——还原旧实现后既有 channels 测试仍 15 pass / 0 fail |
-| 修复 | 两侧改为从锚点括号做配对匹配，闭合后要求紧跟 `)delete`，翻转点只在条件体内搜索；`))delete` 与 `)))delete` 两种形态都命中。契约向量新增 `cap_strip_era_clean`／`cap_strip_era_patched`，跨版本 gate 改为按站点种类对最新已装 build 做补集断言 |
-| acceptance_oracle | 还原旧实现后，JS 新用例、Python 新用例与跨版本 gate 三处按目标归因变红；修复后两侧全量与契约完整性通过 |
-| 已知边界 | cap-strip 解除的是 pluginSource 门；era 门按与决策函数一致的设计保留，不由本站点中和 |
+| 修复 | 两侧改为从锚点括号做配对匹配，闭合后要求紧跟 `)delete`；翻转点**锚定**受审计形态 `!IDENT()` 之后的第一个析取分隔符，而不是自由搜索 `(?:\|\||&&)!`——自由搜索会选中 era 子句的 `&&!` 或字符串字面量里的假运算符。「锚点在但条件不符文法」与「该版本没有该站点」分开：前者报 `channels_cap_strip_unparsable` 并拒绝 apply，不折叠成 optional absent。契约向量新增 `cap_strip_era_clean`／`cap_strip_era_patched`，跨版本 gate 改为按站点种类对最新已装 build 做补集断言，版本按数字段排序 |
+| acceptance_oracle | 还原旧实现后，JS 新用例、Python 新用例与跨版本 gate 三处按目标归因变红；把翻转点退回自由搜索、或去掉 unparsable 分支，对应负样本各自变红；修复后两侧全量、契约完整性与干净检出通过 |
+| 已知边界 | cap-strip 解除的是 pluginSource 门；era 门按与决策函数一致的设计保留，不由本站点中和。条件体扫描上限 4096 是资源上限，超限按 unparsable 处理而非 absent |
+| 判据沉淀 | best-effort 站点的缺失不改 state 也不改 `sites>0`，因此**只有按站点种类做补集断言**才看得见它消失。「锚点存在而文法读不懂」必须与「该版本没有该站点」分成两个结论；把前者折叠成后者，会让 apply 在从未写入的站点上宣告成功。该原则此前已由 `worktree-admission:git-explicit-target` 确立，本轮扩展到 cap-strip |
 | source_backlinks | `lib/patch/targets/claude/channels.mjs`、`python/cc-patch/src/cc_patch/features/channels.py`、`test/patch/cross-version-anchors.test.mjs` |
 
 ### `real-size-alternating-smoke`

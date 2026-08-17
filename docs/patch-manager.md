@@ -34,6 +34,8 @@
 
 该条件的文法按**括号配对**判定，不按右括号个数或固定字节窗口。2.1.222起上游新增第三个析取项`type==="connected"&&protocolEra==="modern"`，尾部随之从`)))delete`变成`))delete`且闭合位置越过86字节；写死这两者的旧守卫从此在每个真机build上静默失配——站点判为absent，detect仍报clean，apply少打一处却报成功。best-effort站点的缺失不改state也不改`sites>0`，所以只有按站点种类做补集断言才能发现它，见[测试与验收](testing.md)。
 
+翻转点**锚定**在受审计形态`!IDENT()`之后的第一个析取分隔符，不做自由文本搜索：`(?:\|\||&&)!`只是文本匹配，会选中era子句的`&&!`或字符串字面量里的假运算符，从而把站点误判成已patched、甚至改写字符串内容。相应地，「锚点存在但条件不符受审计文法」与「该版本没有这个站点」是两个不同结论：前者报`channels_cap_strip_unparsable`并拒绝apply，绝不折叠成optional absent——折叠会让apply在一处从未写入的站点上宣告成功。同样的原则此前已用于`worktree-admission`的Git source-only anchor。
+
 隔离护栏由两处独立判定构成，本feature只动其中一处。`git-explicit-target` site只放开「已确证指向shared checkout的显式`-C`／`--git-dir`／`--work-tree`」这一条分支；`shell-exec-git-guard` site改写的是该判定的调用点闸门，因此其全部22条拒绝分支一并失效——其中绝大多数拒绝的理由是「无法在执行前证明命令不越界」（heredoc、复合命令、同一命令内多次出现git、运行时计算路径），而非「已证明越界」。相邻的cwd逃逸护栏不在本feature范围内，仍然生效：它拦的是Bash工具自身cwd落在shared checkout的情形。
 
 被覆盖的是`if(<verdict>)`中的标识符，无法从站点自身恢复；解析器改从紧邻且从不被改写的`let <verdict>=r==="bash"?`声明取回该名字，reverse因此仍逐字节成立。等长恒假表达式按标识符长度取`0`、`!1`、`!!0`、`!!!1`，向量覆盖长度1、2、4以同时压住两种奇偶。
