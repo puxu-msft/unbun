@@ -3728,6 +3728,33 @@
       "reason": "independent complete declaration, constraint, or labeled explanation"
     },
     {
+      "file": "lib/patch/targets/claude/channels.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "受审计的翻转点形态：条件恒以 `!IDENT()` 开头，其后紧跟第一个析取分隔符。锚定在开头是刻意的——自由搜索 `(?:\\|\\||&&)!` 只是文本匹配，会选中 era 子句的 `&&!` 或字符串里的假运算符。",
+      "next": "标识符字符类必须逐字节写死，**不能**用 `\\w`：JS 的 `\\w` 只含 ASCII，而 Python `re` 的 `\\w` 默认按 Unicode 解释，于是同一份 pattern 在两侧对合法的非 ASCII 标识符给出相反结论（实测 `!µ()||!b()`：JS unsupported、Python clean）。顺带修掉 `\\w[\\w$]*` 允许数字开头、却排除合法首字符 `$` 的两处错误。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/channels.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "条件的**闭合位置**由这个扫描器决定，所以它必须对「能藏起括号的构造」封闭。做法不是去认识它们，而是把它们逐出受审计字母表：`/`（正则字面量、除法、`//` 与 `/*` 注释）、`'`、`` ` ``、`\\`，以及全部非可打印 ASCII。剩下的字母表里只有 `\"...\"` 能包住括号，而它已无转义可言，配对是平凡的——扫描器因此在它接受的输入上是**可靠的**，不是「大部分情况够用」。",
+      "next": "缺这条会怎样：一个合法的 `[\"claude/channel\"]&&(!a()||!/[))delete]/.test(s)))keep()` 会让「跳过字符串与注释」的通用扫描器在正则字符类内部读到假闭合，紧随其后的 `)delete` 检查又被正则的内容满足，于是站点被误判成 cap-strip 并把一个完全无关的条件改写成已 patched。越界字节一律计入 unparsable——响亮 unsupported，而不是静默误配。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/channels.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "诊断哨兵，不是站点。候选窗是**从已成功解析的站点**生成的，而一个孤立的 malformed 锚点不产生站点——于是它连同它的 unsupported 信号一起被投影掉：full detect 报 unsupported，走候选窗的 `probeClaudeBinary` 却报 clean（实测分歧，且 Python 侧因为把该锚点列进了 discovery anchors 而报 unsupported）。发出哨兵让候选窗必然覆盖到它，窗口化 detect 因此能自己重新算出 unparsable。",
+      "next": "它到不了任何对外 substate：`aggregateRecords` 只按声明过的四类 kind 投影，这一类不在其中。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "lib/patch/targets/claude/draft-retention.mjs",
       "kind": "js-line-comment-break",
       "previous": "草稿 = 你在输入框里打了但**没发送**的文字。写入点 `app.pretty.js:471779` 每 300ms 防抖保存",
@@ -4059,6 +4086,24 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
+    },
+    {
+      "file": "lib/patch/targets/claude/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "候选窗回答的是「该去哪里看」，不是「对外报告哪些站点」，所以它必须读**原始**站点而不是聚合后的对外视图。",
+      "next": "聚合按声明过的 site kind 投影，会丢掉诊断哨兵——channels 的「锚点在而条件读不懂」正是这种形态：它不产生站点，于是候选窗绕开了它，窗口化 detect 无从重新算出 unparsable，而 full detect 报 unsupported。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "聚合按声明过的 site kind 投影，会丢掉诊断哨兵——channels 的「锚点在而条件读不懂」正是这种形态：它不产生站点，于是候选窗绕开了它，窗口化 detect 无从重新算出 unparsable，而 full detect 报 unsupported。",
+      "next": "实测过这条分歧（malformed 锚点距其余站点 30000 字节：full unsupported、`probeClaudeBinary` clean），它让生产 status 的 fail-closed 声称不成立。哨兵只活在这条路径上：`aggregate_raw_sites` 照旧把它投影掉，对外 substate 不变。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     },
     {
       "file": "lib/patch/targets/claude/session-gc.mjs",
@@ -12377,33 +12422,6 @@
       "reason": "本轮历史策展新增说明；空行或结构标记形成的段落分隔，非句内硬换行。"
     },
     {
-      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
-      "kind": "python-docstring-break",
-      "previous": "从 open_idx 处的 ``open_ch`` 出发做定界符配对，跳过字符串 / 模板串 / 注释。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
-    },
-    {
-      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
-      "kind": "python-docstring-break",
-      "previous": "",
-      "next": "返回匹配 ``close_ch`` 的索引；找不到返回 None。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
-    },
-    {
-      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
-      "kind": "python-docstring-break",
-      "previous": "返回匹配 ``close_ch`` 的索引；找不到返回 None。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
-    },
-    {
       "file": "python/cc-patch/tests/test_channels.py",
       "kind": "python-docstring-break",
       "previous": "2.1.222 起 cap-strip 条件多了第三个析取项，尾部从 `)))delete` 变成 `))delete`，闭合位置也越过了原来的 80 字节窗口。",
@@ -12431,6 +12449,168 @@
       "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
     },
     {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "假闭合的判据不能只是「反例变成 unsupported 了」——那只证明它们被拒，没证明扫描器算对了闭合位置。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "这条断言真实闭合位置与被守卫的语句。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "这条断言真实闭合位置与被守卫的语句。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "翻转点若靠自由文本搜索，这些合法输入会让它选错字节或静默失效。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "锚点在而条件读不懂时必须响亮 unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。",
+      "next": "`era_first` 与 `string_decoy` 防的是「选错字节」；其余五条防的是更隐蔽的一种：扫描器**假装读懂了**。`/[))delete]/` 是合法正则字面量，跳过字符串与注释的通用扫描器会在字符类内部读到假闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件会被当成 cap-strip 改写。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "`era_first` 与 `string_decoy` 防的是「选错字节」；其余五条防的是更隐蔽的一种：扫描器**假装读懂了**。`/[))delete]/` 是合法正则字面量，跳过字符串与注释的通用扫描器会在字符类内部读到假闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件会被当成 cap-strip 改写。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "扫描跨度上限只是资源上限，达到上限仍未闭合必须与「读不懂」同码 fail closed。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "这一条按重复次数参数化生成，不进冻结向量——把 4800 字节的填充钉进契约资产只会让它更难读。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "这一条按重复次数参数化生成，不进冻结向量——把 4800 字节的填充钉进契约资产只会让它更难读。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "标识符字符类不能写成 ``\\\\w``。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "两侧的 ``\\\\w`` 外延不同（JS 只含 ASCII，Python ``re`` 默认按 Unicode 解释），而且 ``\\\\w[\\\\w$]*`` 恰好把合法的首字符 ``$`` 排除在外、又放进了非法的数字首字符。minified bundle 里 ``$`` 开头的名字是常态，被它误判就是一次纯粹的可用性损失。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "两侧的 ``\\\\w`` 外延不同（JS 只含 ASCII，Python ``re`` 默认按 Unicode 解释），而且 ``\\\\w[\\\\w$]*`` 恰好把合法的首字符 ``$`` 排除在外、又放进了非法的数字首字符。minified bundle 里 ``$`` 开头的名字是常态，被它误判就是一次纯粹的可用性损失。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "复核提出过给 replay_substates 补一道 unparsable 拒绝。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "实测下来那道闸门打不中新靶子：站点身份绑定已经挡住了唯一一种真实错配，补它只会把同一次拒绝换个错误码。这条把已有的绑定钉住，让它不能被静默放宽。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "实测下来那道闸门打不中新靶子：站点身份绑定已经挡住了唯一一种真实错配，补它只会把同一次拒绝换个错误码。这条把已有的绑定钉住，让它不能被静默放宽。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "一个离其余站点足够远的 malformed 锚点不产生站点，因此不产生候选窗。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "JS 侧曾因此让 full detect 报 unsupported、生产探测报 clean；这条把两个实现钉在同一个结论上。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "JS 侧曾因此让 full detect 报 unsupported、生产探测报 clean；这条把两个实现钉在同一个结论上。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
       "file": "test/patch/cross-version-anchors.test.mjs",
       "kind": "js-line-comment-break",
       "previous": "聚合的 `sites > 0` 挡不住「某一类站点静默消失」：channels 从 4 类掉到 3 类时它依然大于 0，state 也还是 clean。cap-strip 正是这样在 2.1.222 起的每个 build 上失配却无人发现——它是 optional 站点，缺失既不改 state 也不改 sites>0，而 apply() 会跳过它，于是补丁少打一处却报成功。所以这里按**站点种类**做补集断言。",
@@ -12442,15 +12622,6 @@
     {
       "file": "python/cc-patch/tests/test_channels.py",
       "kind": "python-docstring-break",
-      "previous": "翻转点若靠自由文本搜索，这三类合法输入会让它选错字节或静默失效。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
-    },
-    {
-      "file": "python/cc-patch/tests/test_channels.py",
-      "kind": "python-docstring-break",
       "previous": "",
       "next": "锚点在而条件读不懂时必须响亮 unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。",
       "occurrence": 0,
@@ -12458,13 +12629,103 @@
       "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
     },
     {
-      "file": "python/cc-patch/tests/test_channels.py",
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
       "kind": "python-docstring-break",
-      "previous": "锚点在而条件读不懂时必须响亮 unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。",
+      "previous": "从 open_idx 处的 ``{`` 出发做花括号配对，跳过字符串 / 模板串 / 注释。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
       "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "返回匹配 ``}`` 的索引；找不到返回 None。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
+      "kind": "python-docstring-break",
+      "previous": "返回匹配 ``}`` 的索引；找不到返回 None。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "**只用于花括号**。它不认识正则字面量，因此对圆括号不可靠——`/[))x]/` 里的 `)` 会被当成真闭合。cap-strip 条件的配对另有 ``channels._condition_close``，靠把 ``/`` 逐出字母表来消除这一整类歧义。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
+      "kind": "python-docstring-break",
+      "previous": "**只用于花括号**。它不认识正则字面量，因此对圆括号不可靠——`/[))x]/` 里的 `)` 会被当成真闭合。cap-strip 条件的配对另有 ``channels._condition_close``，靠把 ``/`` 逐出字母表来消除这一整类歧义。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/channels.py",
+      "kind": "python-docstring-break",
+      "previous": "返回与 ``region[open_idx]`` 的 ``(`` 配对的 ``)`` 下标；文法越出受审计字母表时返回 None。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "条件的**闭合位置**由这个扫描器决定，所以它必须对「能藏起括号的构造」封闭。做法不是去认识它们，而是把它们逐出受审计字母表：``/``（正则字面量、除法、``//`` 与 ``/*`` 注释）、``'``、`````、``\\\\``，以及全部非可打印 ASCII。剩下的字母表里只有 ``\"...\"`` 能包住括号，而它已无转义可言，配对是平凡的——扫描器因此在它接受的输入上是**可靠的**，不是「大部分情况够用」。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/channels.py",
+      "kind": "python-docstring-break",
+      "previous": "条件的**闭合位置**由这个扫描器决定，所以它必须对「能藏起括号的构造」封闭。做法不是去认识它们，而是把它们逐出受审计字母表：``/``（正则字面量、除法、``//`` 与 ``/*`` 注释）、``'``、`````、``\\\\``，以及全部非可打印 ASCII。剩下的字母表里只有 ``\"...\"`` 能包住括号，而它已无转义可言，配对是平凡的——扫描器因此在它接受的输入上是**可靠的**，不是「大部分情况够用」。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "缺这条会怎样：一个合法的 ``[\"claude/channel\"]&&(!a()||!/[))delete]/.test(s)))keep()`` 会让「跳过字符串与注释」的通用扫描器在正则字符类内部读到假闭合，紧随其后的 ``)delete`` 检查又被正则的内容满足，于是站点被误判成 cap-strip 并把一个完全无关的条件改写成已 patched。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/channels.py",
+      "kind": "python-docstring-break",
+      "previous": "缺这条会怎样：一个合法的 ``[\"claude/channel\"]&&(!a()||!/[))delete]/.test(s)))keep()`` 会让「跳过字符串与注释」的通用扫描器在正则字符类内部读到假闭合，紧随其后的 ``)delete`` 检查又被正则的内容满足，于是站点被误判成 cap-strip 并把一个完全无关的条件改写成已 patched。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "test/patch/channels.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "翻转点若靠自由文本搜索，这些合法输入会让它选错字节或静默失效。锚点在而条件读不懂时必须**响亮** unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。",
+      "next": "前两条防的是「选错字节」；后五条防的是更隐蔽的一种：扫描器**假装读懂了**。`/[))delete]/` 是合法正则字面量，跳过字符串与注释的通用扫描器会在字符类内部读到假闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件会被当成 cap-strip 改写。判据因此不是「认识更多构造」，而是把能藏起括号的构造逐出受审计字母表。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     }
   ]
 }

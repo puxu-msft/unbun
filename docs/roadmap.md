@@ -90,6 +90,23 @@
 | 判据沉淀 | best-effort 站点的缺失不改 state 也不改 `sites>0`，因此**只有按站点种类做补集断言**才看得见它消失。「锚点存在而文法读不懂」必须与「该版本没有该站点」分成两个结论；把前者折叠成后者，会让 apply 在从未写入的站点上宣告成功。该原则此前已由 `worktree-admission:git-explicit-target` 确立，本轮扩展到 cap-strip |
 | source_backlinks | `lib/patch/targets/claude/channels.mjs`、`python/cc-patch/src/cc_patch/features/channels.py`、`test/patch/cross-version-anchors.test.mjs` |
 
+### `channels-cap-strip-scanner-soundness`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `implemented` |
+| topic | `dual-patch-manager` |
+| failure_scenario | 三条，全部由独立对抗复核在 `e7eb624` 上实测给出。① 上一轮换用的「跳过字符串与注释」通用扫描器会**假装读懂**：合法的 `["claude/channel"]&&(!a()||!/[))delete]/.test(s)))keep()` 里，正则字符类中的 `)` 被当成真闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件被认成 cap-strip 并改写，事后探测继续报 patched。② 「锚点在而条件读不懂」不产生站点，而 JS 候选窗是从**已成功解析的站点**生成的，因此一个离其余站点 30000 字节以上的 malformed 锚点被整体投影掉：full detect 报 unsupported，生产的 `probeClaudeBinary` 报 clean，且与 Python（把该锚点列进 discovery anchors）分歧。③ 翻转点正则的 `\w` 在两侧外延不同（JS 只含 ASCII，Python `re` 默认按 Unicode），合法标识符 `µ` 上 JS 报 unsupported、Python 报 clean；同一个类还排除了合法首字符 `$`、放进了非法的数字首字符 |
+| evidence_revision | 2026-08-17，复核在 `e7eb624` 上给出三条 major 并附可复现反例；修复后 installed 2.1.222／2.1.226／2.1.231／2.1.233 只读实测四个 build 均 `channels clean/4`，两侧 cap-strip 偏移逐字节一致（282294587／290386613／300351855／313029277） |
+| 根因 | ① 把「认识更多 JavaScript 构造」当成扫描器可靠性的判据。通用扫描器的正确性取决于它认识**全部**能藏起括号的构造，而它不认识正则字面量——一条合法上游改动即可让它静默误配。② 诊断信号在投影层被丢弃：`aggregate_raw_sites` 只按声明过的四类 site kind 投影，而候选窗读的正是这份投影后的对外视图。③ 两侧使用**看起来相同**的 `\w`，实际是两个字符类；跨实现 differential 因此对该维同步失明 |
+| 修复 | ① 扫描器改为**把能藏起括号的构造逐出受审计字母表**：`/`、`'`、`` ` ``、`\` 与全部非可打印 ASCII 一律计入 unparsable，剩下的字母表里只有无转义的 `"..."` 能包住括号，配对因此在它**接受**的输入上可靠，而不是「大部分情况够用」。② `candidateRanges` 改读**原始**站点：`rawRecords` 为每个 malformed 锚点发出一个诊断哨兵，让候选窗必然覆盖它；哨兵不进 `aggregate_raw_sites`，对外 substate 不变。③ 两侧标识符类逐字节写死为 `[A-Za-z_$][A-Za-z0-9_$]*`。契约向量新增 `cap_strip_unparsable`（8 条，来自复核而非实现者）、`cap_strip_nested_call_clean` 与 `cap_strip_dollar_ident_clean` |
+| acceptance_oracle | 六次反向 mutation 按目标归因变红：删掉字母表禁令（JS 2 条 / Python 3 条按用例名）、把候选窗退回聚合视图（probe 平价用例）、把标识符类退回 `\w`（`$` 开头用例，两侧各一条）、删掉非 ASCII 拒绝（`non_ascii_string` 用例，两侧各一条）。修复后 JS 585 pass / 2 skip / 0 fail、Python 570 passed、prose gate `0 blocking / 0 unledgered / 0 stale / 0 immutable mismatches` |
+| 未采纳 | 复核建议给 `replay_substates` 补一道 unparsable 拒绝、并让 lineage 在 `observe_substates` 前先核 detect。两条都**打不中靶子**：唯一一种真实错配（baseline 读不懂而 desired 断言了真实 cap-strip 状态）已被 `validateReplay` 的站点身份绑定挡住——去掉我加的守卫后它仍抛 `substate_unreplayable: site identity mismatch at index 3`，实测确认；而整体拒绝会让一个文法漂移的 build 连 agent-model 都验不了 lineage，且生产写路径（JS `replayTarget`、Python `_write`）本就走 `apply`，那里另有同一判据的 fail-closed。已改为**钉住既有绑定**的回归用例，两侧各一条。复核建议改用成熟 ECMAScript tokenizer 亦未采纳：Python 侧无对应依赖，而把 JS lexer 在 Python 里复刻一遍正是本条要根除的形态；字母表收窄给出同等强度且两侧同构 |
+| 已知边界 | 受理字母表被刻意收窄到已在真机 build 上审计过的那一份：条件里出现非 ASCII 字符串、单引号串、模板串或正则，一律整体 unsupported。那是一句响亮的「请重新取证」，不是静默误配，但它确实是一次可用性成本 |
+| 判据沉淀 | **「认识更多构造」不是扫描器可靠性的判据，「输入字母表封闭」才是。** 通用扫描器的失效模式是**假成功**，而 unparsable 分支只挡得住它知道自己失败的那一半。第二条：**诊断信号必须活在它要影响的那条路径上**——投影层按对外 schema 丢弃未声明的 kind 是对的，所以需要该信号的消费方（候选窗）必须读投影**之前**的原始记录。第三条：**两侧写法相同不等于语义相同**，跨实现 differential 对「同名不同义」的构造天然失明，必须逐字节写死而不是依赖各自语言的默认字符类 |
+| source_backlinks | `lib/patch/targets/claude/channels.mjs`、`lib/patch/targets/claude/probe.mjs`、`python/cc-patch/src/cc_patch/features/channels.py`、`contract/vectors/feature-claude-v1/fixtures/channels-input.json` |
+
 ### `real-size-alternating-smoke`
 
 | 字段 | 值 |

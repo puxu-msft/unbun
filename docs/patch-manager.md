@@ -34,7 +34,11 @@
 
 该条件的文法按**括号配对**判定，不按右括号个数或固定字节窗口。2.1.222起上游新增第三个析取项`type==="connected"&&protocolEra==="modern"`，尾部随之从`)))delete`变成`))delete`且闭合位置越过86字节；写死这两者的旧守卫从此在每个真机build上静默失配——站点判为absent，detect仍报clean，apply少打一处却报成功。best-effort站点的缺失不改state也不改`sites>0`，所以只有按站点种类做补集断言才能发现它，见[测试与验收](testing.md)。
 
+配对扫描器的可靠性**不来自它认识多少 JavaScript 构造**，而来自输入字母表封闭。「跳过字符串与注释」的通用写法会在合法输入上**假装读懂**：`!a()||!/[))delete]/.test(s)` 里正则字符类中的`)`被当成真闭合，紧随其后的`)delete`又被正则内容满足，于是一个守卫着`keep()`的无关条件被认成cap-strip并改写。因此两侧改为把能藏起括号的构造逐出受审计字母表——`/`、`'`、`` ` ``、`\`与全部非可打印ASCII一律计入unparsable，剩下的字母表里只有无转义的`"..."`能包住括号，配对因此在它**接受**的输入上可靠。代价是条件里出现非ASCII字符串或其它引号构造时整体unsupported，那是一句响亮的「请重新取证」。同理，翻转点正则的标识符类逐字节写死为`[A-Za-z_$][A-Za-z0-9_$]*`：`\w`在JS里只含ASCII、在Python `re`里默认按Unicode解释，同一份pattern在两侧对合法非ASCII标识符给出相反结论，而跨实现differential对这种「同名不同义」天然失明。
+
 翻转点**锚定**在受审计形态`!IDENT()`之后的第一个析取分隔符，不做自由文本搜索：`(?:\|\||&&)!`只是文本匹配，会选中era子句的`&&!`或字符串字面量里的假运算符，从而把站点误判成已patched、甚至改写字符串内容。相应地，「锚点存在但条件不符受审计文法」与「该版本没有这个站点」是两个不同结论：前者报`channels_cap_strip_unparsable`并拒绝apply，绝不折叠成optional absent——折叠会让apply在一处从未写入的站点上宣告成功。同样的原则此前已用于`worktree-admission`的Git source-only anchor。
+
+unparsable是一个**不产生站点**的信号，因此它必须自己走到窗口化探测那一步。JS候选窗曾从聚合后的对外站点视图生成，于是一个离其余站点足够远的malformed锚点被整体投影掉：full detect报unsupported，生产探测报clean。现在候选窗改读原始站点，`observe_raw_sites`为每个malformed锚点发出一个诊断哨兵专供定位；`aggregate_raw_sites`只按声明过的四类site kind投影，哨兵到不了任何对外substate。
 
 隔离护栏由两处独立判定构成，本feature只动其中一处。`git-explicit-target` site只放开「已确证指向shared checkout的显式`-C`／`--git-dir`／`--work-tree`」这一条分支；`shell-exec-git-guard` site改写的是该判定的调用点闸门，因此其全部22条拒绝分支一并失效——其中绝大多数拒绝的理由是「无法在执行前证明命令不越界」（heredoc、复合命令、同一命令内多次出现git、运行时计算路径），而非「已证明越界」。相邻的cwd逃逸护栏不在本feature范围内，仍然生效：它拦的是Bash工具自身cwd落在shared checkout的情形。
 

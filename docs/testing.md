@@ -52,6 +52,14 @@ Golden 和 vector expected 不在日常测试中由被测实现生成。同实�
 
 聚合的 `sites > 0` 与 `state` 都挡不住「某一类 best-effort 站点静默消失」。`channels:cap-strip` 就是这样在 2.1.222 起的每个真机 build 上失配却无人发现：站点判为 absent，detect 仍报 clean，apply 少打一处却报成功，而两侧常量逐字相同使 differential 同步失明。跨版本 gate 因此改为按**站点种类**对最新已装 build 做补集断言：每个已声明 site kind 都必须被观测到。老 build 缺一个后来才出现的站点是合法的，而最新 build 缺一个已声明站点只有两种解释——文法漂移，或上游删了该路径，两者都必须由人重新取证。
 
+### 扫描器的假成功
+
+「反例都变成 unsupported 了」只证明它们被拒，不证明扫描器算对了闭合位置——通用扫描器的危险模式是**假成功**，而 fail-closed 分支只挡得住它知道自己失败的那一半。`channels:cap-strip` 的用例因此分两层：一层断言真实闭合位置与被守卫的语句（嵌套调用夹具先机械证明条件里确有嵌套括号），一层用一组**由独立复核提供**的合法反例（正则字符类、单引号串、模板串、转义、非 ASCII）断言拒绝且**字节未被改动**。反例语料由复核而非实现者提供，是因为作者与被检文本共享同一份盲区。
+
+### 诊断信号要活在它要影响的那条路径上
+
+不产生站点的信号（`channels_cap_strip_unparsable`）无法靠站点视图传播。JS 候选窗曾从聚合后的对外站点视图生成，一个离其余站点足够远的 malformed 锚点因此被整体投影掉——full detect 报 unsupported，生产探测报 clean，且与 Python 分歧。用例把 malformed 锚点放到超过候选半径之外，再断言生产探测逐项等于 full detect；断言前先机械确认 full detect 真的报了 unsupported，否则两个 clean 相等也会通过。
+
 ### Clean Checkout
 
 本机绿可能依赖未提交源码、ignored fixture 或 node_modules 残留。Clean gate 从 committed HEAD 解 archive、安装 frozen dependencies、运行完整 JS/Python suite 和 golden 校验。它拒绝 `UNBUN_CC_ALLOW_BINARY_EXECUTION=1`，不会把真实 binary execution 混入常规验收。
