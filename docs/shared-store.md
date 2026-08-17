@@ -85,6 +85,8 @@ ELF 与 PE v1 不做签名归一化。Mach-O 解析 `LC_CODE_SIGNATURE` 和 `__L
 
 若当前 variant 无法完整观察或重放任一 substate，lineage 不可证明，写路径拒绝。
 
+这条约束落在**生产前置**上，不是要求每个底层 `replay_substates` 各自重复一遍 detect。承担它的是两处：baseline 建立与读取时逐 feature 要求 clean（JS `manifests.mjs` 的 `statesEqual(manifest.states, cleanStates())`、Python `_validate_clean_baseline()`），因此一个任意 feature 报 unsupported 的 build 进不了 lineage；写路径逐 feature 走 `apply`，它在修改任何字节前拒绝。底层 replay 自己只负责站点身份绑定：desired 与 current 的 `<feature>:<kind>:<index>` 与 absent 占位必须逐项对齐，对不齐即 `substate_unreplayable`。
+
 ## Named Snapshot
 
 ```text
