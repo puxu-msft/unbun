@@ -68,6 +68,30 @@ describe('channels feature', () => {
     expect(channelsFeature.detect(binary(input.decision_clean, { capStrip: 'absent' }))).toMatchObject(expected.cap_strip_absent)
   })
 
+  // 2.1.222 起 cap-strip 条件多了第三个析取项，尾部从 `)))delete` 变成 `))delete`，且闭合位置越过了原来的 80 字节窗口。写死括号数与固定窗口的旧守卫因此在**每个**真机 build 上静默失配：站点判为 absent，detect 仍报 clean，apply 少打一处却报成功。这条用真机形态锁住该变体。
+  test('locates the capability strip through the era disjunct added in 2.1.222', () => {
+    const clean = binary(input.decision_clean, { capStrip: 'era_clean' })
+    // 鉴别力正控：先证明夹具真的是新形态，否则这条会退化成又一次旧形态断言。
+    const text = clean.toString('latin1')
+    expect(text).toContain('protocolEra==="modern"))delete')
+    expect(text).not.toContain(')))delete')
+
+    const observed = channelsFeature.observe_substates(clean)
+    const capStrip = observed.filter(({ id }) => id.startsWith('channels:cap-strip:'))
+    expect(capStrip).toEqual([expect.objectContaining({ id: 'channels:cap-strip:0', state: 'clean', length: 2 })])
+    // 翻转点必须落在第一个析取分隔符上，而不是 era 子句里的那个 `&&`。
+    expect(clean.subarray(capStrip[0].offset, capStrip[0].offset + 3).toString('latin1')).toBe('||!')
+
+    const applied = channelsFeature.apply(clean)
+    expect(applied.bytes.length).toBe(clean.length)
+    // 等长改写后该站点必须真的翻成 `&&!`，且能被重新观测为 patched。
+    expect(applied.bytes.subarray(capStrip[0].offset, capStrip[0].offset + 3).toString('latin1')).toBe('&&!')
+    expect(applied.bytes.toString('latin1')).toContain('protocolEra==="modern"))delete')
+    const reobserved = channelsFeature.observe_substates(applied.bytes)
+      .filter(({ id }) => id.startsWith('channels:cap-strip:'))
+    expect(reobserved).toEqual([expect.objectContaining({ id: 'channels:cap-strip:0', state: 'patched' })])
+  })
+
   test('supports helper-based capability checks while preserving the era gate', () => {
     const clean = binary(input.helper_era_clean)
     const status = channelsFeature.detect(clean)

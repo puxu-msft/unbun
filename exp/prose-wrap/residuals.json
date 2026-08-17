@@ -11396,33 +11396,6 @@
       "reason": "docstring delimiter 的语法边界。"
     },
     {
-      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
-      "kind": "python-docstring-break",
-      "previous": "从 open_idx 处的 ``{`` 出发做花括号配对，跳过字符串 / 模板串 / 注释。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "空行形成 prose 段落或结构分隔。"
-    },
-    {
-      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
-      "kind": "python-docstring-break",
-      "previous": "",
-      "next": "返回匹配 ``}`` 的索引；找不到返回 None。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "空行形成 prose 段落或结构分隔。"
-    },
-    {
-      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
-      "kind": "python-docstring-break",
-      "previous": "返回匹配 ``}`` 的索引；找不到返回 None。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "docstring delimiter 的语法边界。"
-    },
-    {
       "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
       "kind": "python-docstring-break",
       "previous": "全文件锚点 census：对每个有效 `// @bun` 命中开一个 ±8,000 的小窗。",
@@ -12402,6 +12375,69 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "本轮历史策展新增说明；空行或结构标记形成的段落分隔，非句内硬换行。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
+      "kind": "python-docstring-break",
+      "previous": "从 open_idx 处的 ``open_ch`` 出发做定界符配对，跳过字符串 / 模板串 / 注释。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "返回匹配 ``close_ch`` 的索引；找不到返回 None。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
+      "kind": "python-docstring-break",
+      "previous": "返回匹配 ``close_ch`` 的索引；找不到返回 None。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "2.1.222 起 cap-strip 条件多了第三个析取项，尾部从 `)))delete` 变成 `))delete`，闭合位置也越过了原来的 80 字节窗口。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "写死括号数与固定窗口的旧守卫因此在每个真机 build 上静默失配：站点判为 absent，detect 仍报 clean，apply 少打一处却报成功。这条用真机形态锁住该变体。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/tests/test_channels.py",
+      "kind": "python-docstring-break",
+      "previous": "写死括号数与固定窗口的旧守卫因此在每个真机 build 上静默失配：站点判为 absent，detect 仍报 clean，apply 少打一处却报成功。这条用真机形态锁住该变体。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "test/patch/cross-version-anchors.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "聚合的 `sites > 0` 挡不住「某一类站点静默消失」：channels 从 4 类掉到 3 类时它依然大于 0，state 也还是 clean。cap-strip 正是这样在 2.1.222 起的每个 build 上失配却无人发现——它是 optional 站点，缺失既不改 state 也不改 sites>0，而 apply() 会跳过它，于是补丁少打一处却报成功。所以这里按**站点种类**做补集断言。",
+      "next": "只断言最新已装 build：老 build 缺一个后来才出现的站点是合法的，而「最新 build 缺一个已声明站点」只有两种解释——文法漂移，或上游删了这条路径。两种都必须由人重新取证，不能静默放过。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束；单换行是允许保留的语义边界。"
     }
   ]
 }

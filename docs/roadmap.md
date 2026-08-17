@@ -64,14 +64,30 @@
 | 字段 | 值 |
 |---|---|
 | statement_kind | `code-defect` |
-| state | `open` |
+| state | `implemented` |
 | topic | `dual-patch-manager` |
 | failure_scenario | 只读 probe Claude 2.1.222 时，`channels` 返回 `unsupported`、sites=0、`channels_decision_site_missing`；其它四个 feature 均支持 |
 | evidence_revision | installed Claude 2.1.222，2026-08-06；JS/Python 全 registry cross-version tests 独立收敛 |
+| 当前观测 | 2026-08-17 复测：该 failure_scenario **不再复现**。`helper-capability-era-v1` 变体已落地，JS 对 2.1.222 报 `clean`、sites=4、details 为空；2.1.226／2.1.231／2.1.233 同样 clean。**未由本轮验证**的是 `AC-WA-00` 里「两套公开 CLI 能在临时副本建立 baseline」这一条腿，故不标 settled |
 | 临时边界 | 2.1.222 上禁止应用或恢复 channels；不得把 decision site 降为 optional |
-| 下一动作 | `worktree-admission` live 部署的 Phase 0 gatekeeper：新增 helper-based capability decision variant，保留新增 `kind:"era"` 协议硬前置，建立双侧独立 fixture |
+| 下一动作 | 补齐 `AC-WA-00` 未验证的 CLI baseline 腿后再收口；不得以「探测已 clean」替代该证据 |
 | acceptance_oracle | `AC-WA-00`：JS/Python full/windowed 对 2.1.222 报 clean、sites>0，details/substates 一致；patched variant 保留 capability + era 前置；三项定向 mutation 归因变红；两套公开 CLI 能在临时副本建立 baseline |
 | source_backlinks | `migration-found-claude-2-1-222-channels`；实现见 `lib/patch/targets/claude/site-grammar.mjs` 与 `python/cc-patch/src/cc_patch/features/` |
+
+### `channels-cap-strip-era-disjunct`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `implemented` |
+| topic | `dual-patch-manager` |
+| failure_scenario | `channels:cap-strip` 在 2.1.222 起的**每个**真机 build 上判为 absent。上游给能力剥离条件新增第三个析取项 `type==="connected"&&protocolEra==="modern"`，尾部从 `)))delete` 变成 `))delete`，闭合位置也从 80 字节内推到 86 字节；两侧写死这两者的守卫同步失配。因为它是 best-effort 站点，detect 仍报 clean、`sites>0` 仍成立，apply 少打一处却报成功 |
+| evidence_revision | 2026-08-17，installed 2.1.222／2.1.226／2.1.231／2.1.233 只读实测；修复前 sites=3、cap-strip absent，修复后 sites=4，两侧偏移逐字节一致 |
+| 根因 | 守卫用「右括号个数 + 固定字节窗口」代替文法。两侧常量逐字相同，differential 同步失明；全部夹具按旧形态构造，所以两侧测试对该缺陷零鉴别力——还原旧实现后既有 channels 测试仍 15 pass / 0 fail |
+| 修复 | 两侧改为从锚点括号做配对匹配，闭合后要求紧跟 `)delete`，翻转点只在条件体内搜索；`))delete` 与 `)))delete` 两种形态都命中。契约向量新增 `cap_strip_era_clean`／`cap_strip_era_patched`，跨版本 gate 改为按站点种类对最新已装 build 做补集断言 |
+| acceptance_oracle | 还原旧实现后，JS 新用例、Python 新用例与跨版本 gate 三处按目标归因变红；修复后两侧全量与契约完整性通过 |
+| 已知边界 | cap-strip 解除的是 pluginSource 门；era 门按与决策函数一致的设计保留，不由本站点中和 |
+| source_backlinks | `lib/patch/targets/claude/channels.mjs`、`python/cc-patch/src/cc_patch/features/channels.py`、`test/patch/cross-version-anchors.test.mjs` |
 
 ### `real-size-alternating-smoke`
 

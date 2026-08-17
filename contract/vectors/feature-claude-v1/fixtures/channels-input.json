@@ -12,6 +12,8 @@
     "permissions_clean": "tengu_harbor_permissions\",!1",
     "permissions_patched": "tengu_harbor_permissions\",!0",
     "cap_strip_clean": "[\"claude/channel\"]&&(!oYH()||!b$q(x)))delete",
-    "cap_strip_patched": "[\"claude/channel\"]&&(!oYH()&&!b$q(x)))delete"
+    "cap_strip_patched": "[\"claude/channel\"]&&(!oYH()&&!b$q(x)))delete",
+    "cap_strip_era_clean": "[\"claude/channel\"]&&(!oYH()||!b$q(x)||s.type===\"connected\"&&s.protocolEra===\"modern\"))delete",
+    "cap_strip_era_patched": "[\"claude/channel\"]&&(!oYH()&&!b$q(x)||s.type===\"connected\"&&s.protocolEra===\"modern\"))delete"
   }
 }

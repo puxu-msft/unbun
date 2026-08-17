@@ -1,5 +1,11 @@
+import re
+
 from cc_patch.features import register
-from cc_patch.features.bytes_util import find_all, find_matching_brace
+from cc_patch.features.bytes_util import (
+    find_all,
+    find_matching_brace,
+    find_matching_delimiter,
+)
 from cc_patch.features.replay import validate_replay
 from cc_patch.models import FeatureStatus, FeatureSubstate, ProbeSlice
 
@@ -26,10 +32,13 @@ BYTE_TRUE = 0x31
 BYTE_FALSE = 0x30
 
 CAP_STRIP_ANCHOR = b'["claude/channel"]&&('
-CAP_STRIP_TAIL = b")))delete"
-CAP_STRIP_WINDOW = 80
+# 条件闭合后必须紧跟 `)delete`：那个 `)` 关掉外层 `if(`，`delete` 就是被守卫的语句本身。判据是文法而不是右括号个数——2.1.222 起条件新增了第三个析取项 `type==="connected"&&protocolEra==="modern"`，尾部随之从 `)))delete` 变成 `))delete`，而写死括号数的旧守卫从此在所有真机 build 上静默失配。
+CAP_STRIP_BODY = ")delete"
+# 条件体扫描跨度上限，只作 fail-closed 兜底，不参与文法判定。真机条件当前约 86 字节，旧实现那个 80 字节固定窗口本身就是失配的第二个原因。
+CAP_STRIP_MAX_CONDITION = 4096
 PIPE_PAIR = b"||"
 AMP_PAIR = b"&&"
+CAP_STRIP_FLIP = re.compile(r"(?:\|\||&&)!")
 
 DOWNSTREAM_GATES = ('kind:"auth"', 'kind:"allowlist"', 'kind:"provider"')
 ESSENTIAL_MISSING_CODE = "channels_essential_site_missing"
@@ -65,18 +74,23 @@ def locate_permissions_flag_sites(data: bytes) -> list[int]:
 def locate_capability_strip_sites(data: bytes) -> list[int]:
     """定位能力剥离条件里的 ``||``（改成 ``&&`` 即可让 server: 通道的能力不被剥离）。"""
     sites = []
-    alen = len(CAP_STRIP_ANCHOR)
+    condition_open = len(CAP_STRIP_ANCHOR) - 1
     for off in find_all(data, CAP_STRIP_ANCHOR):
-        start = off + alen
-        window = data[start : start + CAP_STRIP_WINDOW]
-        if CAP_STRIP_TAIL not in window:
+        # 锚点的末字符就是条件的左括号；从它出发做配对匹配，既不数右括号也不量固定字节数。
+        region = bytes(
+            data[off : off + len(CAP_STRIP_ANCHOR) + CAP_STRIP_MAX_CONDITION]
+        ).decode("latin-1")
+        condition_close = find_matching_delimiter(region, condition_open, "(", ")")
+        if condition_close is None:
             continue
-        # 锚点后形如 `!oYH()||!b$q(` —— 找第一个后接 `!` 的 `||`/`&&`
-        for j in range(len(window) - 2):
-            pair = window[j : j + 2]
-            if pair in (PIPE_PAIR, AMP_PAIR) and window[j + 2 : j + 3] == b"!":
-                sites.append(start + j)
-                break
+        if not region.startswith(CAP_STRIP_BODY, condition_close + 1):
+            continue
+        # 只在条件体内部找可翻转的那一处，落在守卫之外的 `||!` 不再可能被误选。
+        condition = region[condition_open + 1 : condition_close]
+        match = CAP_STRIP_FLIP.search(condition)
+        if match is None:
+            continue
+        sites.append(off + condition_open + 1 + match.start())
     return sites
 
 

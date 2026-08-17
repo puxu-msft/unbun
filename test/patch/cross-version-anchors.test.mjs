@@ -25,7 +25,35 @@ function installedVersions() {
 
 const versions = installedVersions()
 
+// 聚合的 `sites > 0` 挡不住「某一类站点静默消失」：channels 从 4 类掉到 3 类时它依然大于 0，state 也还是 clean。cap-strip 正是这样在 2.1.222 起的每个 build 上失配却无人发现——它是 optional 站点，缺失既不改 state 也不改 sites>0，而 apply() 会跳过它，于是补丁少打一处却报成功。所以这里按**站点种类**做补集断言。
+// 只断言最新已装 build：老 build 缺一个后来才出现的站点是合法的，而「最新 build 缺一个已声明站点」只有两种解释——文法漂移，或上游删了这条路径。两种都必须由人重新取证，不能静默放过。
+function newestVersion() {
+  return versions.length === 0 ? null : versions[versions.length - 1]
+}
+
 describe('cross-version anchor stability', () => {
+  const newest = newestVersion()
+
+  test.skipIf(newest === null)('every declared site kind is observed on the newest installed build', () => {
+    const probe = probeClaudeBinary(newest)
+    const missing = []
+    const observedCensus = {}
+    for (const feature of claudeFeatureRegistry.features()) {
+      const observed = new Set(
+        (probe.features[feature.name].substates ?? [])
+          .filter((substate) => substate.state !== 'absent')
+          .map((substate) => String(substate.id).split(':')[1]),
+      )
+      observedCensus[feature.name] = [...observed]
+      for (const site of feature.sites ?? []) {
+        if (!observed.has(site.kind)) missing.push(`${feature.name}:${site.kind}`)
+      }
+    }
+    // 鉴别力正控：先证明这份普查真的看到了站点，否则「没有缺失」可能只是整体为空。
+    expect(Object.values(observedCensus).flat().length).toBeGreaterThan(0)
+    expect(missing, `${path.basename(newest)} ${JSON.stringify(observedCensus, null, 2)}`).toEqual([])
+  }, 300_000)
+
   test.skipIf(versions.length < 2)('no audited feature degrades to unsupported on any installed version', () => {
     // 鉴别力正控：样本必须真的有多个版本，否则这条退化成一次普通的单版本探测。
     expect(versions.length).toBeGreaterThanOrEqual(2)

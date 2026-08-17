@@ -88,6 +88,27 @@ def test_locate_patched_body_requires_skip_return_guard():
     assert status.detail_codes == (channels.DECISION_MISSING_CODE,)
 
 
+def test_locates_capability_strip_through_era_disjunct_added_in_2_1_222():
+    """2.1.222 起 cap-strip 条件多了第三个析取项，尾部从 `)))delete` 变成 `))delete`，闭合位置也越过了原来的 80 字节窗口。
+
+    写死括号数与固定窗口的旧守卫因此在每个真机 build 上静默失配：站点判为 absent，detect 仍报 clean，apply 少打一处却报成功。这条用真机形态锁住该变体。
+    """
+    era_clean = CHANNEL_INPUT["support"]["cap_strip_era_clean"]
+    # 鉴别力正控：先证明夹具真的是新形态，否则这条会退化成又一次旧形态断言。
+    assert 'protocolEra==="modern"))delete' in era_clean
+    assert ")))delete" not in era_clean
+
+    data = bytearray(era_clean.encode("latin-1"))
+    sites = channels.locate_capability_strip_sites(data)
+    assert len(sites) == 1
+    # 翻转点必须落在第一个析取分隔符上，而不是 era 子句里的那个 `&&`。
+    assert bytes(data[sites[0] : sites[0] + 3]) == b"||!"
+
+    data[sites[0] : sites[0] + 2] = channels.AMP_PAIR
+    assert data.decode("latin-1") == CHANNEL_INPUT["support"]["cap_strip_era_patched"]
+    assert channels.locate_capability_strip_sites(data) == sites
+
+
 def test_supports_helper_capability_and_preserves_era_gate():
     clean = vector_bundle(CHANNEL_INPUT["helper_era_clean"])
     status = channels.FEATURE.detect(bytes(clean))

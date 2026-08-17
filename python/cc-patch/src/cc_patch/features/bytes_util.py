@@ -8,12 +8,14 @@ def find_all(data: bytes, pattern: bytes) -> list[int]:
     return results
 
 
-def find_matching_brace(text: str, open_idx: int) -> int | None:
-    """从 open_idx 处的 ``{`` 出发做花括号配对，跳过字符串 / 模板串 / 注释。
+def find_matching_delimiter(
+    text: str, open_idx: int, open_ch: str = "{", close_ch: str = "}"
+) -> int | None:
+    """从 open_idx 处的 ``open_ch`` 出发做定界符配对，跳过字符串 / 模板串 / 注释。
 
-    返回匹配 ``}`` 的索引；找不到返回 None。
+    返回匹配 ``close_ch`` 的索引；找不到返回 None。
     """
-    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != "{":
+    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != open_ch:
         return None
 
     depth = 0
@@ -38,9 +40,9 @@ def find_matching_brace(text: str, open_idx: int) -> int | None:
                 mode = "double"
             elif ch == "`":
                 mode = "template"
-            elif ch == "{":
+            elif ch == open_ch:
                 depth += 1
-            elif ch == "}":
+            elif ch == close_ch:
                 depth -= 1
                 if depth == 0:
                     return i
@@ -73,3 +75,8 @@ def find_matching_brace(text: str, open_idx: int) -> int | None:
 
         i += 1
     return None
+
+
+def find_matching_brace(text: str, open_idx: int) -> int | None:
+    """从 open_idx 处的 ``{`` 出发做花括号配对。"""
+    return find_matching_delimiter(text, open_idx, "{", "}")

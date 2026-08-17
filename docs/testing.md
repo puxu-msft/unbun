@@ -48,6 +48,10 @@ Golden 和 vector expected 不在日常测试中由被测实现生成。同实�
 
 聚合非零退出不证明目标断言生效。测试应断言具体 code、rule ID、失败项或 screen element；mutation 必须让目标用例因同一原因变红。
 
+### 站点种类补集
+
+聚合的 `sites > 0` 与 `state` 都挡不住「某一类 best-effort 站点静默消失」。`channels:cap-strip` 就是这样在 2.1.222 起的每个真机 build 上失配却无人发现：站点判为 absent，detect 仍报 clean，apply 少打一处却报成功，而两侧常量逐字相同使 differential 同步失明。跨版本 gate 因此改为按**站点种类**对最新已装 build 做补集断言：每个已声明 site kind 都必须被观测到。老 build 缺一个后来才出现的站点是合法的，而最新 build 缺一个已声明站点只有两种解释——文法漂移，或上游删了该路径，两者都必须由人重新取证。
+
 ### Clean Checkout
 
 本机绿可能依赖未提交源码、ignored fixture 或 node_modules 残留。Clean gate 从 committed HEAD 解 archive、安装 frozen dependencies、运行完整 JS/Python suite 和 golden 校验。它拒绝 `UNBUN_CC_ALLOW_BINARY_EXECUTION=1`，不会把真实 binary execution 混入常规验收。

@@ -30,6 +30,10 @@
 
 `worktree-admission`当前有6个essential sites与1个optional `git-explicit-target` site。Claude 2.1.214不存在该Git guard，因此合法状态为optional absent；2.1.217及之后各版本present。
 
+`channels`有2个essential sites（`decision`、`feature-flag`）与2个best-effort sites（`permissions`、`cap-strip`）。`cap-strip`把能力剥离条件里的第一个析取分隔符等长翻成`&&`：因为`&&`优先级高于`||`，且`feature-flag`已被翻开，该条件塌缩为只剩era子句。也就是说它解除的是pluginSource门，而era门按与决策函数一致的设计**保留**——决策侧同样把capability与era当作受审计硬前置，不予移除。
+
+该条件的文法按**括号配对**判定，不按右括号个数或固定字节窗口。2.1.222起上游新增第三个析取项`type==="connected"&&protocolEra==="modern"`，尾部随之从`)))delete`变成`))delete`且闭合位置越过86字节；写死这两者的旧守卫从此在每个真机build上静默失配——站点判为absent，detect仍报clean，apply少打一处却报成功。best-effort站点的缺失不改state也不改`sites>0`，所以只有按站点种类做补集断言才能发现它，见[测试与验收](testing.md)。
+
 隔离护栏由两处独立判定构成，本feature只动其中一处。`git-explicit-target` site只放开「已确证指向shared checkout的显式`-C`／`--git-dir`／`--work-tree`」这一条分支；`shell-exec-git-guard` site改写的是该判定的调用点闸门，因此其全部22条拒绝分支一并失效——其中绝大多数拒绝的理由是「无法在执行前证明命令不越界」（heredoc、复合命令、同一命令内多次出现git、运行时计算路径），而非「已证明越界」。相邻的cwd逃逸护栏不在本feature范围内，仍然生效：它拦的是Bash工具自身cwd落在shared checkout的情形。
 
 被覆盖的是`if(<verdict>)`中的标识符，无法从站点自身恢复；解析器改从紧邻且从不被改写的`let <verdict>=r==="bash"?`声明取回该名字，reverse因此仍逐字节成立。等长恒假表达式按标识符长度取`0`、`!1`、`!!0`、`!!!1`，向量覆盖长度1、2、4以同时压住两种奇偶。
