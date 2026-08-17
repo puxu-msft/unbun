@@ -4,7 +4,6 @@ from cc_patch.features import register
 from cc_patch.features.bytes_util import (
     find_all,
     find_matching_brace,
-    find_matching_delimiter,
 )
 from cc_patch.features.replay import validate_replay
 from cc_patch.models import FeatureStatus, FeatureSubstate, ProbeSlice
@@ -37,9 +36,12 @@ CAP_STRIP_BODY = ")delete"
 # 条件体扫描跨度上限，纯粹是资源上限。达到上限仍未闭合、或条件不符受审计形态时，锚点计入 unparsable 并让整个 feature 报 unsupported——**不能**折叠成 optional absent，那会把「看不懂」伪装成「该版本没有这个站点」。
 CAP_STRIP_MAX_CONDITION = 4096
 CAP_STRIP_UNPARSABLE_CODE = "channels_cap_strip_unparsable"
+# 受审计条件字母表里被逐出的字符。见 _condition_close 的说明。
+CAP_STRIP_FORBIDDEN = frozenset("/'`\\")
 PIPE_PAIR = b"||"
 AMP_PAIR = b"&&"
-CAP_STRIP_FLIP = re.compile(r"^!\w[\w$]*\(\)(\|\||&&)!")
+# 标识符字符类必须逐字节写死，**不能**用 `\w`：Python `re` 的 `\w` 默认按 Unicode 解释，而 JS 的只含 ASCII，于是同一份 pattern 在两侧对合法的非 ASCII 标识符给出相反结论（实测 `!µ()||!b()`：Python clean、JS unsupported）。顺带修掉 `\w[\w$]*` 允许数字开头、却排除合法首字符 `$` 的两处错误。
+CAP_STRIP_FLIP = re.compile(r"^!(?:[A-Za-z_$][A-Za-z0-9_$]*)\(\)(\|\||&&)!")
 
 DOWNSTREAM_GATES = ('kind:"auth"', 'kind:"allowlist"', 'kind:"provider"')
 ESSENTIAL_MISSING_CODE = "channels_essential_site_missing"
@@ -72,30 +74,63 @@ def locate_permissions_flag_sites(data: bytes) -> list[int]:
     return _locate_flag_sites(data, PERMISSIONS_FLAG_PREFIX)
 
 
-def _locate_capability_strip(data: bytes) -> tuple[list[int], int]:
-    """返回 (站点偏移列表, 锚点在而条件读不懂的计数)。"""
+def _condition_close(region: str, open_idx: int) -> int | None:
+    """返回与 ``region[open_idx]`` 的 ``(`` 配对的 ``)`` 下标；文法越出受审计字母表时返回 None。
+
+    条件的**闭合位置**由这个扫描器决定，所以它必须对「能藏起括号的构造」封闭。做法不是去认识它们，而是把它们逐出受审计字母表：``/``（正则字面量、除法、``//`` 与 ``/*`` 注释）、``'``、`````、``\\``，以及全部非可打印 ASCII。剩下的字母表里只有 ``"..."`` 能包住括号，而它已无转义可言，配对是平凡的——扫描器因此在它接受的输入上是**可靠的**，不是「大部分情况够用」。
+
+    缺这条会怎样：一个合法的 ``["claude/channel"]&&(!a()||!/[))delete]/.test(s)))keep()`` 会让「跳过字符串与注释」的通用扫描器在正则字符类内部读到假闭合，紧随其后的 ``)delete`` 检查又被正则的内容满足，于是站点被误判成 cap-strip 并把一个完全无关的条件改写成已 patched。
+    """
+    if open_idx < 0 or open_idx >= len(region) or region[open_idx] != "(":
+        return None
+    depth = 0
+    in_string = False
+    for idx in range(open_idx, len(region)):
+        ch = region[idx]
+        # 越界字节一律计入 unparsable：非 ASCII 不影响配对的可靠性（UTF-8 的每个字节都 ≥ 0x80，藏不住括号），拒它是刻意把受理字母表收窄到**已在真机 build 上审计过**的那一份。代价是条件里一旦出现非 ASCII 字符串就整体 unsupported；那是一句响亮的「请重新取证」，不是静默误配。
+        if ch < " " or ch > "~":
+            return None
+        if in_string:
+            if ch == "\\":
+                return None
+            if ch == '"':
+                in_string = False
+            continue
+        if ch in CAP_STRIP_FORBIDDEN:
+            return None
+        if ch == '"':
+            in_string = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return idx
+    return None
+
+
+def _locate_capability_strip(data: bytes) -> tuple[list[int], list[int]]:
+    """返回 (站点偏移列表, 锚点在而条件读不懂的锚点偏移列表)。"""
     sites = []
-    unparsable = 0
+    unparsable_anchors = []
     condition_open = len(CAP_STRIP_ANCHOR) - 1
     for off in find_all(data, CAP_STRIP_ANCHOR):
         # 锚点的末字符就是条件的左括号；从它出发做配对匹配，既不数右括号也不量固定字节数。
         region = bytes(
             data[off : off + len(CAP_STRIP_ANCHOR) + CAP_STRIP_MAX_CONDITION]
         ).decode("latin-1")
-        condition_close = find_matching_delimiter(region, condition_open, "(", ")")
-        if condition_close is None or not region.startswith(
-            CAP_STRIP_BODY, condition_close + 1
-        ):
-            unparsable += 1
-            continue
+        close = _condition_close(region, condition_open)
         # 翻转点锚定在条件**开头**：受审计形态恒为 `!IDENT()` 紧跟第一个析取分隔符。自由搜索会选中 era 子句的 `&&!` 或字符串字面量里的假运算符。
-        condition = region[condition_open + 1 : condition_close]
-        match = CAP_STRIP_FLIP.match(condition)
+        match = (
+            None
+            if close is None or not region.startswith(CAP_STRIP_BODY, close + 1)
+            else CAP_STRIP_FLIP.match(region[condition_open + 1 : close])
+        )
         if match is None:
-            unparsable += 1
+            unparsable_anchors.append(off)
             continue
         sites.append(off + condition_open + 1 + match.end() - 3)
-    return sites, unparsable
+    return sites, unparsable_anchors
 
 
 def locate_capability_strip_sites(data: bytes) -> list[int]:
@@ -103,9 +138,14 @@ def locate_capability_strip_sites(data: bytes) -> list[int]:
     return _locate_capability_strip(data)[0]
 
 
+def locate_unparsable_capability_strip_anchors(data: bytes) -> list[int]:
+    """锚点存在但条件不符受审计文法的锚点偏移；非空时该 feature 必须报 unsupported。"""
+    return _locate_capability_strip(data)[1]
+
+
 def count_unparsable_capability_strips(data: bytes) -> int:
     """锚点存在但条件不符受审计文法的数量；大于 0 时该 feature 必须报 unsupported。"""
-    return _locate_capability_strip(data)[1]
+    return len(_locate_capability_strip(data)[1])
 
 
 def find_smallest_enclosing_block(

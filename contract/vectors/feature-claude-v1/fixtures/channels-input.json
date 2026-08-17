@@ -14,6 +14,18 @@
     "cap_strip_clean": "[\"claude/channel\"]&&(!oYH()||!b$q(x)))delete",
     "cap_strip_patched": "[\"claude/channel\"]&&(!oYH()&&!b$q(x)))delete",
     "cap_strip_era_clean": "[\"claude/channel\"]&&(!oYH()||!b$q(x)||s.type===\"connected\"&&s.protocolEra===\"modern\"))delete",
-    "cap_strip_era_patched": "[\"claude/channel\"]&&(!oYH()&&!b$q(x)||s.type===\"connected\"&&s.protocolEra===\"modern\"))delete"
+    "cap_strip_era_patched": "[\"claude/channel\"]&&(!oYH()&&!b$q(x)||s.type===\"connected\"&&s.protocolEra===\"modern\"))delete",
+    "cap_strip_nested_call_clean": "[\"claude/channel\"]&&(!oYH()||!b$q(f(x))||s.type===\"connected\"&&s.protocolEra===\"modern\"))delete",
+    "cap_strip_dollar_ident_clean": "[\"claude/channel\"]&&(!$oYH()||!b$q(x)||s.type===\"connected\"&&s.protocolEra===\"modern\"))delete"
+  },
+  "cap_strip_unparsable": {
+    "era_first": "[\"claude/channel\"]&&(!a()||check()&&!era()))delete x[\"claude/channel\"]",
+    "string_decoy": "[\"claude/channel\"]&&(\"decoy||!\"&&x||!b()))delete x[\"claude/channel\"]",
+    "regex_char_class": "[\"claude/channel\"]&&(!a()||!/[))delete]/.test(s)))keep()",
+    "single_quote": "[\"claude/channel\"]&&('x||!'&&!a()||!b()))delete x[\"claude/channel\"]",
+    "template_literal": "[\"claude/channel\"]&&(`x))delete`&&!a()||!b()))delete x[\"claude/channel\"]",
+    "string_escape": "[\"claude/channel\"]&&(!a()||!b(\"\\\\)\")||c))delete x[\"claude/channel\"]",
+    "non_ascii_identifier": "[\"claude/channel\"]&&(!Âµ()||!b()))delete x[\"claude/channel\"]",
+    "non_ascii_string": "[\"claude/channel\"]&&(!a()||!b(\"cafÃ©\")||c))delete x[\"claude/channel\"]"
   }
 }

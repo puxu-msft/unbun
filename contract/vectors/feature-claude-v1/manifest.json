@@ -112,8 +112,8 @@
     {
       "id": "channels-corpus",
       "source": {
-        "description": "Synthetic direct and helper-based channel decisions plus support-site strings, including the 2.1.222 era hard gate, the 2.1.222 capability-strip era disjunct, register decoys, and optional-site states.",
-        "audit_basis": "Direct and helper-capability-era decision variants are independently frozen; capability and era are preserved while downstream provider, policy, session, and allowlist gates are removed. The capability-strip era disjunct is derived from installed Claude Code 2.1.226, 2.1.231 and 2.1.233, whose condition closes with `))delete` at 86 bytes past the anchor rather than the pre-2.1.222 `)))delete`."
+        "description": "Synthetic direct and helper-based channel decisions plus support-site strings, including the 2.1.222 era hard gate, the 2.1.222 capability-strip era disjunct, a nested-call condition, conditions outside the audited grammar, register decoys, and optional-site states.",
+        "audit_basis": "Direct and helper-capability-era decision variants are independently frozen; capability and era are preserved while downstream provider, policy, session, and allowlist gates are removed. The capability-strip era disjunct is derived from installed Claude Code 2.1.226, 2.1.231 and 2.1.233, whose condition closes with `))delete` at 86 bytes past the anchor rather than the pre-2.1.222 `)))delete`. The unparsable conditions are legal JavaScript that a quote-and-comment-aware scanner mislocates; they were contributed by independent adversarial review, not derived from the implementation."
       },
       "input_state": "mixed",
       "expected_substates": {
@@ -155,6 +155,9 @@
         "channels:permissions-absent",
         "channels:cap-strip-absent",
         "channels:cap-strip-era-disjunct-2.1.222",
+        "channels:cap-strip-nested-call",
+        "channels:cap-strip-dollar-identifier",
+        "channels:cap-strip-unparsable-grammar",
         "channels:best-effort-clean",
         "channels:best-effort-patched",
         "channels:best-effort-mixed"
@@ -162,8 +165,8 @@
       "files": [
         {
           "path": "fixtures/channels-input.json",
-          "size": 3107,
-          "sha256": "a9fd5705d4d7eacfba288dcef05cac17de333d14ea077dedc416fd19e07a45e9"
+          "size": 4199,
+          "sha256": "3e1e8b51c5febbc8aacfe164aa4c356e30a4daf194b00dc128b3fb54f94d6318"
         },
         {
           "path": "fixtures/channels-expected.json",

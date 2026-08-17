@@ -92,20 +92,65 @@ describe('channels feature', () => {
     expect(reobserved).toEqual([expect.objectContaining({ id: 'channels:cap-strip:0', state: 'patched' })])
   })
 
-  // 翻转点若靠自由文本搜索，这三类合法输入会让它选错字节或静默失效。锚点在而条件读不懂时必须**响亮** unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。
+  // 翻转点若靠自由文本搜索，这些合法输入会让它选错字节或静默失效。锚点在而条件读不懂时必须**响亮** unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。
+  // 前两条防的是「选错字节」；后五条防的是更隐蔽的一种：扫描器**假装读懂了**。`/[))delete]/` 是合法正则字面量，跳过字符串与注释的通用扫描器会在字符类内部读到假闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件会被当成 cap-strip 改写。判据因此不是「认识更多构造」，而是把能藏起括号的构造逐出受审计字母表。
   test('refuses a capability strip whose condition does not match the audited grammar', () => {
-    const cases = [
-      ['era 子句的 && 排在目标之前', '["claude/channel"]&&(!a()||check()&&!era()))delete x["claude/channel"]'],
-      ['字符串字面量里的假运算符', '["claude/channel"]&&("decoy||!"&&x||!b()))delete x["claude/channel"]'],
-      ['条件长度超过扫描上限', `["claude/channel"]&&(!a()||!b()&&${'true&&'.repeat(800)}true))delete x["claude/channel"]`],
-    ]
+    const cases = Object.entries(input.cap_strip_unparsable)
+    // 鉴别力正控：语料必须非空且逐条命中，否则这条会退化成一次空跑。
+    expect(cases.length).toBeGreaterThanOrEqual(7)
+    cases.push(['条件长度超过扫描上限', `["claude/channel"]&&(!a()||!b()&&${'true&&'.repeat(800)}true))delete x["claude/channel"]`])
     for (const [label, support] of cases) {
       const bytes = Buffer.from(`${input.decision_clean};${input.support.essential_clean};${support}`, 'latin1')
+      const snapshot = Buffer.from(bytes)
       // 鉴别力正控：锚点必须真的在，否则这条退化成「没有锚点」而不是「锚点在但读不懂」。
       expect(bytes.toString('latin1'), label).toContain('["claude/channel"]&&(')
       expect(channelsFeature.detect(bytes), label).toMatchObject({ state: 'unsupported', code: 'channels_cap_strip_unparsable' })
       expect(() => channelsFeature.apply(bytes), label).toThrow('channels_cap_strip_unparsable')
+      // 拒绝之外还要证明它**没有动过字节**：误配的形态正是「照常改写，并在事后探测里继续报 patched」。
+      expect(bytes, label).toEqual(snapshot)
+      expect(channelsFeature.observe_substates(bytes).filter(({ id }) => id.startsWith('channels:cap-strip:')), label)
+        .toEqual([expect.objectContaining({ state: 'absent' })])
     }
+  })
+
+  // 假闭合的判据不能只是「这几个反例变成 unsupported 了」——那只证明了它们被拒，没证明扫描器算对了闭合位置。这条断言真实闭合位置与被守卫的语句。
+  test('closes the condition at the parenthesis the source actually closes', () => {
+    const nested = binary(input.decision_clean, { capStrip: 'nested_call_clean' })
+    const text = nested.toString('latin1')
+    // 鉴别力正控：条件里必须真的有嵌套括号，否则「配对正确」与「数右括号」不可分辨。
+    expect(text).toContain('!b$q(f(x))')
+
+    const capStrip = channelsFeature.observe_substates(nested).filter(({ id }) => id.startsWith('channels:cap-strip:'))
+    expect(capStrip).toEqual([expect.objectContaining({ state: 'clean', length: 2 })])
+    expect(nested.subarray(capStrip[0].offset, capStrip[0].offset + 3).toString('latin1')).toBe('||!')
+    // 被守卫的语句是 `delete`，闭合就落在它前面那个 `)` 上；正则误配那一支守卫的其实是 `keep()`。
+    const anchor = text.indexOf('["claude/channel"]&&(')
+    const close = text.indexOf('))delete', anchor)
+    expect(close).toBeGreaterThan(capStrip[0].offset)
+    expect(text.slice(anchor + 21, close)).toBe('!oYH()||!b$q(f(x))||s.type==="connected"&&s.protocolEra==="modern"')
+  })
+
+  // 标识符字符类不能写成 `\w`：两侧的 `\w` 外延不同（JS 只含 ASCII，Python `re` 默认按 Unicode 解释），而且 `\w[\w$]*` 恰好把合法的首字符 `$` 排除在外、又放进了非法的数字首字符。minified bundle 里 `$` 开头的名字是常态，被它误判就是一次纯粹的可用性损失。
+  test('accepts a dollar-leading minified identifier at the flip anchor', () => {
+    const clean = binary(input.decision_clean, { capStrip: 'dollar_ident_clean' })
+    // 鉴别力正控：夹具必须真的以 `$` 开头，否则这条与普通形态不可分辨。
+    expect(clean.toString('latin1')).toContain('&&(!$oYH()')
+
+    const capStrip = channelsFeature.observe_substates(clean).filter(({ id }) => id.startsWith('channels:cap-strip:'))
+    expect(capStrip).toEqual([expect.objectContaining({ id: 'channels:cap-strip:0', state: 'clean', length: 2 })])
+    expect(clean.subarray(capStrip[0].offset, capStrip[0].offset + 3).toString('latin1')).toBe('||!')
+    expect(channelsFeature.detect(clean)).toMatchObject({ state: 'clean' })
+  })
+
+  // 复核提出过给 `replay_substates` 补一道 unparsable 拒绝。实测下来那道闸门**打不中新靶子**：站点身份绑定已经挡住了唯一一种真实错配，补它只会把同一次拒绝换个错误码。这条把已有的绑定钉住，让它不能被静默放宽。
+  test('refuses to replay a capability-strip state onto a binary whose grammar it cannot read', () => {
+    const good = binary(input.decision_clean, { capStrip: 'era_clean' })
+    const bad = Buffer.from(`${input.decision_clean};${input.support.essential_clean};${input.support.permissions_clean};${input.cap_strip_unparsable.regex_char_class}`, 'latin1')
+    // 鉴别力正控：desired 必须真的断言了一个存在的 cap-strip 站点，而 baseline 侧必须真的读不懂。
+    const desired = channelsFeature.observe_substates(good)
+    expect(desired.filter(({ id }) => id === 'channels:cap-strip:0')).toHaveLength(1)
+    expect(channelsFeature.observe_substates(bad).filter(({ id }) => id === 'channels:cap-strip:absent')).toHaveLength(1)
+    expect(() => channelsFeature.replay_substates(bad, desired)).toThrow('substate_unreplayable')
   })
 
   test('supports helper-based capability checks while preserving the era gate', () => {

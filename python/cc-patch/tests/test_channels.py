@@ -109,22 +109,39 @@ def test_locates_capability_strip_through_era_disjunct_added_in_2_1_222():
     assert channels.locate_capability_strip_sites(data) == sites
 
 
-@pytest.mark.parametrize(
-    ("label", "support"),
-    [
-        ("era-first", '["claude/channel"]&&(!a()||check()&&!era()))delete x["claude/channel"]'),
-        ("string-decoy", '["claude/channel"]&&("decoy||!"&&x||!b()))delete x["claude/channel"]'),
-        ("over-limit", '["claude/channel"]&&(!a()||!b()&&' + "true&&" * 800 + 'true))delete x["claude/channel"]'),
-    ],
-)
-def test_refuses_capability_strip_outside_the_audited_grammar(label, support):
-    """翻转点若靠自由文本搜索，这三类合法输入会让它选错字节或静默失效。
+def test_closes_the_condition_at_the_parenthesis_the_source_actually_closes():
+    """假闭合的判据不能只是「反例变成 unsupported 了」——那只证明它们被拒，没证明扫描器算对了闭合位置。
+
+    这条断言真实闭合位置与被守卫的语句。
+    """
+    nested = CHANNEL_INPUT["support"]["cap_strip_nested_call_clean"]
+    # 鉴别力正控：条件里必须真的有嵌套括号，否则「配对正确」与「数右括号」不可分辨。
+    assert "!b$q(f(x))" in nested
+
+    data = bytearray(nested.encode("latin-1"))
+    sites = channels.locate_capability_strip_sites(data)
+    assert len(sites) == 1
+    assert bytes(data[sites[0] : sites[0] + 3]) == b"||!"
+    anchor = nested.index('["claude/channel"]&&(')
+    close = nested.index("))delete", anchor)
+    assert close > sites[0]
+    assert nested[anchor + 21 : close] == (
+        '!oYH()||!b$q(f(x))||s.type==="connected"&&s.protocolEra==="modern"'
+    )
+
+
+@pytest.mark.parametrize("label", sorted(CHANNEL_INPUT["cap_strip_unparsable"]))
+def test_refuses_capability_strip_outside_the_audited_grammar(label):
+    """翻转点若靠自由文本搜索，这些合法输入会让它选错字节或静默失效。
 
     锚点在而条件读不懂时必须响亮 unsupported，不能退化成 optional absent——后者会让 apply 照常宣告 patched。
+    `era_first` 与 `string_decoy` 防的是「选错字节」；其余五条防的是更隐蔽的一种：扫描器**假装读懂了**。`/[))delete]/` 是合法正则字面量，跳过字符串与注释的通用扫描器会在字符类内部读到假闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件会被当成 cap-strip 改写。
     """
+    support = CHANNEL_INPUT["cap_strip_unparsable"][label]
     data = bytearray(
         f"{CHANNEL_INPUT['decision_clean']};{CHANNEL_INPUT['support']['essential_clean']};{support}".encode("latin-1")
     )
+    snapshot = bytes(data)
     # 鉴别力正控：锚点必须真的在，否则这条退化成「没有锚点」而不是「锚点在但读不懂」。
     assert channels.CAP_STRIP_ANCHOR in bytes(data), label
     assert channels.count_unparsable_capability_strips(data) == 1, label
@@ -133,6 +150,88 @@ def test_refuses_capability_strip_outside_the_audited_grammar(label, support):
     assert channels.CAP_STRIP_UNPARSABLE_CODE in status.detail_codes, label
     with pytest.raises(ValueError, match=channels.CAP_STRIP_UNPARSABLE_CODE):
         channels.FEATURE.apply(data)
+    # 拒绝之外还要证明它**没有动过字节**：误配的形态正是「照常改写，并在事后探测里继续报 patched」。
+    assert bytes(data) == snapshot, label
+
+
+def test_refuses_a_condition_longer_than_the_scan_limit():
+    """扫描跨度上限只是资源上限，达到上限仍未闭合必须与「读不懂」同码 fail closed。
+
+    这一条按重复次数参数化生成，不进冻结向量——把 4800 字节的填充钉进契约资产只会让它更难读。
+    """
+    support = (
+        '["claude/channel"]&&(!a()||!b()&&' + "true&&" * 800 + 'true))delete x["claude/channel"]'
+    )
+    data = bytearray(
+        f"{CHANNEL_INPUT['decision_clean']};{CHANNEL_INPUT['support']['essential_clean']};{support}".encode("latin-1")
+    )
+    assert len(support) > channels.CAP_STRIP_MAX_CONDITION
+    assert channels.count_unparsable_capability_strips(data) == 1
+    assert channels.FEATURE.detect(bytes(data)).state == "unsupported"
+
+
+def test_accepts_a_dollar_leading_minified_identifier_at_the_flip_anchor():
+    """标识符字符类不能写成 ``\\w``。
+
+    两侧的 ``\\w`` 外延不同（JS 只含 ASCII，Python ``re`` 默认按 Unicode 解释），而且 ``\\w[\\w$]*`` 恰好把合法的首字符 ``$`` 排除在外、又放进了非法的数字首字符。minified bundle 里 ``$`` 开头的名字是常态，被它误判就是一次纯粹的可用性损失。
+    """
+    dollar = CHANNEL_INPUT["support"]["cap_strip_dollar_ident_clean"]
+    # 鉴别力正控：夹具必须真的以 `$` 开头，否则这条与普通形态不可分辨。
+    assert "&&(!$oYH()" in dollar
+
+    data = bytearray(dollar.encode("latin-1"))
+    sites = channels.locate_capability_strip_sites(data)
+    assert len(sites) == 1
+    assert bytes(data[sites[0] : sites[0] + 3]) == b"||!"
+    assert channels.count_unparsable_capability_strips(data) == 0
+
+
+def test_refuses_to_replay_a_capability_strip_state_onto_unreadable_grammar():
+    """复核提出过给 replay_substates 补一道 unparsable 拒绝。
+
+    实测下来那道闸门打不中新靶子：站点身份绑定已经挡住了唯一一种真实错配，补它只会把同一次拒绝换个错误码。这条把已有的绑定钉住，让它不能被静默放宽。
+    """
+    good = bytes(
+        f"{CHANNEL_INPUT['decision_clean']};{CHANNEL_INPUT['support']['essential_clean']};{CHANNEL_INPUT['support']['permissions_clean']};{CHANNEL_INPUT['support']['cap_strip_era_clean']}".encode("latin-1")
+    )
+    bad = bytearray(
+        f"{CHANNEL_INPUT['decision_clean']};{CHANNEL_INPUT['support']['essential_clean']};{CHANNEL_INPUT['support']['permissions_clean']};{CHANNEL_INPUT['cap_strip_unparsable']['regex_char_class']}".encode("latin-1")
+    )
+    desired = channels.FEATURE.observe_substates(good)
+    # 鉴别力正控：desired 必须真的断言了一个存在的 cap-strip 站点，而 baseline 侧必须真的读不懂。
+    assert [site for site in desired if site.identity == "channels:cap-strip:0"]
+    assert [
+        site
+        for site in channels.FEATURE.observe_substates(bytes(bad))
+        if site.identity == "channels:cap-strip:absent"
+    ]
+    with pytest.raises(ValueError, match="substate_unreplayable"):
+        channels.FEATURE.replay_substates(bad, desired)
+
+
+def test_windowed_probe_reports_the_same_grammar_drift_as_full_detection():
+    """一个离其余站点足够远的 malformed 锚点不产生站点，因此不产生候选窗。
+
+    JS 侧曾因此让 full detect 报 unsupported、生产探测报 clean；这条把两个实现钉在同一个结论上。
+    """
+    from cc_patch.probe import detect_features
+
+    compact = bytes(vector_bundle(CHANNEL_INPUT["decision_clean"]))
+    malformed = (
+        ";" + CHANNEL_INPUT["cap_strip_unparsable"]["regex_char_class"]
+    ).encode("latin-1")
+    # 间距必须大于任一实现的候选半径，否则真实站点的候选窗会顺带盖住它。
+    data = compact + b"x" * 30_000 + malformed
+
+    full = channels.FEATURE.detect(data)
+    # 鉴别力正控：full detect 必须真的看到这次漂移，否则「两者相等」只是两个 clean 相等。
+    assert full.state == "unsupported"
+    assert full.detail_codes == (channels.CAP_STRIP_UNPARSABLE_CODE,)
+
+    windowed = detect_features(data)["channels"]
+    assert windowed.state == full.state
+    assert windowed.detail_codes == full.detail_codes
+    assert windowed.sites == full.sites
 
 
 def test_supports_helper_capability_and_preserves_era_gate():
