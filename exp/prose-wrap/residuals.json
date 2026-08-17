@@ -3755,6 +3755,15 @@
       "reason": "previous physical line ends a complete sentence"
     },
     {
+      "file": "lib/patch/targets/claude/channels.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "缺这条会怎样：一个合法的 `[\"claude/channel\"]&&(!a()||!/[))delete]/.test(s)))keep()` 会让「跳过字符串与注释」的通用扫描器在正则字符类内部读到假闭合，紧随其后的 `)delete` 检查又被正则的内容满足，于是站点被误判成 cap-strip 并把一个完全无关的条件改写成已 patched。越界字节一律计入 unparsable——响亮 unsupported，而不是静默误配。",
+      "next": "前件是**被检对象已经过 Bun 打包**。未经 lowering 的 JSX 能击穿这个字母表（`!<A>))delete</A>` 里 JSX text 内的 `)` 会被当成真闭合），而打包会把它变成普通调用并把那段文本塞进双引号串，扫描器照常跳过。若本补丁器有朝一日开始处理未打包的源码，这条前件必须重开。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "lib/patch/targets/claude/draft-retention.mjs",
       "kind": "js-line-comment-break",
       "previous": "草稿 = 你在输入框里打了但**没发送**的文字。写入点 `app.pretty.js:471779` 每 300ms 防抖保存",
@@ -12713,6 +12722,24 @@
       "file": "python/cc-patch/src/cc_patch/features/channels.py",
       "kind": "python-docstring-break",
       "previous": "缺这条会怎样：一个合法的 ``[\"claude/channel\"]&&(!a()||!/[))delete]/.test(s)))keep()`` 会让「跳过字符串与注释」的通用扫描器在正则字符类内部读到假闭合，紧随其后的 ``)delete`` 检查又被正则的内容满足，于是站点被误判成 cap-strip 并把一个完全无关的条件改写成已 patched。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/channels.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "前件是**被检对象已经过 Bun 打包**。未经 lowering 的 JSX 能击穿这个字母表（``!<A>))delete</A>`` 里 JSX text 内的 ``)`` 会被当成真闭合），而打包会把它变成普通调用并把那段文本塞进双引号串，扫描器照常跳过。若本补丁器有朝一日开始处理未打包的源码，这条前件必须重开。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "docstring 摘要行与正文之间的空行；换行承载 docstring 结构。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/channels.py",
+      "kind": "python-docstring-break",
+      "previous": "前件是**被检对象已经过 Bun 打包**。未经 lowering 的 JSX 能击穿这个字母表（``!<A>))delete</A>`` 里 JSX text 内的 ``)`` 会被当成真闭合），而打包会把它变成普通调用并把那段文本塞进双引号串，扫描器照常跳过。若本补丁器有朝一日开始处理未打包的源码，这条前件必须重开。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
