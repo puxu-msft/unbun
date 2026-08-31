@@ -154,7 +154,7 @@ const MODULES_PRETTY_DIR = 'js-modules-pretty'
 const INDEX_KIND_JS_BLOBS = 'js-blobs'
 const INDEX_KIND_SPLIT_AST = 'split-ast'
 
-// writeModules — 把全部 JS 源码 blob 写进 `<outdir>/modules/`（外加 `index.json`），返回 { index, entrySource }。
+// writeModules — 把全部 JS 源码 blob 写进 `<outdir>/js-modules/`（外加 `index.json`），返回 { index, entrySource }。
 //
 // 原子替换（与 split 同款）：先写进兄弟层的临时 staging 目录，全部落盘并自校验后，把旧 `js-modules/` rename 成 backup、staging rename 到位、再删 backup。
 // 这样重复对同一 outdir 提取不会留下上一版的陈旧 chunk 文件与 index 打架（chunk 名带内容 hash，版本一换整批名字全变，残留会静默污染 grep 结果）。
@@ -223,20 +223,36 @@ function writeModules({ bin, outdir, pretty }) {
   }
 }
 
-// warnAboutOrphanModulesDir — 同一 outdir 里若还留着一个 `modules/`，出声提醒。
+// isSplitIndex — 一份已解析的 index 是否是 split 的产物。assertSplitIndex 与孤儿告警共用同一条判据。
 //
-// 两种来源，都会咬人（复核指出，2026-08-31）：
-//   ① 早于目录改名的那一版 extract 把 JS 源码写在 `modules/`。对同一 outdir 再跑新版，源码落到 `js-modules/`，而旧的 `modules/`（上一个二进制的全部源码）作为孤儿留下。
-//   ② 使用者自己对同一 outdir 跑过 `unbun split`。
-// 两种情况下 `diff <outdir>` 都会解析到 `modules/index.json` —— 正确的产物就躺在旁边却不被看见。
+// `kind` 优先；缺 `kind` 时看结构：`handle` 是 split 记录的身份字段，在全部历史 split index 里都在，而 extract 的记录从来没有它。
+// 空 `modules` 数组按 split 放行 —— extract 的 index 不可能为空（`extractJsModules` 在没有 JS blob 时先抛），所以空数组只可能来自 split。
+function isSplitIndex(index) {
+  const kind = index?.kind
+  if (kind === INDEX_KIND_SPLIT_AST) return true
+  if (kind != null) return false
+  const mods = Array.isArray(index?.modules) ? index.modules : []
+  return mods.length === 0 || mods.every((m) => typeof m?.handle === 'string')
+}
+
+// warnAboutOrphanModulesDir — 同一 outdir 里若留着一个**不是 split 产物**的 `modules/`，出声提醒。
 //
-// **只告警，不自动删**：删除不可逆，而 ② 是使用者的合法产物。判断哪一种、要不要清理，是使用者的事，不是这条命令该替他做的决定。
+// 那只有一种来源：早于目录改名的那一版 extract 把 JS 源码写在 `modules/`。对同一 outdir 再跑新版，源码落到 `js-modules/`，而旧的 `modules/`（上一个二进制的全部源码）作为孤儿留下 —— 而 `diff <outdir>` 恰好解析到它，正确的产物就躺在旁边却不被看见。
+//
+// **`modules/` 本身不是问题**（复核第二轮指出）：`extract` 与 `split` 对同一 outdir 各产各的，是文档推荐的正常工作流，对它告警纯属噪声。所以判据不是「目录在不在」，而是「它里面那份 index 是不是 split 的」。
+// **只告警，不自动删**：删除不可逆，判断要不要清理是使用者的事。
 function warnAboutOrphanModulesDir(outdir) {
-  const legacy = join(outdir, 'modules')
-  if (!existsSync(legacy)) return
-  console.error(`[extract] warning: ${legacy} also exists — this run wrote its modules to ${join(outdir, MODULES_DIR)}`)
-  console.error('[extract] warning: `unbun diff <outdir>` resolves to <outdir>/modules/index.json, so it would read that directory, not this run\'s output')
-  console.error('[extract] warning: it is either an older extract generation or your own `unbun split` output; remove it or pass an explicit index path')
+  const legacyIndex = join(outdir, 'modules', 'index.json')
+  if (!existsSync(legacyIndex)) return
+  let parsed
+  try {
+    parsed = JSON.parse(readFileSync(legacyIndex, 'utf8'))
+  } catch {
+    return // 读不动/不是 JSON：无从判定它是什么，不猜、也不吓唬使用者。
+  }
+  if (isSplitIndex(parsed)) return // `unbun split` 的正常产物，与本次提取共存无碍。
+  console.error(`[extract] warning: ${legacyIndex} is not a split index — it looks like an older extract generation (this run wrote to ${join(outdir, MODULES_DIR)})`)
+  console.error('[extract] warning: `unbun diff <outdir>` resolves to <outdir>/modules/index.json, so it would read that stale directory instead of this run\'s output')
 }
 
 // jsModuleFileName — 模块落盘名：在 uniqueAssetName（与 assets 共用的消歧真相源）之上补一条扩展名规则。
@@ -450,19 +466,20 @@ function resolveIndexPath(p) {
 // 只按「缺 `kind` 就当 split-ast」放行，那一版留在磁盘上的产物会原样复现上面那个沉默错误答案。
 // 所以缺 `kind` 时改用**结构判据**：`handle` 是 split 记录的身份字段，在全部历史 split index 里都在，而 extract 的记录从来没有它。这条判据对所有历史产物成立，不留版本窗口。
 function assertSplitIndex(index, path) {
+  // `modules` 不是数组：diff 会拿到空集、给出一份「全零」的 diff 并退出 0 —— 又一个沉默的错误答案。
+  // 这条是既有缺口（不由本轮引入），但与上面那条同类，一并堵住。
+  if (!Array.isArray(index?.modules)) {
+    throw new Error(`runDiff: ${path} has no 'modules' array — it is not a usable index; diff would otherwise report an all-zero result`)
+  }
+  if (isSplitIndex(index)) return
   const kind = index?.kind
-  if (kind === INDEX_KIND_SPLIT_AST) return
   if (kind === INDEX_KIND_JS_BLOBS) {
     throw new Error(`runDiff: ${path} is an extract js-blobs index (one record per module-graph blob), not a split index — diff pairs modules by their AST handle, so it cannot read this schema`)
   }
   if (kind != null) {
     throw new Error(`runDiff: ${path} declares unknown index kind ${JSON.stringify(kind)}; expected ${INDEX_KIND_SPLIT_AST}`)
   }
-  // 无 `kind`：按结构判定，不按「大概是老产物」放行。
-  const mods = Array.isArray(index?.modules) ? index.modules : []
-  if (mods.length > 0 && !mods.every((m) => typeof m?.handle === 'string')) {
-    throw new Error(`runDiff: ${path} has no index kind and its records carry no 'handle' field — it is not a split index (an extract js-blobs index looks like this); diff cannot read it`)
-  }
+  throw new Error(`runDiff: ${path} has no index kind and its records carry no 'handle' field — it is not a split index (an extract js-blobs index looks like this); diff cannot read it`)
 }
 
 export function runDiff({ a, b, outdir } = {}) {

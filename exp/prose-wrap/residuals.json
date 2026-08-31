@@ -12712,15 +12712,6 @@
     {
       "file": "cli.mjs",
       "kind": "js-line-comment-break",
-      "previous": "writeModules — 把全部 JS 源码 blob 写进 `<outdir>/modules/`（外加 `index.json`），返回 { index, entrySource }。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
       "previous": "这样重复对同一 outdir 提取不会留下上一版的陈旧 chunk 文件与 index 打架（chunk 名带内容 hash，版本一换整批名字全变，残留会静默污染 grep 结果）。",
       "next": "",
       "occurrence": 0,
@@ -13766,24 +13757,6 @@
       "file": "cli.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "两种来源，都会咬人（复核指出，2026-08-31）：",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "",
-      "next": "**只告警，不自动删**：删除不可逆，而 ② 是使用者的合法产物。判断哪一种、要不要清理，是使用者的事，不是这条命令该替他做的决定。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "",
       "next": "**判据为什么不能只看 `kind`**（复核指出，2026-08-31）：`kind` 是后加的字段，而在它之前有一版 extract 恰好把**无 `kind` 的 js-blobs index** 写在 `<outdir>/modules/index.json` —— 正是 `resolveIndexPath` 补出来的那个路径。",
       "occurrence": 0,
       "category": "structural",
@@ -13797,51 +13770,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "① 早于目录改名的那一版 extract 把 JS 源码写在 `modules/`。对同一 outdir 再跑新版，源码落到 `js-modules/`，而旧的 `modules/`（上一个二进制的全部源码）作为孤儿留下。",
-      "next": "② 使用者自己对同一 outdir 跑过 `unbun split`。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "② 使用者自己对同一 outdir 跑过 `unbun split`。",
-      "next": "两种情况下 `diff <outdir>` 都会解析到 `modules/index.json` —— 正确的产物就躺在旁边却不被看见。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "warnAboutOrphanModulesDir — 同一 outdir 里若还留着一个 `modules/`，出声提醒。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "两种情况下 `diff <outdir>` 都会解析到 `modules/index.json` —— 正确的产物就躺在旁边却不被看见。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "两种来源，都会咬人（复核指出，2026-08-31）：",
-      "next": "① 早于目录改名的那一版 extract 把 JS 源码写在 `modules/`。对同一 outdir 再跑新版，源码落到 `js-modules/`，而旧的 `modules/`（上一个二进制的全部源码）作为孤儿留下。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "引导句与其后解释、步骤或示例的结构边界。"
     },
     {
       "file": "cli.mjs",
@@ -14060,10 +13988,100 @@
       "reason": "前一行以完整句结束，保留句末边界。"
     },
     {
-      "file": "test/split.test.mjs",
+      "file": "cli.mjs",
       "kind": "js-line-comment-break",
-      "previous": "复核（2026-08-31）指出的误诊：判据一旦退化成「是 ESM 就说是 shim」，一个**单体 ESM bundle**（`bun build --compile` 不带 `--splitting` 的产物，自包含、没有任何 chunk）也会被告知「去读 <outdir>/js-modules/」，而那里根本没有它要找的东西。",
-      "next": "指错路比不指路更糟，所以 shim 的判据必须是「它 import 了别的 $bunfs blob」。",
+      "previous": "",
+      "next": "`kind` 优先；缺 `kind` 时看结构：`handle` 是 split 记录的身份字段，在全部历史 split index 里都在，而 extract 的记录从来没有它。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "那只有一种来源：早于目录改名的那一版 extract 把 JS 源码写在 `modules/`。对同一 outdir 再跑新版，源码落到 `js-modules/`，而旧的 `modules/`（上一个二进制的全部源码）作为孤儿留下 —— 而 `diff <outdir>` 恰好解析到它，正确的产物就躺在旁边却不被看见。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "**`modules/` 本身不是问题**（复核第二轮指出）：`extract` 与 `split` 对同一 outdir 各产各的，是文档推荐的正常工作流，对它告警纯属噪声。所以判据不是「目录在不在」，而是「它里面那份 index 是不是 split 的」。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "**`modules/` 本身不是问题**（复核第二轮指出）：`extract` 与 `split` 对同一 outdir 各产各的，是文档推荐的正常工作流，对它告警纯属噪声。所以判据不是「目录在不在」，而是「它里面那份 index 是不是 split 的」。",
+      "next": "**只告警，不自动删**：删除不可逆，判断要不要清理是使用者的事。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "`kind` 优先；缺 `kind` 时看结构：`handle` 是 split 记录的身份字段，在全部历史 split index 里都在，而 extract 的记录从来没有它。",
+      "next": "空 `modules` 数组按 split 放行 —— extract 的 index 不可能为空（`extractJsModules` 在没有 JS blob 时先抛），所以空数组只可能来自 split。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "引导句与其后解释、步骤或示例的结构边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "`modules` 不是数组：diff 会拿到空集、给出一份「全零」的 diff 并退出 0 —— 又一个沉默的错误答案。",
+      "next": "这条是既有缺口（不由本轮引入），但与上面那条同类，一并堵住。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "isSplitIndex — 一份已解析的 index 是否是 split 的产物。assertSplitIndex 与孤儿告警共用同一条判据。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "warnAboutOrphanModulesDir — 同一 outdir 里若留着一个**不是 split 产物**的 `modules/`，出声提醒。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "writeModules — 把全部 JS 源码 blob 写进 `<outdir>/js-modules/`（外加 `index.json`），返回 { index, entrySource }。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "那只有一种来源：早于目录改名的那一版 extract 把 JS 源码写在 `modules/`。对同一 outdir 再跑新版，源码落到 `js-modules/`，而旧的 `modules/`（上一个二进制的全部源码）作为孤儿留下 —— 而 `diff <outdir>` 恰好解析到它，正确的产物就躺在旁边却不被看见。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "test/diff.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "R4（复核第二轮，既有缺口）：`modules` 不是数组时，diff 会拿到空集、给出一份「全零」的 diff 并退出 0。",
+      "next": "与 js-blobs 那条同类（沉默的错误答案），一并堵住。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
@@ -14071,8 +14089,53 @@
     {
       "file": "test/split.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "指错路比不指路更糟，所以 shim 的判据必须是「它 import 了别的 $bunfs blob」。",
-      "next": "非空自证：把 looksLikeCodeSplitShim 退回只看 `s.type === 'ImportDeclaration'`（不看 source），本用例立刻转红。",
+      "previous": "",
+      "next": "**判别力在合成样本这一条上**（复核第二轮纠正）：`cachedRoundTripFixture()` 的入口顶层只有 VariableDeclaration 与 ExpressionStatement、**没有任何 import/export 声明**（实测），所以旧判据对它也返回 false —— 拿它当见证样本是空转。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "**判别力在合成样本这一条上**（复核第二轮纠正）：`cachedRoundTripFixture()` 的入口顶层只有 VariableDeclaration 与 ExpressionStatement、**没有任何 import/export 声明**（实测），所以旧判据对它也返回 false —— 拿它当见证样本是空转。",
+      "next": "真正能区分新旧判据的是「顶层有静态 import/export、但 source 不是 `/$bunfs/`」这一形态，见下面第二条用例。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "判别力见证：顶层**有**静态 import/export，但 source 是普通相对路径而非 `/$bunfs/` blob。",
+      "next": "旧判据（只看有没有 ImportDeclaration）会把它误判成代码分割 shim 并叫人去读 js-modules/；新判据看 source，正确地退回泛泛错误。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "复核（2026-08-31）指出的误诊：判据一旦退化成「是 ESM 就说是 shim」，一个**单体 ESM bundle**（自包含、没有任何 chunk）也会被告知「去读 <outdir>/js-modules/」，而那里根本没有它要找的东西。指错路比不指路更糟，所以 shim 的判据必须是「它 import 了别的 `$bunfs` blob」。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "旧判据（只看有没有 ImportDeclaration）会把它误判成代码分割 shim 并叫人去读 js-modules/；新判据看 source，正确地退回泛泛错误。",
+      "next": "非空自证：把 looksLikeCodeSplitShim 的 source 检查去掉（退回只看节点类型），本用例立刻转红 —— 这一条是真的会红，上面那条真实产物的用例不会。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "真正能区分新旧判据的是「顶层有静态 import/export、但 source 不是 `/$bunfs/`」这一形态，见下面第二条用例。",
+      "next": "真机夹具那条仍然保留：它证的是「真实产物不受这次判据收窄影响」，与判别力是两件事。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"

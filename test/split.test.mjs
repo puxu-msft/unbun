@@ -181,10 +181,12 @@ monolithicOnly('E5：每模块有稳定内容哈希（16 hex、同输入同 hash
   }
 }, 30000)
 
-// 复核（2026-08-31）指出的误诊：判据一旦退化成「是 ESM 就说是 shim」，一个**单体 ESM bundle**（`bun build --compile` 不带 `--splitting` 的产物，自包含、没有任何 chunk）也会被告知「去读 <outdir>/js-modules/」，而那里根本没有它要找的东西。
-// 指错路比不指路更糟，所以 shim 的判据必须是「它 import 了别的 $bunfs blob」。
-// 非空自证：把 looksLikeCodeSplitShim 退回只看 `s.type === 'ImportDeclaration'`（不看 source），本用例立刻转红。
-test('单体 ESM bundle 不被误报成代码分割 shim', () => {
+// 复核（2026-08-31）指出的误诊：判据一旦退化成「是 ESM 就说是 shim」，一个**单体 ESM bundle**（自包含、没有任何 chunk）也会被告知「去读 <outdir>/js-modules/」，而那里根本没有它要找的东西。指错路比不指路更糟，所以 shim 的判据必须是「它 import 了别的 `$bunfs` blob」。
+//
+// **判别力在合成样本这一条上**（复核第二轮纠正）：`cachedRoundTripFixture()` 的入口顶层只有 VariableDeclaration 与 ExpressionStatement、**没有任何 import/export 声明**（实测），所以旧判据对它也返回 false —— 拿它当见证样本是空转。
+// 真正能区分新旧判据的是「顶层有静态 import/export、但 source 不是 `/$bunfs/`」这一形态，见下面第二条用例。
+// 真机夹具那条仍然保留：它证的是「真实产物不受这次判据收窄影响」，与判别力是两件事。
+test('单体 ESM bundle（真实产物）不被误报成代码分割 shim', () => {
   const { binPath } = cachedRoundTripFixture() // 不带 --splitting → 扁平 ESM bundle
   const { app: monolithEsm } = extractApp(binPath)
   // 先证这个 fixture 确实是 ESM 且不含 $bunfs import（否则用例空转）。
@@ -195,3 +197,17 @@ test('单体 ESM bundle 不被误报成代码分割 shim', () => {
   expect(() => splitModules(monolithEsm)).toThrow(/no outer @bun-cjs/)
   expect(() => splitModules(monolithEsm)).not.toThrow(/js-modules/)
 }, 120_000)
+
+// 判别力见证：顶层**有**静态 import/export，但 source 是普通相对路径而非 `/$bunfs/` blob。
+// 旧判据（只看有没有 ImportDeclaration）会把它误判成代码分割 shim 并叫人去读 js-modules/；新判据看 source，正确地退回泛泛错误。
+// 非空自证：把 looksLikeCodeSplitShim 的 source 检查去掉（退回只看节点类型），本用例立刻转红 —— 这一条是真的会红，上面那条真实产物的用例不会。
+test('顶层有普通 ESM import 的 bundle 不被误报成 shim（判据看的是 source，不是节点类型）', () => {
+  const localEsm = 'import { helper } from "./local-module.js"\nexport const value = helper(1)\n'
+  expect(() => splitModules(localEsm)).toThrow(/no outer @bun-cjs/)
+  expect(() => splitModules(localEsm)).not.toThrow(/js-modules/)
+
+  // 对照：把 source 换成 $bunfs blob，同一段代码就该被认成 shim 并指路。
+  const shimEsm = 'import { helper } from "/$bunfs/root/chunk-abc.js"\nexport const value = helper(1)\n'
+  expect(() => splitModules(shimEsm)).toThrow(/code-splitting shim/)
+  expect(() => splitModules(shimEsm)).toThrow(/js-modules/)
+})

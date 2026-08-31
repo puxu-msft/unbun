@@ -269,3 +269,13 @@ test('runDiff：无 kind 但记录没有 handle（旧版 extract 产物）→ �
   expect(() => runDiff({ a: dirA, b: dirB, outdir: out })).toThrow(/'handle'/)
   expect(existsSync(join(out, 'diff.json'))).toBe(false)
 })
+
+// R4（复核第二轮，既有缺口）：`modules` 不是数组时，diff 会拿到空集、给出一份「全零」的 diff 并退出 0。
+// 与 js-blobs 那条同类（沉默的错误答案），一并堵住。
+test('runDiff：index 没有 modules 数组 → fail-loud，而不是给出全零 diff', () => {
+  const broken = writeSplitDir('unbun-diffbroken-', { kind: 'split-ast', version: 'x', count: 0 })
+  const out = mkdtempSync(join(tmpdir(), 'unbun-diffbrokenout-'))
+  created.push(out)
+  expect(() => runDiff({ a: broken, b: broken, outdir: out })).toThrow(/no 'modules' array/)
+  expect(existsSync(join(out, 'diff.json'))).toBe(false)
+})

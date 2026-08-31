@@ -202,7 +202,8 @@ test('extract：同 outdir 存在孤儿 modules/ 时告警，且不擅自删除'
   const out = tmp()
   const legacy = join(out, 'modules')
   mkdirSync(legacy, { recursive: true })
-  writeFileSync(join(legacy, 'index.json'), '{"kind":"split-ast","modules":[]}\n')
+  // 旧版 extract 的产物形状：无 kind、记录没有 handle。正是它会被 diff 误读。
+  writeFileSync(join(legacy, 'index.json'), '{"version":"1.0.0","modules":[{"index":0,"name":"/$bunfs/root/cli","file":"cli","sha256":"aaaaaaaaaaaaaaaa"}]}\n')
 
   const warnings = []
   const origError = console.error
