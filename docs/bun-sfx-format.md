@@ -48,9 +48,30 @@ Bun standalone module graph 位于 `.bun` section 内，尾随 `\n---- Bun! ----
 
 Claude 版本号解析是产品专属能力。它从入口 bundle 中的 `@anthropic-ai/claude-code` 元数据提取版本；普通 Bun SFX 没有该锚时只提供 best-effort 结果。
 
+## 源码与字节码标记
+
+Bun SFX 里**同时**存在应用的 JS 源码和 JSC 字节码缓存。哪一份被实际执行，由 bundle 头部注释里的标记决定：
+
+```text
+// @bun @bytecode @bun-cjs    ← 走字节码
+// @bun @source__ @bun-cjs    ← 走源码
+```
+
+两个标记**等长**（各 10 字节），因此可以原地互换而不动任何偏移。这正是 `source-exec` feature 做的事，也是**改了内嵌 JS 源码却不生效**这一现象的唯一解释：默认走字节码时，你对源码的修改根本不参与执行。任何依赖源码级改写的 feature，都必须先把这个标记翻过来。
+
+三条实测确定了源码与字节码的关系：
+
+1. `--bytecode` 产物里源码**仍然明文内嵌**，可以被提取出来直接跑。
+2. 只改源码、不动字节码，程序输出**跟着源码变**——说明该路径上运行的是源码。
+3. 把源码改成等长的**非法 JS**、字节码保持完好，二进制**直接启动失败**（`Expected CommonJS module to have a function wrapper`）——说明源码不可剥离。
+
+根因是 JSC 惰性编译：`--bytecode` 只缓存顶层与急切编译的代码，**嵌套函数体要到首次调用时才从源码解析**。所以字节码无法独立站立，bun 必须保留源码。由此，`--bytecode` 是把解析从运行期挪到构建期的**启动缓存**，不是源码保护——`--minify` 只改名不改逻辑，同样不是。
+
 ## 不再采用的模型
 
-早期探索曾把 ELF 文件末尾 48 字节误认为 Bun footer，并推断 trailer 后到 EOF 是 TOC。实测证明该区域是 ELF section header table；被证伪的原始推断连同就地订正保留在 [`archive/README.md`](../archive/README.md)。
+早期探索曾把 ELF 文件末尾 48 字节误认为 Bun footer，并推断 trailer 后到 EOF 是一张 TOC。实测证明该区域是 ELF section header table：真正的 module graph 落在 `.bun` section 内、`---- Bun! ----` trailer **之前**，既不延伸到 EOF，也没有自引用 footer 指针。
+
+这个订正之所以值得写下来，是因为两种模型对「等长改写是否安全」给出相同的答案，却对「长度变化后要改哪些字节」给出完全不同的答案——只做等长补丁时，错误模型不会以任何方式暴露自己。
 
 ## 维护与验证
 

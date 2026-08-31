@@ -34,7 +34,7 @@ JavaScript/Bun 与 Python 是长期并行实现。修改共同可观察行为时
 bun test
 uv run --directory python/cc-patch pytest -q
 bun run check:prose-wrap
-bun run check:doc-migration
+bun run check:docs
 ```
 
 详细测试层次和真实 binary 边界见 [测试与验收](testing.md)。
@@ -52,31 +52,21 @@ Prose checker 使用：
 
 Checker 只自动修复 parser 允许范围内的高置信项。不确定边界进入 residual ledger，不把作者意图伪装成纯文本可判定事实。
 
-## Residual Ledgers
+已知限制：`--fix` 目前会把「一行代码尾随的 `//` 注释」与「下一物理行开始的独立 `//` 注释」当成同一个断行合并，并删掉第二个注释标记。稳定入口是 [`prose-wrap-inline-comment-merge`](roadmap.md#prose-wrap-inline-comment-merge)；在它关闭之前，`--fix` 的结果需要人工过目，`--check` 的发现不受影响。
 
-长期 residual 位于 producer 邻近目录：
+## Residual Ledger
 
-```text
-scripts/prose-wrap-residuals/
-  markdown.json
-  javascript.json
-  python-shell.json
-```
+长期 residual 只有一份 required input：`exp/prose-wrap/residuals.json`。缺失即 fail loud。每条记录以 file、kind、previous、next 和 occurrence 形成 fingerprint，分类为 intentional boundary、structural 或 suppression。Checker 双向验证：live finding 必须有 ledger，ledger entry 必须仍在 live corpus；duplicate 和非连续 occurrence 被拒绝。
 
-三份文件都是 required input，缺一份即 fail loud。每条记录以 file、kind、previous、next 和 occurrence 形成 fingerprint，分类为 intentional boundary、structural 或 suppression。Checker 双向验证：live finding 必须有 ledger，ledger entry 必须仍在 live corpus；duplicate 和非连续 occurrence 被拒绝。
+同域的另外两份资产是 checker 的输入而不是 residual 账本：`exp/prose-wrap/scope.json` 划定受检语料，`exp/prose-wrap/immutable-baseline.json` 冻结不可变数据文件。
 
-路径重命名时，必须在同一 staged transaction 更新：
+受检文件名册**不是维护物**，因此不在这个列表里：它由抽取方在抽取时用 `git ls-tree -r --name-only HEAD` 现算，经 `UNBUN_PROSE_TRACKED_FILES` 传给 checker（见 `scripts/clean-checkout-gate.sh`），用完即弃。两者都拿不到时大声失败，绝不退回遍历文件系统——遍历会把 `.gitignore` 掉的构建产物算进受保护集合，而一个安静给出错误文件集合的检查器比没有检查器更糟。
 
-1. Residual entry 内的 `file` 及文字中的文档路径。
-2. `exp/prose-wrap/scope.json`。
-3. `exp/prose-wrap/tracked-files.json`。
-4. `exp/prose-wrap/immutable-baseline.json`。
+路径重命名时，必须在同一 staged transaction 更新 residual entry 内的 `file` 及正文中的文档路径、`exp/prose-wrap/scope.json` 和 `exp/prose-wrap/immutable-baseline.json`。
 
 ## 文档信息架构
 
-文档分类、命名、archive 和 authority registry 以 [`docs/README.md`](README.md) 为唯一规范来源。新增当前事实先更新 canonical 文档；spec、plan、findings、review 等开发资料放入对应 `docs/agents/<topic>/`。
-
-普通文档维护直接更新 canonical 文档并运行长期 gates。整仓或跨 topic 的重命名、拆分／合并、authority 消歧和批量归档使用 user 级 skill `reorganizing-project-documentation`，它提供冻结输入、绑定矩阵与独立语义复核的流程。
+文档分类、命名和 authority registry 以 [`docs/README.md`](README.md) 为唯一规范来源。新增当前事实直接更新对应 canonical 活文档；spec、plan、kickoff、评审轮次、处置账和实施记录不进入版本控制，它们的结论在完成时蒸馏进活文档、roadmap、测试与 `exp/`。
 
 文档与代码不一致时先分类：文档陈旧、代码缺陷、待裁决或未验证。确认代码缺陷时，文档如实写当前限制，并从 roadmap 提供待改进入口；不能把文档改成迁就实现缺陷的版本。
 
@@ -84,20 +74,16 @@ scripts/prose-wrap-residuals/
 
 ```bash
 bun run check:docs
-bun run check:doc-migration
+bun run check:prose-wrap
 ```
 
-迁移期间，migration gate 检查不可变 source snapshot、章节处置、机器资产和开放事项。迁移结束后，长期 gate 检查 links、navigation、archive complement、命名、局部入口和 command inventory。机械 gate 不能证明技术事实和语义完整性；这些由 ground-truth worksheet 和独立 reviewer 补足。
+`check:docs` 只检查仓内 Markdown 链接与锚点可解析，`check:prose-wrap` 只检查句内硬换行。两者都不判断技术事实是否成立，也不判断一份文档是否仍然作数——那需要拿文档去对代码，或者交给未卷入的评审者。两道门的职责边界与它们退役了什么，权威在 [`docs/README.md` § 维护命令](README.md#维护命令)。
 
 ## 精确 Git 提交
 
-共享工作树中不得使用 `git add -A`、`git add docs` 或其它宽目录 pathspec。文档迁移使用冻结 task contract：
+**提交边界由语义决定，不以测试是否通过作为边界依据。** 这条否定句是判别力所在：在「语义单元已完成但测试是红的」这个分歧场景里，它要求你照样提交，而不是为了凑一次绿把边界挪走。不要为了让某套检查通过而拆分、合并、推迟或重排提交；一棵碰巧是绿的树不构成权威的阶段边界。仓库历史应当以产品演进为单位，而不是被 CI 塑形。
 
-- `stage-exact` 拥有 `git mv` 和完整 index transaction。
-- `required_paths ⊆ observed_paths ⊆ allowed_paths`。
-- `commit-exact` 在提交前检查 index tree 未漂移。
-
-提交后检查 `git status --short`，确认没有 rename 半边或遗漏生成物。
+共享工作树中不得使用 `git add -A`、`git add docs` 或其它宽目录 pathspec——同一棵树上可能有同伴未提交的改动，宽 pathspec 会把它们卷进你的提交。逐路径 `git add <file>`，提交后检查 `git status --short`，确认没有 rename 半边或遗漏生成物。
 
 ## Clean Checkout
 
@@ -106,6 +92,10 @@ scripts/clean-checkout-gate.sh --runs 2
 ```
 
 该 gate 从 committed HEAD 解 archive、安装 frozen dependencies并运行完整 JS/Python/golden 验收。它拒绝真实 Claude binary execution。工作树绿不能替代提交态验证。
+
+`--runs 2` 连跑两轮是有判别力的：闸门跑第一轮时会在副本里留下 `__pycache__/`、`.pytest_cache/` 和日志，第二轮若把这些自己拉出来的产物算进被检对象，就会报出一个根本不存在的缺陷。闸门必须只检查它抽取的那个 revision，不检查自己的运行残留。
+
+同一条经验的一般形式：**只在闸门里执行的回退分支等于没有测试覆盖**。受检文件名册曾有一条「没有 `.git` 就遍历文件系统」的回退，它在本仓永远不执行，只在闸门的副本里显形——于是唯一使用它的地方，恰恰是唯一没人测过它的地方。这类分支要么删掉、要么由闸门端到端真的跑到，不能两者都不做。
 
 ## 机器资产更新
 

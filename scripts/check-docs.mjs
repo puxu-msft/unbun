@@ -1,7 +1,8 @@
-import {existsSync, readFileSync, readdirSync} from 'node:fs'
+import {existsSync, readFileSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseMarkdown, plainText, resolveRepositoryPath, visit} from './lib/doc-manifest-utils.mjs'
+import {exportedRoster} from './lib/tracked-roster.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -10,16 +11,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // 判据与断言是同一件事——「读者点得到吗」由目标文件是否存在、锚点是否在目标标题集合里直接判定，不依赖任何由被检查方自己生成的期望集，因此它不会随文档怎么组织而失效。
 //
 // 曾经并存的导航距离、归档索引、命名形状和模块入口检查已退役：它们要么把目录深度和权威文件名写死进脚本，要么用词表（「验证 / 风险 / provenance」之类）冒充语义判定——一份认真写了验证边界但没用这些词的文档会被判红，而塞进关键词的空文档照样通过。谓词与它声称的任务不是一回事。
-
-function markdownPaths(root, directory = root) {
-  const paths = []
-  for (const entry of readdirSync(directory, {withFileTypes: true})) {
-    if (['.git', '.worktree', '.venv', 'node_modules'].includes(entry.name)) continue
-    const absolute = path.join(directory, entry.name)
-    if (entry.isDirectory()) paths.push(...markdownPaths(root, absolute))
-    else if (entry.name.endsWith('.md')) paths.push(path.relative(root, absolute).split(path.sep).join('/'))
-  }
-  return paths.sort()
+//
+// 「仓内」是**被跟踪的**那些 Markdown，不是磁盘上碰巧存在的那些。这两个集合不相等：`refs/` 下是从 Claude 二进制里抽出来的第三方 SKILL 文档，它们互相指向自己包内那些没有被一起抽出来的文件，于是遍历式扫描恒定报出十余条本仓既不拥有也无法修复的断链，闸门从此长红——一道永远红着的门等于没有门。名册怎么来的见 `lib/tracked-roster.mjs`。
+function trackedMarkdown(root, rosterPath) {
+  return exportedRoster({root, rosterPath}).filter((file) => file.endsWith('.md')).sort()
 }
 
 function linksAndHeadings(root, files) {
@@ -67,8 +62,10 @@ function linkErrors({root, documents, retiredPaths}) {
   return errors
 }
 
-export function runLongTermChecks({root = ROOT, mode = 'worktree', retiredPaths = []}) {
-  const files = markdownPaths(root)
+export function runLongTermChecks({root = ROOT, mode = 'worktree', retiredPaths = [], rosterPath} = {}) {
+  // 导出的名册描述的是**本仓**这个 revision。测试用别处的临时 root 调进来时不能读它，否则闸门检的是这棵树而报的是那棵树的文件名。
+  const roster = rosterPath ?? (path.resolve(root) === ROOT ? process.env.UNBUN_PROSE_TRACKED_FILES : undefined)
+  const files = trackedMarkdown(root, roster)
   const documents = linksAndHeadings(root, files)
   const rules = [
     {rule_id: 'DOC-LINK-001', hits: [...documents.values()].reduce((sum, document) => sum + document.links.length, 0), errors: linkErrors({root, documents, retiredPaths})},

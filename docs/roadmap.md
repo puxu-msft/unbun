@@ -4,17 +4,18 @@
 |---|---|
 | 本文回答 | 哪些事项仍开放、证据是什么、下一动作和验收 oracle 是什么 |
 | 权威范围 | 全项目唯一 improvement registry |
-| 不负责 | 已关闭缺陷历史、当前架构全文、一次性任务清单 |
-| 最近核对 | 2026-08-06 |
+| 不负责 | 已关闭缺陷的历史、当前架构全文、一次性任务清单 |
+| 最近核对 | 2026-08-31 |
+
+本文只登记**尚未办结**的事项。一个条目到达终态（做完，或明确放弃）时，它的判据沉淀搬进对应活文档，条目本身从这里消失——否则「现在还有什么没完」会退化成对每一行的重新裁定，而真正开着的项会被扫过去。
 
 ## 状态词
 
 - `open`：证据足以据此行动，下一步可执行。
 - `blocked`：目标成立，但缺平台、fixture、授权或先决决定。
 - `deferred`：当前不实施，带现象触发的 observation endpoint。
-- `needs-decision`：存在会改变契约或用户可观察行为的真实分叉。
-- `unverified`：只有可疑观察，尚无同题 failure scenario／oracle。
-- `closed`／`not-a-defect`：只在来源归档中保留，不占当前路线图。
+- `needs-decision`：存在会改变契约或用户可观察行为的真实分叉，须由用户裁决。
+- `unverified`：只有可疑观察，尚无同题 failure scenario 或 oracle。
 
 ## 平台证据
 
@@ -29,7 +30,7 @@
 | 临时边界 | Windows target mutation 保持禁用；store-only 操作不受该 gate 管理 |
 | 下一动作 | 在 Windows 主机运行双向 baseline/snapshot/lock、real temporary Claude runtime、binary-in-use quarantine 和逐字节 revert |
 | acceptance_oracle | 两套公开 CLI 交替写同一 temporary target/store，错误和最终 bytes 一致；原件 hash 不变 |
-| source_backlinks | `CC-P1`、platform vector |
+| source_backlinks | `contract/vectors/platform-writes-v1.json`、`docs/platform-support.md` § Windows 完成条件 |
 
 ### `platform-macos-codesign`
 
@@ -42,9 +43,37 @@
 | 临时边界 | macOS target mutation 保持禁用 |
 | 下一动作 | 在 macOS 对同一 clean temporary binary 比较原签名、移签名、patch、ad-hoc resign、revert 和 failure rollback |
 | acceptance_oracle | 两侧归一化 bytes、feature states、lineage 和可执行后验一致 |
-| source_backlinks | `CC-P2`、platform vector |
+| source_backlinks | `contract/vectors/platform-writes-v1.json`、`docs/platform-support.md` § macOS 完成条件 |
 
-## Feature 与兼容性
+### `real-size-alternating-smoke`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `platform-evidence` |
+| state | `deferred` |
+| topic | `dual-patch-manager` |
+| 当前行为 | 完整交替矩阵使用 deterministic frozen fixture；真实大小 binary 只覆盖只读差分和 agent-model temporary runtime |
+| 下一动作 | 获得可安全复制的当前 clean build 后，在 temporary store 跑 channels → agent-model → 移除 channels → revert all |
+| acceptance_oracle | 两套 CLI 全程交替，最终逐字节等于 clean；记录 wall clock、RSS 和原件 hash |
+| observation_endpoint | 出现真实大小 fixture，或 synthetic 与真实 I/O 行为分歧时执行 |
+| source_backlinks | `test/interop/`、`docs/patch-manager.md` § Interop 发布门 |
+
+## Feature 与探测
+
+### `upstream-2-1-247-feature-regrammar`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `open` |
+| topic | `dual-patch-manager` |
+| failure_scenario | 在 2.1.247 起的每个已装 build 上，`draft-retention` 与 `worktree-admission` 双双探测为 `unsupported`；`worktree-admission` 的站点普查为**空**（6 个 essential site 一个都没观测到），`draft-retention` 的 `sweep` 站点仍 clean 而 `read-ttl` unsupported，feature 级结论因此是 unsupported。同时 `channels:cap-strip` 这个 best-effort 站点在这三个 build 上一律 absent（sites=3），因此 `channels` 仍报 `clean`——正是本项目为之建立补集断言的那种静默失效 |
+| evidence_revision | 2026-08-31 本机 installed 2.1.247／2.1.250／2.1.251 只读实测。四个 feature（`source-exec`、`agent-model`、`channels`、`session-gc`）在三个 build 上均 clean。**两侧各自变红**——JS：`cross-version anchor stability > every declared site kind is observed on the newest installed build`、`> no audited feature degrades to unsupported on any installed version`、`live Claude feature site ownership > at least one installed binary supports every registered feature`；Python：`tests/test_cross_version_anchors.py::test_all_installed_versions_have_nonempty_supported_feature_sites`、`tests/test_site_grammar_live_windows.py::test_installed_binary_windows_match_full_detection_exactly`（后者断言为 `('2.1.247', 'draft-retention')`） |
+| 当前影响 | 这五条红是**闸门在正常工作**，不是测试缺陷：它们的职责就是让上游文法漂移无法被静默吸收。但它们持续红着会淹没下一次真实回归，所以不能长期搁置 |
+| 临时边界 | 在这三个 build 上不得应用或恢复 `draft-retention` 与 `worktree-admission`——`apply` 会在修改任何字节前拒绝，这是正确行为。**不得**为了让测试转绿而把 essential 站点降为 optional、扩大模糊窗口，或放宽受审计文法 |
+| 下一动作 | 对 2.1.247／2.1.250／2.1.251 重新取证：定位这两个 feature 的新文法形态，作为 audited variant 加入两侧实现；`channels:cap-strip` 同样要重新定位。取证前先确认上游是删掉了该路径还是改写了它——两者结论不同。**收口必须同时消掉两侧的红**，只跑 JS 三条会得到「已收口」的假象 |
+| acceptance_oracle | 新 variant 落地后，三个 build 上六个 feature 全部 clean 且每个已声明 site kind 均被观测到；两侧偏移逐字节一致；对新变体的定向 mutation 按目标归因变红；旧 build（2.1.214／2.1.217）的既有断言不回归 |
+| source_backlinks | `test/patch/cross-version-anchors.test.mjs`、`test/patch/live-site-range-overlap.test.mjs`、`lib/patch/targets/claude/` |
 
 ### `channels-source-exec-dependency`
 
@@ -57,113 +86,82 @@
 | 临时边界 | 保守保留依赖，不据未证明观察移除 |
 | 下一动作 | 用隔离 channel endpoint 和 clean temporary Claude 比较 channels-only 与 channels+source-exec 的注册和消息流 |
 | acceptance_oracle | Capability registration 和受控消息流直接证明有／无依赖，不以 marker 状态替代 |
-| source_backlinks | `CC-P3`、source-exec runtime findings |
+| source_backlinks | `docs/platform-support.md` § Source-Exec 依赖证据 |
 
-### `claude-2-1-222-channels-variant`
+### `claude-2-1-222-channels-baseline-leg`
 
 | 字段 | 值 |
 |---|---|
-| statement_kind | `code-defect` |
-| state | `implemented` |
+| statement_kind | `verification-gap` |
+| state | `open` |
 | topic | `dual-patch-manager` |
-| failure_scenario | 只读 probe Claude 2.1.222 时，`channels` 返回 `unsupported`、sites=0、`channels_decision_site_missing`；其它四个 feature 均支持 |
-| evidence_revision | installed Claude 2.1.222，2026-08-06；JS/Python 全 registry cross-version tests 独立收敛 |
-| 当前观测 | 2026-08-17 复测：该 failure_scenario **不再复现**。`helper-capability-era-v1` 变体已落地，JS 对 2.1.222 报 `clean`、sites=4、details 为空；2.1.226／2.1.231／2.1.233 同样 clean。**未由本轮验证**的是 `AC-WA-00` 里「两套公开 CLI 能在临时副本建立 baseline」这一条腿，故不标 settled |
-| 临时边界 | 2.1.222 上禁止应用或恢复 channels；不得把 decision site 降为 optional |
-| 下一动作 | 补齐 `AC-WA-00` 未验证的 CLI baseline 腿后再收口；不得以「探测已 clean」替代该证据 |
-| acceptance_oracle | `AC-WA-00`：JS/Python full/windowed 对 2.1.222 报 clean、sites>0，details/substates 一致；patched variant 保留 capability + era 前置；三项定向 mutation 归因变红；两套公开 CLI 能在临时副本建立 baseline |
-| source_backlinks | `migration-found-claude-2-1-222-channels`；实现见 `lib/patch/targets/claude/site-grammar.mjs` 与 `python/cc-patch/src/cc_patch/features/` |
+| failure_scenario | 2.1.222 上 `channels` 曾返回 `unsupported`、sites=0。`helper-capability-era-v1` 变体落地后该现象不再复现（2026-08-17 复测：2.1.222／2.1.226／2.1.231／2.1.233 均 clean、sites=4、details 为空）。缺的不是修复而是**证据**：验收 oracle 的一条腿从未被跑过 |
+| 未验证的那条腿 | 验收 oracle 里「两套公开 CLI 能在临时副本上建立 baseline」这一条**未由该轮验证**，因此本条不收口 |
+| 临时边界 | 探测已 clean 不能替代 baseline 证据；在补齐前不得据此宣称 2.1.222 已完整接纳 |
+| 下一动作 | 在 2.1.222 的临时副本上用两套公开 CLI 各建一次 baseline 并交叉消费 |
+| acceptance_oracle | JS/Python full 与 windowed 对 2.1.222 报 clean、sites>0，details 与 substates 一致；patched variant 保留 capability + era 前置；三项定向 mutation 归因变红；两套公开 CLI 均能在临时副本建立 baseline |
+| source_backlinks | `lib/patch/targets/claude/site-grammar.mjs`、`python/cc-patch/src/cc_patch/features/`、`test/patch/cross-version-anchors.test.mjs` |
 
-### `channels-cap-strip-era-disjunct`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `code-defect` |
-| state | `implemented` |
-| topic | `dual-patch-manager` |
-| failure_scenario | `channels:cap-strip` 在 2.1.222 起的**每个**真机 build 上判为 absent。上游给能力剥离条件新增第三个析取项 `type==="connected"&&protocolEra==="modern"`，尾部从 `)))delete` 变成 `))delete`，闭合位置也从 80 字节内推到 86 字节；两侧写死这两者的守卫同步失配。因为它是 best-effort 站点，detect 仍报 clean、`sites>0` 仍成立，apply 少打一处却报成功 |
-| evidence_revision | 2026-08-17，installed 2.1.222／2.1.226／2.1.231／2.1.233 只读实测；修复前 sites=3、cap-strip absent，修复后 sites=4，两侧偏移逐字节一致 |
-| 根因 | 守卫用「右括号个数 + 固定字节窗口」代替文法。两侧常量逐字相同，differential 同步失明；全部夹具按旧形态构造，所以两侧测试对该缺陷零鉴别力——还原旧实现后既有 channels 测试仍 15 pass / 0 fail |
-| 修复 | 两侧改为从锚点括号做配对匹配，闭合后要求紧跟 `)delete`；翻转点**锚定**受审计形态 `!IDENT()` 之后的第一个析取分隔符，而不是自由搜索 `(?:\|\||&&)!`——自由搜索会选中 era 子句的 `&&!` 或字符串字面量里的假运算符。「锚点在但条件不符文法」与「该版本没有该站点」分开：前者报 `channels_cap_strip_unparsable` 并拒绝 apply，不折叠成 optional absent。契约向量新增 `cap_strip_era_clean`／`cap_strip_era_patched`，跨版本 gate 改为按站点种类对最新已装 build 做补集断言，版本按数字段排序 |
-| acceptance_oracle | 还原旧实现后，JS 新用例、Python 新用例与跨版本 gate 三处按目标归因变红；把翻转点退回自由搜索、或去掉 unparsable 分支，对应负样本各自变红；修复后两侧全量、契约完整性与干净检出通过 |
-| 已知边界 | cap-strip 解除的是 pluginSource 门；era 门按与决策函数一致的设计保留，不由本站点中和。条件体扫描上限 4096 是资源上限，超限按 unparsable 处理而非 absent |
-| 判据沉淀 | best-effort 站点的缺失不改 state 也不改 `sites>0`，因此**只有按站点种类做补集断言**才看得见它消失。「锚点存在而文法读不懂」必须与「该版本没有该站点」分成两个结论；把前者折叠成后者，会让 apply 在从未写入的站点上宣告成功。该原则此前已由 `worktree-admission:git-explicit-target` 确立，本轮扩展到 cap-strip |
-| source_backlinks | `lib/patch/targets/claude/channels.mjs`、`python/cc-patch/src/cc_patch/features/channels.py`、`test/patch/cross-version-anchors.test.mjs` |
-
-### `channels-cap-strip-scanner-soundness`
+### `probe-tail-window-margin`
 
 | 字段 | 值 |
 |---|---|
 | statement_kind | `code-defect` |
-| state | `implemented` |
-| topic | `dual-patch-manager` |
-| failure_scenario | 三条，全部由独立对抗复核在 `e7eb624` 上实测给出。① 上一轮换用的「跳过字符串与注释」通用扫描器会**假装读懂**：合法的 `["claude/channel"]&&(!a()||!/[))delete]/.test(s)))keep()` 里，正则字符类中的 `)` 被当成真闭合，紧随其后的 `)delete` 又被正则内容满足，于是一个守卫着 `keep()` 的无关条件被认成 cap-strip 并改写，事后探测继续报 patched。② 「锚点在而条件读不懂」不产生站点，而 JS 候选窗是从**已成功解析的站点**生成的，因此一个离其余站点 30000 字节以上的 malformed 锚点被整体投影掉：full detect 报 unsupported，生产的 `probeClaudeBinary` 报 clean，且与 Python（把该锚点列进 discovery anchors）分歧。③ 翻转点正则的 `\w` 在两侧外延不同（JS 只含 ASCII，Python `re` 默认按 Unicode），合法标识符 `µ` 上 JS 报 unsupported、Python 报 clean；同一个类还排除了合法首字符 `$`、放进了非法的数字首字符 |
-| evidence_revision | 2026-08-17，复核在 `e7eb624` 上给出三条 major 并附可复现反例；修复后 installed 2.1.222／2.1.226／2.1.231／2.1.233 只读实测四个 build 均 `channels clean/4`，两侧 cap-strip 偏移逐字节一致（282294587／290386613／300351855／313029277） |
-| 根因 | ① 把「认识更多 JavaScript 构造」当成扫描器可靠性的判据。通用扫描器的正确性取决于它认识**全部**能藏起括号的构造，而它不认识正则字面量——一条合法上游改动即可让它静默误配。② 诊断信号在投影层被丢弃：`aggregate_raw_sites` 只按声明过的四类 site kind 投影，而候选窗读的正是这份投影后的对外视图。③ 两侧使用**看起来相同**的 `\w`，实际是两个字符类；跨实现 differential 因此对该维同步失明 |
-| 修复 | ① 扫描器改为**把能藏起括号的构造逐出受审计字母表**：`/`、`'`、`` ` ``、`\` 与全部非可打印 ASCII 一律计入 unparsable，剩下的字母表里只有无转义的 `"..."` 能包住括号，配对因此在它**接受**的输入上可靠，而不是「大部分情况够用」。② `candidateRanges` 改读**原始**站点：`rawRecords` 为每个 malformed 锚点发出一个诊断哨兵，让候选窗必然覆盖它；哨兵不进 `aggregate_raw_sites`，对外 substate 不变。③ 两侧标识符类逐字节写死为 `[A-Za-z_$][A-Za-z0-9_$]*`。契约向量新增 `cap_strip_unparsable`（8 条，来自复核而非实现者）、`cap_strip_nested_call_clean` 与 `cap_strip_dollar_ident_clean` |
-| acceptance_oracle | 六次反向 mutation 按目标归因变红：删掉字母表禁令（JS 2 条 / Python 3 条按用例名）、把候选窗退回聚合视图（probe 平价用例）、把标识符类退回 `\w`（`$` 开头用例，两侧各一条）、删掉非 ASCII 拒绝（`non_ascii_string` 用例，两侧各一条）。修复后 JS 585 pass / 2 skip / 0 fail、Python 570 passed、prose gate `0 blocking / 0 unledgered / 0 stale / 0 immutable mismatches` |
-| 未采纳 | 复核建议给 `replay_substates` 补一道 unparsable 拒绝、并让 lineage 在 `observe_substates` 前先核 detect。两条都**打不中靶子**，理由是穷举而不是权衡：baseline 侧 cap-strip 形态 `{real, absent}` × desired 向量 `{real, absent}` 四种组合，两侧结果逐字一致——两处 real/absent 错配已被 `validateReplay` 的站点身份绑定拒绝（`substate_unreplayable: site identity mismatch at index 3`），real/real 是正常重放，absent/absent 是**不写该站点**的自反重放，不是错配；新增的全局拒绝只会把这次合法 no-op 换个错误码。全局 fail-closed 由另外两处承担：生产写路径（JS `replayTarget`、Python `_write`）逐 feature 走 `apply`，而 baseline 建立前 JS `manifests.mjs` 的 `statesEqual(manifest.states, cleanStates())` 与 Python `_validate_clean_baseline()` 都要求逐 feature clean，unsupported 的 build 根本进不了 lineage。**我最初写的理由（「否则文法漂移的 build 连 agent-model 都验不了 lineage」）是错的**：那条可用性本来就不存在，是复核查出来的。已改为钉住既有身份绑定的回归用例，两侧各一条。复核建议改用成熟 ECMAScript tokenizer 亦未采纳：Python 侧无对应依赖，而把 JS lexer 在 Python 里复刻一遍正是本条要根除的形态；字母表收窄给出同等强度且两侧同构，复核独立证伪后确认「在 Bun 编译产物这个表面上找不到能在允许字母表内藏起括号的合法构造」 |
-| 已知边界 | 受理字母表被刻意收窄到已在真机 build 上审计过的那一份：条件里出现非 ASCII 字符串、单引号串、模板串或正则，一律整体 unsupported。那是一句响亮的「请重新取证」，不是静默误配，但它确实是一次可用性成本。字母表的**前件是被检对象已经过 Bun 打包**：复核构造出的未 lowering JSX（`!<A>))delete</A>`）能击穿它，而打包会把 JSX 变成普通调用并把那段文本塞进双引号串。观察终点：本补丁器若开始处理未打包的源码，该前件立刻失效，必须重新取证 |
-| 判据沉淀 | **「认识更多构造」不是扫描器可靠性的判据，「输入字母表封闭」才是。** 通用扫描器的失效模式是**假成功**，而 unparsable 分支只挡得住它知道自己失败的那一半。第二条：**诊断信号必须活在它要影响的那条路径上**——投影层按对外 schema 丢弃未声明的 kind 是对的，所以需要该信号的消费方（候选窗）必须读投影**之前**的原始记录。第三条：**两侧写法相同不等于语义相同**，跨实现 differential 对「同名不同义」的构造天然失明，必须逐字节写死而不是依赖各自语言的默认字符类 |
-| source_backlinks | `lib/patch/targets/claude/channels.mjs`、`lib/patch/targets/claude/probe.mjs`、`python/cc-patch/src/cc_patch/features/channels.py`、`contract/vectors/feature-claude-v1/fixtures/channels-input.json` |
-
-### `clean-gate-tracked-file-roster`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `code-defect` |
-| state | `implemented` |
-| topic | `tooling` |
-| failure_scenario | `scripts/clean-checkout-gate.sh --runs 2` 在干净检出上第一轮全绿、第二轮红在 `prose-wrap detector > detects modified, missing, and newly tracked immutable data`，且报的是被检对象「新增了受保护数据」。实际原因是闸门自己跑出来的产物：第一轮的 interop 用例经 `uv run` 在副本内生成 `__pycache__/*.pyc` 与 `.pytest_cache/*`，第二轮把它们算进了 immutable 集合 |
-| evidence_revision | 2026-08-17，`/tmp/unbun-clean-MMODCZ` 实测：immutable 条目 480 对基线 384，多出的 96 条全部是 `__pycache__/` 与 `.pytest_cache/` 路径 |
-| 根因 | `trackedFiles()` 在没有 `.git` 的副本里回退到**遍历文件系统**，而遍历与 `git ls-files` 不是同一个集合——它照单全收 `.gitignore` 掉的构建产物。回退路径在本仓（有 `.git`）永远不执行，因此这个分歧只在闸门里显形，而闸门恰恰是唯一使用它的地方 |
-| 修复 | 名册改由**抽取方在抽取时导出**：闸门用 `git ls-tree -r --name-only HEAD` 从被抽取的 revision 现算一份，写到检出之外的日志目录并经 `UNBUN_PROSE_TRACKED_FILES` 传入。它是导出物不是维护物，用完即弃，不存在需要同步的第二真相。遍历式回退**删除**：两者都拿不到时大声失败——一个安静给出错误文件集合的检查器比没有检查器更糟，而这正是本条的成因 |
-| acceptance_oracle | 删掉名册分支后，`takes an exported roster when there is no git index, and refuses to guess otherwise` 按名变红；`enumerates tracked files, never build output that git ignores` 先机械确认 `__pycache__` 真的在磁盘上再断言名册里没有它。端到端：`--runs 2` 的干净检出两轮全绿 |
-| 判据沉淀 | 与闸门此前踩过的 `.gate-logs` 污染是**同一形态深了一层**：那次是闸门把自己写的日志当成被检对象的缺陷，这次是把自己跑出来的构建产物当成缺陷。两次都不是被检对象有问题，而闸门给出的信号看起来完全一样。**只在闸门里执行的回退分支等于没有测试覆盖**，所以它要么被删掉，要么由闸门本身端到端跑到 |
-| source_backlinks | `scripts/prose-wrap.mjs`、`scripts/clean-checkout-gate.sh`、`test/prose-wrap.test.mjs` |
-
-### `real-size-alternating-smoke`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `platform-evidence` |
 | state | `deferred` |
 | topic | `dual-patch-manager` |
-| 当前行为 | 完整交替矩阵使用 deterministic frozen fixture；真实大小 binary 只覆盖只读差分和 agent-model temporary runtime |
-| 下一动作 | 获得可安全复制的当前 clean build后，在 temporary store跑channels→agent-model→移除channels→revert all |
-| acceptance_oracle | 两套 CLI 全程交替，最终逐字节等于 clean；记录 wall clock、RSS和原件hash |
-| observation_endpoint | 出现真实大小 fixture 或 synthetic 与真实 I/O 行为分歧时执行 |
-| source_backlinks | `CC-P4` |
+| failure_scenario | `agent-model` 与 `channels` 的 `probe_windows` 返回尾部固定窗 `SCAN_TAIL_BYTES`（64 MiB）。锚点越过该边界时，窗口化探测把站点判为 absent 而**不报错**；`channels` 这类 best-effort 站点连 state 都不变，于是 apply 少打一处却报成功 |
+| evidence_revision | 2026-08-31 本机 installed build 只读实测，`agent-model` 锚点距文件尾：2.1.247 约 37.8MB（84.87%）、2.1.250 约 42.5MB（81.01%）、2.1.251 约 32.4MB（84.90%）。相对 64 MiB 的余量已从最初取证时的约 5 倍收窄到约 1.5 倍 |
+| 根因 | 尾窗的正当性是一条**经验事实**（受审计锚点稳定落在 SEA 二进制尾部），不是结构性保证；而失效形态是静默的，所以余量不会以变红的方式提醒任何人 |
+| 临时边界 | 当前余量仍然成立，不改常量。按站点种类做补集断言的跨版本 gate 是目前唯一能看见站点消失的机制 |
+| 下一动作 | 触发时先重新测量三个已装 build 的锚点位置，再决定是扩窗还是改为自适应；不得沿用旧占比结论 |
+| observation_endpoint | 要修改 `SCAN_TAIL_BYTES`；或跨版本 gate 首次出现已声明 site kind 缺失；或上游 bundle 布局大幅变动 |
+| acceptance_oracle | 新窗口下三个已装 build 的全部已声明 site kind 均被观测到，且 windowed 与 full 逐项相同；把窗口缩到锚点之外时对应用例按目标归因变红 |
+| source_backlinks | `lib/patch/targets/claude/agent-model.mjs`、`lib/patch/targets/claude/channels.mjs`、`docs/patch-manager.md` § Probe 不变量 |
 
-### `worktree-admission`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `feature-delivery` |
-| state | `implemented` |
-| topic | `worktree-admission` |
-| failure_scenario | pinned working-directory 会话或已进入 worktree 的会话调用 `EnterWorktree(path)` 切入同仓库 `.worktree/*` 时，即使目标已由 `git worktree list` 登记且结构完整，仍因不在 `.claude/worktrees/` 被拒绝；worktree-isolated Bash guard还会把合法linked-worktree administrative `--git-dir`误判为shared checkout重定向 |
-| 当前边界 | 5个essential sites覆盖空name、managed-root、managed-location、permission与tool prompt；optional `git-explicit-target`在2.1.217+放开`git -C`／`--git-dir`／`--work-tree`／`--bare`显式目标，2.1.214为absent。Shell `cd`、`env -C`、Git环境变量注入与无法解析的复杂命令护栏保留 |
-| 当前结果 | 双实现与五版本probe通过；deterministic mock、billed真实模型选择与Git guard正负行为E2E通过；live 2.1.222为6-site patched SHA `c09bcfad…`，matching clean baseline SHA `10caae8f…`，旧5-site activation manifest已按`feature_set_mismatch`进入quarantine |
-| acceptance_oracle | 合法Git registered worktree自动进入；无效路径按真实谓词直接拒绝；4种explicit Git targeting在patched子进程成功而shell chdir负控仍拒绝；JS/Python exact replay一致；live binary可从matching baseline恢复 |
-| 后续触发 | 第二个真实 provider 出现时新增独立 adapter；第二个需要动态 cassette 选择的场景出现时再设计通用 matcher |
-| source_backlinks | `docs/agents/worktree-admission/spec.md` |
-
-### `split-monolithic-coverage-cliff`
+### `tui-presentation-parity`
 
 | 字段 | 值 |
 |---|---|
-| statement_kind | `code-defect` |
+| statement_kind | `needs-decision` |
 | state | `open` |
-| topic | `bun-sfx-tooling` |
-| failure_scenario | `splitModules` 的三条判别力最强的用例（`M2 discriminant` 高频 body-local memoizer 不得被认成 helper、`E5` 每模块内容哈希的确定性、`split：写 per-module 文件 + index.json`）都要真机**单体形态**的 app bundle 才跑得起来。claude 2.1.247 起入口改为代码分割 ESM shim，这些用例在任何装了新版 claude 的机器上一律 skip，且随版本推进不会自愈。2026-08-31 本机实测：4 条已全部跳过，`splitModules` 在现代机器上只剩合成用例的覆盖 |
-| evidence_revision | 2026-08-31，本机 installed 2.1.247／2.1.250／2.1.251 均为代码分割形态；`bun test test/split.test.mjs test/cli-split.test.mjs` 报 4 skip |
-| 根因 | 判别力资产依赖**真机语料**：M2 靠 205 实测的 6 个高频 memoizer lookalike（Se×749、Ve×189、ar×164…）才有非空性，合成 `smallBundle` 造不出这种频率分布。形态门本身是正确处置（不该让用例在不适用的形态上假装通过），问题是没有替代品 |
-| 临时边界 | 形态门已把跳过理由打到 stderr（区分「读不到二进制」与「读到了但不是单体形态」），一次真实回归不会再被静默吞成 skip。合成用例与「代码分割入口必须被拒绝并指路」的正面用例恒可跑 |
-| 下一动作 | 留存一份单体形态的真机 app bundle 作 fixture（需确认许可与体积代价，claude ≤2.1.217 的入口约 18MB）。**「自建单体 fixture」这条路已被实证排除**：`bun build --compile` 不带 `--splitting` 产出的是扁平 ESM bundle 而非 `@bun-cjs` IIFE，CJS 输入也造不出，用 bun 1.3.14 无论怎么造都复刻不出那种 wrapper —— 「单体」与「有 wrapper」是两件事。若真机 bundle 也留不下来，则明确接受 `splitModules` 只保合成覆盖，并把 M2／E5 的判据沉淀写进文档，使其在未来重写时不被当作无来由的复杂度删掉 |
-| acceptance_oracle | 选定路径后，M2／E5 两条用例在**不依赖本机装了哪个 claude** 的前提下可跑，且对应的反向 mutation（把顶层作用域判据退化成全深度扫描、把 hash 退回 (kind,bytes)）仍按目标归因变红 |
-| observation_endpoint | 下一次要修改 `lib/split.mjs` 的 helper 识别或 hash 语义时立即触发——那时没有真机语料兜底，改动的正确性无从验证 |
-| source_backlinks | `test/split.test.mjs`、`test/cli-split.test.mjs`、`.dev/docs/tmp/2026-08-31-review-extract-multiblob-opus.md` 的 F4 |
+| topic | `dual-patch-manager` |
+| 分叉 | 两套 TUI 的**呈现层**是否应当对齐，从未被裁决过。Python 侧有彩色反显状态徽章（`CLEAN` 绿底／`PATCHED` 琥珀底／`UNSUPPORTED` 红底）、顶部常驻图例和 feature 列左对齐补齐；JS/Ink 侧的对应位置只是把 state 转成大写，无颜色、无图例、无对齐 |
+| 为什么它不是纯风格问题 | TUI 没有二次确认模态，「按 enter 前能否一眼看清」因此是安全属性而非体验偏好，见 `docs/patch-manager.md` § CLI 与 TUI。双实现在**行为**上必须一致是已定契约；呈现层是否同受此约束没有结论 |
+| 候选方向 | ① 接受两侧观感不同，与「允许各自命令风格」同理，并把这条写进 patch-manager 的双实现边界；② 判为 JS 侧欠账，用屏幕网格 harness 逐格取前景／背景色与 Python 侧徽章断言对照，列出差异后补齐 |
+| 下一动作 | 由用户在上述两个方向间裁决。在裁决之前不得把任一侧的现有形态单方面写成两侧共同规范 |
+| acceptance_oracle | 选定方向后：若为 ①，`docs/patch-manager.md` 明确排除呈现层且不再有隐含承诺；若为 ②，两套 TUI 的屏幕网格断言覆盖同一组徽章与图例元素 |
+| source_backlinks | `lib/patch/tui/app.jsx`、`python/cc-patch/src/cc_patch/tui/app.py`、`python/cc-patch/tests/test_tui_render.py` |
+
+## 写事务与恢复
+
+### `write-transaction-heavy-robustness`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `needs-decision` |
+| state | `deferred` |
+| topic | `dual-patch-manager` |
+| 当前行为 | 写事务在 replace 前重读并比对 entry 字节，这缩小但不关闭 TOCTOU 窗口，见 `docs/shared-store.md` § 已知边界。三档更强的机制**均未采纳**，当前实现里一件都没有 |
+| 未采纳项一 | durable transaction journal + 崩溃恢复状态机。理由：接受「崩溃后手动重跑」，不引入 journal 的复杂度与它自己的一致性问题 |
+| 未采纳项二 | 目标保留式原子安装（Linux `renameat2(RENAME_EXCHANGE)`／macOS `renamex_np`／Windows `ReplaceFileW` backup name）及配套跨平台 PoC。理由：收益超出「本机单用户、协作式」威胁模型 |
+| 未采纳项三 | 同版本同 build 的 lineage 加强（按 feature 声明的可变区间屏蔽后做全文件摘要），用于接纳外部产生的 `mixed` 入站态。理由：没有该能力时 `mixed` 只能 fail-closed，而 fail-closed 是可接受的 |
+| 临时边界 | 残余风险已被接受且已写进 `docs/shared-store.md`，不得被描述成「窗口已关闭」。注意与之相对的一项**已经采纳**：同版本不同 build 必须做 lineage validation，版本号只作第一层 guard |
+| observation_endpoint | 前两项：本工具转为多进程或服务化形态。第三项：出现需要自动接纳外部 `mixed` 入站态的场景 |
+| acceptance_oracle | 触发后重新评估时，方案须先给出「窗口内换入新 build」的可复现反例，再证明该方案关闭它且 rollback 语义不变 |
+| source_backlinks | `lib/patch/transaction/atomic-write.mjs`、`python/cc-patch/src/cc_patch/atomicio.py`、`python/cc-patch/src/cc_patch/orchestrate.py` |
+
+### `write-memory-amplification`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `unverified` |
+| state | `open` |
+| topic | `repository-review` |
+| 观察 | 250MB 写事务曾观测约 3.48GB 峰值 RSS，约 13 倍放大 |
+| 分量 | 单机历史测量，足以建立性能调查，不足以断言当前根因或所有平台表现 |
+| 下一动作 | 在固定 fixture 下分段测 reader、baseline copy、replay、temp、post-verify 的 allocation/RSS；区分并发和缓存 |
+| acceptance_oracle | 可重现实验定位主要分配阶段；优化后结果 bytes 和 rollback 语义不变，峰值有明确回归阈值 |
+| source_backlinks | `lib/patch/transaction/`、`lib/patch/io/` |
 
 ## 跨实现语义
 
@@ -177,48 +175,53 @@
 | failure_scenario | 无效路径、目录、垃圾 bytes 等边界输入下，两套公开入口的 exit、`probe_error` 和 feature projection 存在分歧 |
 | 当前建议 | 以结构化 `probe_error` 和 schema 已留字段为候选方向；不能由任一实现既有行为自动成为规范 |
 | 下一动作 | 冻结边界输入 differential corpus，逐项决定统一语义，再双侧实现 |
-| acceptance_oracle | 每个 corpus case 的 JSON shape、code、exit 和是否写盘双侧一致，known-bad mutation能击穿 |
-| source_backlinks | `L4-02`、`L4-06/07` |
+| acceptance_oracle | 每个 corpus case 的 JSON shape、code、exit 和是否写盘双侧一致，known-bad mutation 能击穿 |
+| source_backlinks | `test/interop/`、`contract/vectors/error-codes-v1.json` |
 
 ### `windows-store-root-validation`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `code-defect` |
-| state | `open` |
-| topic | `repository-review` |
-| 当前行为 | Review 记录 win32 store root 校验仍需对账 |
-| 下一动作 | 用 Windows path vectors 和公开 store root command复现，区分 parser实现与 platform runtime缺口 |
-| acceptance_oracle | Drive/UNC/Unicode/未展开变量输入双侧同结果；真实 Windows host复核 platform-specific 行为 |
-| source_backlinks | `L4-06` |
-
-## 性能与稳定性
-
-### `write-memory-amplification`
 
 | 字段 | 值 |
 |---|---|
 | statement_kind | `unverified` |
 | state | `open` |
 | topic | `repository-review` |
-| 观察 | 250MB 写事务曾观测约 3.48GB 峰值 RSS，约 13 倍放大 |
-| 分量 | 单机历史测量，足以建立性能调查，不足以断言当前根因或所有平台表现 |
-| 下一动作 | 在固定 fixture 下分段测 reader、baseline copy、replay、temp、post-verify 的 allocation/RSS；区分并发和缓存 |
-| acceptance_oracle | 可重现实验定位主要分配阶段；优化后结果 bytes和rollback语义不变，峰值有明确回归阈值 |
-| source_backlinks | `L3B-11` |
+| 当前行为 | 一次仓库评审记录 win32 store root 校验仍需对账。**本条不满足本文的登记规则**：它没有可复现的 failure scenario，只有一句待办，且该观察的原始上下文已随开发过程材料一并清理 |
+| 下一动作 | 先复现或撤销：用 Windows path vectors 和公开 store root command 实际跑一遍，看是否真有分歧。若跑不出分歧，删掉本条而不是让它无限期挂着——一个说不清自己在说什么的条目会稀释整份 registry |
+| acceptance_oracle | Drive／UNC／Unicode／未展开变量输入双侧同结果；真实 Windows host 复核 platform-specific 行为 |
+| source_backlinks | `lib/patch/store/`、`python/cc-patch/src/cc_patch/store.py`、`docs/shared-store.md` § 配置与 Store Root |
 
-### `extract-beautify-memory`
+## 工具与测试基础设施
+
+### `split-monolithic-coverage-cliff`
 
 | 字段 | 值 |
 |---|---|
-| statement_kind | `maintenance` |
-| state | `deferred` |
+| statement_kind | `code-defect` |
+| state | `open` |
 | topic | `bun-sfx-tooling` |
-| 当前行为 | Raw reader已按需读取；extract峰值仍由esbuild beautify完整物化大app主导 |
-| 下一动作 | 评估惰性／流式输出或可选跳过beautify，不改变extract权威app bytes |
-| observation_endpoint | 用户报告内存压力，或更大bundle使当前流程无法完成 |
-| acceptance_oracle | 同一app输出可解析、manifest相同、峰值降低；失败显式传播 |
-| source_backlinks | `P4` remaining option |
+| failure_scenario | `splitModules` 判别力最强的**四条**用例都要真机**单体形态**的 app bundle 才跑得起来：`discovers exactly the two real helper families; excludes body-local lookalikes`（验证 helper 两族非空、规模上限、数量级与 body-local 排除）、`M2 discriminant`（高频 body-local memoizer 不得被认成 helper）、`E5`（每模块内容哈希的确定性）、以及 CLI 的 `split：写 per-module 文件 + index.json`。claude 2.1.247 起入口改为代码分割 ESM shim，这四条在任何装了新版 claude 的机器上一律 skip，且随版本推进不会自愈 |
+| evidence_revision | 2026-08-31 本机 installed 2.1.247／2.1.250／2.1.251 均为代码分割形态；`bun test test/split.test.mjs test/cli-split.test.mjs` 报 4 skip |
+| 根因 | 判别力资产依赖**真机语料**：M2 靠实测的 6 个高频 memoizer lookalike（Se×749、Ve×189、ar×164…）才有非空性，合成 `smallBundle` 造不出这种频率分布。形态门本身是正确处置——不该让用例在不适用的形态上假装通过——问题是没有替代品 |
+| 临时边界 | 形态门已把跳过理由打到 stderr（区分「读不到二进制」与「读到了但不是单体形态」），一次真实回归不会再被静默吞成 skip。合成用例与「代码分割入口必须被拒绝并指路」的正面用例恒可跑 |
+| 下一动作 | 留存一份单体形态的真机 app bundle 作 fixture（需确认许可与体积代价，claude ≤2.1.217 的入口约 18MB），让四条都不再依赖本机装了哪个版本。**「自建单体 fixture」这条路已被实证排除**：`bun build --compile` 不带 `--splitting` 产出的是扁平 ESM bundle 而非 `@bun-cjs` IIFE，CJS 输入也造不出，bun 1.3.14 无论怎么造都复刻不出那种 wrapper——「单体」与「有 wrapper」是两件事。若真机 bundle 也留不下来，则明确接受 `splitModules` 只保合成覆盖，并把四条的判据沉淀写进文档，使其在未来重写时不被当作无来由的复杂度删掉。若只打算恢复其中一部分，未恢复项及其理由必须写成明确取舍，不能靠「三条／四条」的措辞差异静默缩减范围 |
+| acceptance_oracle | 在**不依赖本机装了哪个 claude** 的前提下四条用例均实际执行：helper-family 用例仍验证两族非空、规模与量级；M2／E5 的既有反向 mutation（把顶层作用域判据退化成全深度扫描、把 hash 退回 `(kind,bytes)`）仍按目标归因变红；CLI 用例仍验证落盘 index、文件、两类 module 和独立重解析 |
+| observation_endpoint | 下一次要修改 `lib/split.mjs` 的 helper 识别或 hash 语义时立即触发——那时没有真机语料兜底，改动的正确性无从验证 |
+| source_backlinks | `test/split.test.mjs`、`test/cli-split.test.mjs`、`lib/split.mjs` |
+
+### `prose-wrap-inline-comment-merge`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `open` |
+| topic | `tooling` |
+| failure_scenario | 一行代码带尾随 `//` 注释、下一物理行是独立 `//` 注释块时，`scripts/prose-wrap.mjs --fix` 把两者当成同一个断行合并，并删掉第二个注释标记，于是两个语义块变成一个 |
+| evidence_revision | 2026-08-31 只读最小反例：`const MIN = 1 // inline rationale without period` 加下一行 `// Documentation for the next function.`，经 `applyFixes` 后合并为单行且第二个 `//` 消失；finding 类型为 `js-line-comment-break`／`fix` |
+| 根因 | line-comment analyzer 把任意相邻 line comments 视作同一个 break，没有保留「左注释是否从一行代码之后开始」这条位置信息 |
+| 临时边界 | 在识别该边界之前，不把 `--fix` 描述为对全部 blocking finding 安全；`--check` 的发现不受影响，仍可人工裁决 |
+| 下一动作 | 在 analyzer 中保留左注释的起始位置，把这种边界分类为 structural 或要求 ledger 裁决 |
+| acceptance_oracle | 上述反例经 `applyFixes` 后仍是两条独立注释且第二个 `//` 保留，而真正属于同一句的两行纯注释仍然合并——两类样本结果不同，单独任一类都不构成证据 |
+| source_backlinks | `scripts/prose-wrap.mjs`、`test/prose-wrap.test.mjs` |
 
 ### `experimental-pty-flake`
 
@@ -227,17 +230,41 @@
 | statement_kind | `code-defect` |
 | state | `open` |
 | topic | `repository-review` |
-| failure_scenario | `exp/js-tui-poc/pty.test.mjs` 在全量并发下历史上约1/3偶发失败，单独连跑5/5通过；它被顶层 `bun test` 扫入发布判据 |
-| 临时边界 | 单次全量绿不能作为无条件时序证据；生产PT​​Y suite与PoC suite分开报告 |
-| 下一动作 | 复现并记录缺失screen state／进程时序，决定隔离测试还是修等待条件，不能只增timeout |
-| acceptance_oracle | 全量并发和单独重复均稳定；positive control仍能打红，终端恢复不退化 |
-| source_backlinks | L4 merged review flake |
+| failure_scenario | `exp/js-tui-poc/pty.test.mjs` 在全量并发下历史上约 1/3 偶发失败，单独连跑 5/5 通过；它被顶层 `bun test` 扫入发布判据 |
+| 临时边界 | 单次全量绿不能作为无条件时序证据；生产 PTY suite 与 PoC suite 分开报告 |
+| 下一动作 | 复现并记录缺失的 screen state 与进程时序，决定隔离测试还是修等待条件，不能只增 timeout |
+| acceptance_oracle | 全量并发和单独重复均稳定；positive control 仍能打红，终端恢复不退化 |
+| source_backlinks | `exp/js-tui-poc/README.md`、`exp/js-tui-poc/pty.test.mjs` |
 
-## 已关闭的性能选择
+### `extract-beautify-memory`
 
-- Full binary reader 已改为 mmap 主、pread 回落；不是开放路线图项。
-- Oxc eager AST 在当前 Bun工具端到端比Acorn慢，lazy/raw transfer在Bun不可用；保留Acorn是已评估决定，不是待办。
+| 字段 | 值 |
+|---|---|
+| statement_kind | `maintenance` |
+| state | `deferred` |
+| topic | `bun-sfx-tooling` |
+| 当前行为 | Raw reader 已按需读取；`extract` 峰值仍由 esbuild beautify 完整物化大 app 主导。`--pretty` 默认关闭已经消掉了常规路径上的这笔成本 |
+| 下一动作 | 评估惰性／流式输出或可选跳过 beautify，不改变 extract 权威 app bytes |
+| observation_endpoint | 用户报告内存压力，或更大 bundle 使当前流程无法完成 |
+| acceptance_oracle | 同一 app 输出可解析、manifest 相同、峰值降低；失败显式传播 |
+| source_backlinks | `lib/extract.mjs`、`cli.mjs` |
+
+### `session-retention-image-cache-loose-files`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `deferred` |
+| topic | `dual-patch-manager` |
+| failure_scenario | `session-gc:image-cache` 把 recursive remove 翻成非 recursive，因此目录存活。若 image-cache 根下直接存在**散落文件**而不是 session 目录，非 recursive remove 仍会删掉该文件 |
+| 临时边界 | 真实写入布局是 session 目录，当前 oracle 以目录为目标。这一角不得被描述为全局文件保护 |
+| 下一动作 | 若真实布局出现散落文件形态，增加独立 site 或行为 oracle，而不是扩大现有站点的模糊窗口 |
+| observation_endpoint | 观察到 image-cache 根下出现非目录条目 |
+| acceptance_oracle | Clean 正控真实删除该散落文件，patched 侧保留，reverted 侧恢复删除 |
+| source_backlinks | `docs/session-retention.md` § `session-gc:image-cache` |
 
 ## 新事项登记规则
 
-新增条目必须给稳定 ID、statement kind、state、failure scenario或缺失的证据环、临时边界、下一动作、acceptance oracle和来源 backlinks。只有标题或“以后优化”不构成可执行路线图。
+新增条目必须给稳定 ID、statement kind、state、failure scenario 或缺失的证据环、临时边界、下一动作、acceptance oracle 和来源 backlinks。只有标题或「以后优化」不构成可执行路线图。
+
+条目办结时不要就地改成 `implemented` 留在本文——把判据沉淀搬进对应活文档，然后删掉条目。搬走的是决定和「为什么改口」，不搬的是当时让它可复核的脚手架（问过谁、抽了几条、哪条命令得出的计数）。

@@ -1,26 +1,26 @@
 # Prose-wrap Parser PoC
 
-本实验选择能提供 source ranges 的成熟 parser，并记录它们能证明和不能证明的边界。当前维护流程见 [`../../docs/development.md`](../../docs/development.md)，测试与 oracle 见 [`../../docs/testing.md`](../../docs/testing.md)。
+本实验决定全项目硬换行清理能否复用成熟 parser 提供的 source range，而不是手写多语言 lexer。当前维护流程见 [`docs/development.md`](../../docs/development.md)，测试与 oracle 见 [`docs/testing.md`](../../docs/testing.md)。
 
-人工裁决的合法断行账本位于 `residuals.json`；本目录同时保留 parser PoC、scope 和 immutable baseline。
+**Parser 只回答「这段字节是不是 Markdown prose／源码注释／Python docstring」，不回答「作者是否为了列宽折行」。** 后者是意图判断，仍需高置信规则加人工残余账——这条分工是整个 checker 设计的前提，也是它拒绝把作者意图伪装成机械可判定事实的原因。
 
-本实验决定全项目硬换行清理能否复用成熟 parser 提供 source range，而不是手写多语言 lexer。Parser 只回答「这段字节是不是 Markdown prose／源码注释／Python docstring」，不回答「作者是否为了列宽折行」；后者仍需 gold corpus、高置信规则和人工残余账。
+人工裁决的合法断行账本是 `residuals.json`；本目录同时保留 parser PoC、`scope.json` 与 `immutable-baseline.json`。
 
-## 结果
+## 结论
 
-| 载体 | 第一候选 | 实测 | 决定 |
-|---|---|---|---|
-| Markdown | `unified@11.0.5` + `remark-parse@11.0.0` + `remark-gfm@4.0.1` | 56/56 tracked Markdown 解析成功，3,194 个 paragraph，58 个 AST paragraph soft break；blockquote 与 list-item paragraph 的 position 能回指原始 marker／缩进 | **采用** |
-| JS／MJS／CJS／JSX | 项目已有 `acorn` + `acorn-jsx@5.3.2` | 155/155 tracked 文件解析成功，共 2,010 条真实 comment range；字符串、regex、template literal 内的注释样式 token 不进入 comment callback | **采用** |
-| Python | stdlib `tokenize` + AST | 87/87 tracked Python 解析成功，190 条 `#` comment、80 个真实 module/class/function docstring | **采用** |
-| shell | `tree-sitter@0.25.1` + `tree-sitter-bash@0.25.1` | 两个 archive shell 文件解析成功；`scripts/clean-checkout-gate.sh` 在 Bash 合法的 `<无法解析，见 $log>` case 表达式上产生 ERROR node | **不采用为 blocking parser**；3 个文件人工修复，长期只 advisory，`bash -n` + heredoc hash 验收 |
-| formatter oracle | `prettier@3.9.6 --prose-wrap never --no-config --no-editorconfig` | 能生成 Markdown prose over-approximation，但也改表格 delimiter 与代码块格式；还会合并用户规则允许保留的完整句末单换行 | **只读异源候选**，绝不 `--write` 或截取统一 diff hunk |
+| 载体 | 采用 | 判别性观察 |
+|---|---|---|
+| Markdown | `unified` + `remark-parse` + `remark-gfm` | 全部受检文件解析成功；blockquote 与 list-item paragraph 的 position 能回指原始 marker 与缩进，因此断行位置可以映射回真实字节 |
+| JS／MJS／CJS／JSX | `acorn` + `acorn-jsx` | 全部解析成功；**字符串、regex 和 template literal 里的注释样式 token 不进入 comment callback**——这正是手写 lexer 最容易错的地方 |
+| Python | stdlib `tokenize` + AST | 全部解析成功，`#` 注释与真实 module／class／function docstring 均可定位 |
+| shell | 不采用为 blocking parser | tree-sitter-bash 在 Bash 合法的 `<无法解析，见 $log>` case 表达式上产生 ERROR node，不满足「全目标文件解析成功、失败即 fail-loud」的准入条件。改为只读 advisory，验收靠 `bash -n` 加 heredoc hash；**没有退回 regex lexer** |
+| formatter oracle | 只读异源候选 | `prettier --prose-wrap never` 能生成 Markdown prose 的 over-approximation，但它也会改表格 delimiter 与代码块格式，还会合并用户规则允许保留的完整句末单换行。因此绝不 `--write`，也不截取统一 diff hunk |
 
 ## 未采用方案
 
-- `@babel/parser@8.0.4`：Acorn + JSX 已覆盖 155/155，增加第二套 JS parser 没有解决新语法缺口，故移除，不进入正式依赖。
-- tree-sitter Bash：生产语料非全量解析通过，不满足「解析失败 fail-loud、全目标文件成功」的 blocking 准入条件。没有退回 regex lexer。
-- 自写 Markdown／JS／shell 状态机：无法可靠处理 Markdown 容器结构、JS regex/template/JSX 和 shell heredoc，拒绝采用。
+- `@babel/parser`：Acorn 加 JSX 已覆盖全部受检文件，第二套 JS parser 没有解决任何新语法缺口，故不进入正式依赖。
+- tree-sitter Bash 作为 blocking parser：见上表。
+- 自写 Markdown／JS／shell 状态机：无法可靠处理 Markdown 容器结构、JS regex/template/JSX 和 shell heredoc。
 
 ## 可复现命令
 
@@ -29,4 +29,6 @@ bun exp/prose-wrap/parser-poc.mjs
 bunx prettier docs/session-retention.md --prose-wrap never --no-config --no-editorconfig
 ```
 
-`parser-poc.mjs` 的结果是 parser 覆盖率 oracle，不是硬换行完成证明。初次全仓清理仍须对 parser 观察到的每个物理 break 建立闭合 ledger。
+`parser-poc.mjs` 输出的是**当前**树上的 parser 覆盖率普查（文件数、paragraph 数、comment 数）。这些数字随仓库内容变动，因此本文不复制它们——要知道现在是多少就跑上面那条命令。
+
+覆盖率本身也不是硬换行清理的完成证明：它只说明 parser 看得见这些文件，不说明每个物理 break 都已被裁决。

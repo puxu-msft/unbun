@@ -74,3 +74,37 @@ test('DOC-LINK-001 rejects retired Markdown destinations but permits provenance 
   expect(rule.errors).toContainEqual(expect.objectContaining({destination: 'docs/ARCHITECTURE.md', reason: 'retired-destination'}))
   expect(rule.errors).not.toContainEqual(expect.objectContaining({reason: 'provenance-text'}))
 })
+
+// 闸门检的是本仓拥有的 Markdown，不是磁盘上碰巧存在的。`refs/` 下是从二进制里抽出来的第三方文档，它们指向自己包内没被一起抽出来的文件；把它们算进来会让闸门恒定长红，而长红的门等于没有门。
+//
+// 先用负控证明这条断链**真的会被判红**（把同一个文件纳入跟踪），否则「跟踪外零错误」也可能只是断链根本没成形的空跑。
+test('DOC-LINK-001 checks tracked Markdown only, and would have caught the same link if tracked', () => {
+  const root = fixture()
+  mkdirSync(path.join(root, 'refs'), {recursive: true})
+  writeFileSync(path.join(root, 'refs', 'extracted.md'), '# Extracted\n\n[Sibling](never-extracted.md)\n')
+
+  const ignored = runLongTermChecks({root, mode: 'worktree', retiredPaths: []})
+  const ignoredRule = ignored.rules.find((entry) => entry.rule_id === 'DOC-LINK-001')
+  expect(ignoredRule.hits).toBeGreaterThan(0)
+  expect(ignoredRule.errors).toEqual([])
+
+  execFileSync('git', ['add', '--', 'refs/extracted.md'], {cwd: root})
+  execFileSync('git', ['commit', '-qm', 'track the extracted doc'], {cwd: root})
+  const tracked = runLongTermChecks({root, mode: 'worktree', retiredPaths: []})
+  const trackedRule = tracked.rules.find((entry) => entry.rule_id === 'DOC-LINK-001')
+  expect(trackedRule.errors).toContainEqual(expect.objectContaining({destination: 'refs/never-extracted.md', reason: 'missing-destination'}))
+})
+
+// 名册由抽取方在抽取时导出（`clean-checkout-gate.sh`），因为 `git archive` 解出的副本没有 .git。两者都拿不到时必须大声失败：一个安静给出错误文件集合的检查器比没有检查器更糟。
+test('DOC-LINK-001 takes an exported roster when there is no git index, and refuses to guess otherwise', () => {
+  const root = fixture()
+  const rosterPath = path.join(root, 'exported-roster.txt')
+  writeFileSync(rosterPath, 'README.md\ndocs/README.md\ndocs/architecture.md\n')
+  rmSync(path.join(root, '.git'), {recursive: true})
+
+  const exported = runLongTermChecks({root, mode: 'archive', retiredPaths: [], rosterPath})
+  expect(exported.rules.find((entry) => entry.rule_id === 'DOC-LINK-001').hits).toBeGreaterThan(0)
+  expect(exported.ok).toBe(true)
+
+  expect(() => runLongTermChecks({root, mode: 'archive', retiredPaths: []})).toThrow(/cannot enumerate tracked files/u)
+})

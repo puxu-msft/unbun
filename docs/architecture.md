@@ -81,7 +81,7 @@ JavaScript 与 Python 的内部组织可以不同，但必须对以下可观察�
 
 Raw reader 使用 mmap 主路径和 pread 回落，避免把完整 250MB 级二进制常驻为单一 Buffer。Windowed probe 先做闭合的锚点 census，再合并小窗；无法证明 candidate 完整时回退 full detect。Windowed 与 full 的结构化结果必须逐项相同。
 
-`split` 的主要成本是解析完整入口 bundle，而不是写文件。Acorn 仍是当前实现，因为替代 parser 的端到端 AST 物化成本或 Bun 兼容边界不满足要求；实验记录保存在 agents archive。
+`split` 的主要成本是解析完整入口 bundle，而不是写文件。Acorn 仍是当前实现，因为替代 parser 的端到端 AST 物化成本或 Bun 兼容边界不满足要求：Oxc 的 eager AST 在 Bun 工具端到端比 Acorn 慢，而它的 lazy／raw transfer 在 Bun 上不可用。这是一次已评估的决定，不是待办。
 
 ## 安全与错误传播
 
@@ -92,11 +92,11 @@ Raw reader 使用 mmap 主路径和 pread 回落，避免把完整 250MB 级二�
 - 未启用平台和未知 binary variant 均 fail closed。
 - Archive 代码不被 production import。
 
-## 首轮系统评审沉淀
+## 承重不变量
 
-首次 L0～L5 分层评审验证了六条承重不变量：clean baseline 是恢复真相源、baseline 不进入 launcher 扫描区、不可逆 channels 无 baseline 时拒绝猜造、双实现只通过磁盘协议互操作、平台写 gate fail closed、canonical path 同时决定写入对象和 identity。
+六条不变量支撑整个写入面，改动任何一条都需要重新取证：clean baseline 是恢复真相源、baseline 不进入 launcher 扫描区、不可逆 channels 无 baseline 时拒绝猜造、双实现只通过磁盘协议互操作、平台写 gate fail closed、canonical path 同时决定写入对象和 identity。
 
-评审同时证明“按实现分线”不足以覆盖合并态：JavaScript 侧修复的 symlink blocker 在 Python 侧原样存活，直到 merged-state review 才发现。因此，单侧 blocker 默认要求另一侧证否，跨实现 seam必须进入整体复核。
+**按实现分线的复核不足以覆盖合并态。** 一个在 JavaScript 侧被修掉的 symlink blocker，曾在 Python 侧原样存活，直到合并态复核才被发现——两侧各自的复核都是绿的，因为每一侧都只看自己。因此单侧 blocker 默认要求另一侧证否，跨实现 seam 必须进入整体复核。
 
 ## 待改进事项
 

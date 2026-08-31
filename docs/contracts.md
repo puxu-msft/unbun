@@ -58,6 +58,8 @@ Top-level vectors 冻结：
 
 生成器不参与日常 expected 计算；`--check` 只校验现有 frozen bytes。
 
+`contract/golden/README.md` 不是可有可无的说明：vector-integrity 测试要求它存在，并断言其中的 provenance、字节数和 feature 数陈述。它是 golden 完整性契约的一部分，改动前先看 `test/contract/vector-integrity.test.mjs`。
+
 ## Exact Replay PoC 资产
 
 `exp/exact-replay/` 保存两个独立 replay 原型和 synthetic／PE／Mach-O fixtures。Synthetic ELF-like 证明完整 byte replay，不冒充可执行 ELF。PE 证明结构解析和 replay。Mach-O 当前只证明 parser 与 synthetic signature normalization，不证明真实 codesign equivalence。

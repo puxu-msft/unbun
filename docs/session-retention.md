@@ -92,6 +92,8 @@ Date.now()
 
 新增 Claude 版本若改变结构，正确流程是重新取证并加入 audited variant，不是把 essential 改成 optional 或扩大模糊窗口。
 
+> **当前限制（2026-08-31 实测）**：`draft-retention` 在 2.1.247 起的已装 build（2.1.247／2.1.250／2.1.251）上探测为 `unsupported`，因此在这些 build 上无法应用；`session-gc` 的两个站点在同一批 build 上仍然 clean。本文描述的是受审计文法的设计形态，不是它在最新 build 上的可用性。重新取证的稳定入口是 [`upstream-2-1-247-feature-regrammar`](roadmap.md#upstream-2-1-247-feature-regrammar)。
+
 ## Runtime Oracle
 
 隔离 harness 对 clean、patched、reverted 三个临时副本运行真实 retention 路径。有效证据必须同时满足：
@@ -124,12 +126,10 @@ uv run --directory python/cc-patch pytest -q tests/test_session_gc.py tests/test
 
 - 观察无界增长带来的真实磁盘压力；若清理返工代价不可接受，再设计细分 retention feature。
 - 新 Claude variant 出现 `unsupported` 时重新取证，禁止直接放宽文法。
-- Image-cache 根下散落文件不在当前目录保护 oracle 内；若真实布局出现该形态，增加独立 site 或行为 oracle。
-
-稳定 improvement ID 将由 [`roadmap.md`](roadmap.md) 建立。
+- Image-cache 根下的散落文件不在当前目录保护 oracle 内，稳定入口是 [`session-retention-image-cache-loose-files`](roadmap.md#session-retention-image-cache-loose-files)。
 
 ## 相关文档
 
 - [Patch manager](patch-manager.md)
 - [测试与 oracle](testing.md)
-- [项目演进史](history/README.md)
+- [路线图](roadmap.md)

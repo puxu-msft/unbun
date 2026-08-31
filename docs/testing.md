@@ -29,10 +29,8 @@
 bun test
 uv run --directory python/cc-patch pytest -q
 bun run check:prose-wrap
-bun run check:doc-migration
+bun run check:docs
 ```
-
-文档迁移关闭后，`bun run check:docs` 进入 clean-checkout 常驻 gate。
 
 ## False-Green 防线
 
@@ -91,6 +89,8 @@ Normalization 仅去除时间、临时根、PID、hostname 和 implementation la
 
 Worktree admission的deterministic E2E使用真实Claude subprocess与programmable mock upstream：先进入Git登记的linked worktree，再执行工具调用并核`tool_use.id`／`tool_result.tool_use_id`、filesystem marker、cwd与Git状态。Git护栏用例还提供同进程正负对照：clean guard拒绝`git -C`、`--git-dir`与`--work-tree`显式目标；patched guard允许这些形式，但仍拒绝`cd <shared-checkout> && git ...`，从而证明补丁只关闭explicit-target终审而没有关闭shell chdir护栏。
 
+该 harness 目前只有一个 upstream provider 和一组静态 cassette，这是有意的：第二个真实 provider 出现时才新增独立 adapter，第二个需要动态 cassette 选择的场景出现时才设计通用 matcher。在那之前不预建抽象层。
+
 Session retention oracle 还要求 bubblewrap 屏障：
 
 - 整个宿主文件系统只读。
@@ -109,19 +109,22 @@ Clean 正控必须真实触发 sweep 并删除受控旧 fixture。Patched 侧必
 
 ## 文档 Gate
 
-- Source manifest 绑定迁移前 committed bytes、H2 ranges 和 section hashes。
-- Long-term docs gate 检查 links、navigation、archive complement、命名和局部入口。
-- Migration gate 检查 source/disposition、机器资产和开放事项补集。
-- Prose gate 使用 parser ranges 和 `scripts/prose-wrap-residuals/` 中三份 required ledgers，不把作者意图伪装成机械可判定事实；缺任一 ledger、出现 unledgered finding、stale fingerprint 或 immutable mismatch 都失败。
-- 文档路径迁移必须在同一 index transaction 更新 residual 内路径、scope、tracked roster 和 immutable baseline；四面任一漏接都由 mutation 拒绝。
-- Section-to-target 语义保全由独立 reviewer 全量复核，不由 checker 自证。
+- `check:docs` 只检查仓内 Markdown 链接与锚点可解析。
+- `check:prose-wrap` 使用 parser ranges 判定句内硬换行，人工裁决落在唯一一份 required ledger `exp/prose-wrap/residuals.json`；缺 ledger、出现 unledgered finding、stale fingerprint 或 immutable mismatch 都失败。
+- 文档路径重命名必须在同一 index transaction 更新 residual 内路径、`exp/prose-wrap/scope.json` 和 `exp/prose-wrap/immutable-baseline.json`；任一漏接都由 mutation 拒绝。
+- 两道 gate 都不判断技术事实是否成立，也不判断一份文档是否仍然作数。那需要拿文档去对代码，或者交给未卷入的评审者。职责边界的权威在 [`docs/README.md` § 维护命令](README.md#维护命令)。
 
-## 首轮系统评审沉淀
+## 互补 Oracle，而不是测试数量
 
-分层评审查出两类测试全绿仍会隐藏的接缝：本机未跟踪 golden 让 clean clone 缺输入，以及同源双实现共同焊死 minified 名时 differential 仍一致。项目因此把 clean checkout、跨版本异源语料、known-bad positive controls 和 merged-state review 作为互补 oracle，而不是把“测试数量多”当完成证明。
+两类接缝在全量测试绿的情况下仍然存在，它们各自需要一种别的 oracle：
 
-评审还确认修复自身必须复核：旧 gate 被更强机制替换时，曾静默丢失整个 DELETE 维度；因此收口既检查待办完成度，也独立复核系统状态和本轮新代码。
+- **本机绿依赖本机独有的输入。** 未跟踪的 golden 让 clean clone 缺输入，而本机跑得好好的。抵消它的是 clean checkout，不是更多单测。
+- **同源双实现会共同焊死同一个盲区。** 两侧写死同一个 minified 名、同一个 `\w`、同一份字节窗口时，跨实现 differential 依然一致——它对「同名不同义」和「两侧同时错」天然失明。抵消它的是跨版本异源语料、known-bad positive control 和合并态复核。
+
+因此覆盖率与用例数不构成完成证明；每条否定式断言先要证明自己打得响。
+
+修复本身同样要复核：用更强机制替换旧 gate 时，曾整块丢掉一个维度而无人察觉。收口既要检查待办完成度，也要独立复核系统状态和本轮新代码。
 
 ## 待改进事项
 
-平台 runtime、真实大小交替 smoke、channels dependency、边界输入 differential 和 experimental PTY flake 统一见 [`roadmap.md`](roadmap.md)。测试发现新的沉默失效时，应先构造能打响的负样本，再决定是否建立长期 gate。
+平台 runtime、真实大小交替 smoke、channels dependency、边界输入 differential、尾窗余量、`splitModules` 的真机语料缺口和 experimental PTY flake 统一见 [`roadmap.md`](roadmap.md)。测试发现新的沉默失效时，应先构造能打响的负样本，再决定是否建立长期 gate。

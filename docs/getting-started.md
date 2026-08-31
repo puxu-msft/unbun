@@ -105,4 +105,4 @@ bun run check:docs
 - [CLI 参考](cli-reference.md)
 - [Shared store](shared-store.md)
 - [平台支持](platform-support.md)
-- [文档索引](../README.md)
+- [文档索引](README.md)

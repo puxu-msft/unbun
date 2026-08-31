@@ -1,28 +1,15 @@
-# Agent Model Runtime Dependency Probe
+# Agent Model Runtime Dependency Probe — 冻结结果
 
-当前 feature 依赖见 [`../../docs/patch-manager.md`](../../docs/patch-manager.md)，runtime oracle 安全边界见 [`../../docs/testing.md`](../../docs/testing.md)。本实验执行真实 Claude 临时副本，只能在显式授权和隔离条件下运行；默认测试不执行它，也不修改 live binary。
+> **已完结实验。** 结论已定居在 [`docs/patch-manager.md`](../../docs/patch-manager.md) § 依赖与目标集合 与 [`docs/platform-support.md`](../../docs/platform-support.md) § Source-Exec 依赖证据。本目录保留脚本作 provenance。
 
-This experiment runs three temporary copies of a clean Claude Code binary against an isolated localhost Anthropic Messages mock:
+## 结论
 
-1. clean;
-2. `agent-model` only, retaining every `@bytecode` marker;
-3. `agent-model` plus `@source__`.
+`agent-model` **不需要** `source-exec` 依赖。在受审计的 2.1.214 build 上，只打 `agent-model` 的副本保留了全部五个 `@bytecode` marker，仍然把 Agent 工具的 `model` 声明成不受限字符串，并真的发出了 `model=gpt-5.5` 的子请求。结论为 `refuted`——被证伪的是「依赖存在」这个假设。
 
-The mock emits one `Agent(model="gpt-5.5")` tool call and then returns `end_turn`. The probe records two independent runtime facts:
+这个 oracle 的判别力来自它观察的是**两条独立的运行时事实**，而不是补丁后的字节：第一次出站请求里 Agent 工具的 `model` JSON schema，以及带 `model=gpt-5.5` 的子请求是否真的到达 mock。三个临时副本（clean、仅 `agent-model`、`agent-model` 加 `source__`）跑同一个隔离 localhost Messages mock，mock 发一次 `Agent(model="gpt-5.5")` 工具调用后返回 `end_turn`。它从不连接真实上游，也从不修改源二进制。
 
-- the Agent tool's `model` JSON schema in the first outbound request;
-- whether a child request with `model=gpt-5.5` reaches the mock.
+## 为什么不能直接重跑
 
-It never connects to the configured LiteLLM instance and never modifies the source binary.
+`runtime_probe.py` 与 `test_runtime_probe.py` 把 2.1.214 的路径和 SHA 写死，而该 build 已不在本机（当前只有 2.1.247／2.1.250／2.1.251）。要复现必须先取回 SHA-256 为 `3c029136f7c81f54ed4a38e9d52e655aad536433dbbde50519c8c31bb646ad14` 的 clean 2.1.214 副本。
 
-```bash
-uv run --with pytest pytest -q exp/agent-model-runtime
-RUN_CLAUDE_RUNTIME_PROBE=1 uv run --with pytest pytest -q \
-  exp/agent-model-runtime/test_runtime_probe.py
-
-python3 exp/agent-model-runtime/runtime_probe.py \
-  --binary /home/xp/.local/share/claude/versions/2.1.214 \
-  --output /tmp/unbun-agent-model-runtime-result.json
-```
-
-The decisive 2.1.214 result is `refuted`: the agent-model-only copy retains all five `@bytecode` markers, advertises `model` as an unrestricted string, and sends a child request with `model=gpt-5.5`. `source-exec` is therefore not a required dependency of `agent-model` for the audited build.
+若要在新 build 上重新取证，改的是被测对象而不是判据：上面那两条运行时事实仍然是正确的观察点。运行需显式授权与隔离，且只对临时副本操作——边界见 [`docs/testing.md`](../../docs/testing.md) § Runtime Oracle 安全边界。

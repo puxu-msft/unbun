@@ -117,6 +117,14 @@ Manifest 是激活点。普通 save no-clobber；`--force` 先写新 blob，再�
 
 平台 gate 在取 lock、建 baseline 和写 target 之前执行。它只保护 target binary mutation；store-only 操作不在其范围。
 
+### 已知边界：第 7 步不是 compare-and-swap
+
+第 7 步重读 binary 并与 entry 字节比对，只把 TOCTOU 窗口缩到最小，**并没有把它关上**：比对与第 8 步的 `os.replace`／`rename` 之间仍有窗口，外部 writer 在这个窗口里换入的新 build 会被本次结果静默覆盖，而且不会留下任何副本——rollback 只能用内存里的 entry bytes 复原，那是被换掉之前的那一份。
+
+cooperative lock 不缩小这个窗口：它串行化的是本工具自身的进程，不约束 Claude Code 的自动 updater。
+
+这是**本机单用户、协作式**威胁模型下已被接受的残余风险，不是尚未发现的缺陷。要关上它需要目标保留式原子安装（Linux `renameat2(RENAME_EXCHANGE)`、macOS `renamex_np`、Windows `ReplaceFileW` backup name），该方案连同 durable transaction journal 一并未采纳，理由与观察终点见 [`write-transaction-heavy-robustness`](roadmap.md#write-transaction-heavy-robustness)。
+
 ## Temp 与 Quarantine
 
 Temp 使用同目录隐藏 UUID 名，不得形成 launcher 可识别版本名。Manifest 或 blob 损坏、identity 不匹配和并发变化可以进入 target-local quarantine；quarantine 内容不被普通 lookup 消费。无法安全移动时保留原文件并 fail closed，不能删除证据后报告恢复。
