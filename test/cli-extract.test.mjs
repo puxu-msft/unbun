@@ -3,7 +3,7 @@
 // 断言结构 / 行为（产物存在非空、manifest 字段合理、js-modules/ 与 index.json 逐项相符、app.js 能被独立 oracle `node --check` 重解析），**绝不 byte-pin 专有文案**。
 // js-modules/ 的细节用自建 split-form fixture 验（形态与真机同构、跑得快、不依赖本机装的是哪个 claude）。写临时目录用 mkdtempSync，afterAll 只清自己建的。
 import { test, expect, afterAll } from 'bun:test'
-import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -193,3 +193,31 @@ test('dispatch：占位子命令 resolves；裸参 / help usage；未知命令 �
     process.exitCode = 0
   }
 })
+
+// 改名之后的遗留物：同一 outdir 里若还留着一个 `modules/`（旧版 extract 的产物，或使用者自己的 split 输出），`diff <outdir>` 会解析到它而不是本次的 js-modules/ —— 正确的产物就躺在旁边却不被看见。
+// 只告警不自动删（删不可逆，而 split 产物是使用者的合法资产），所以断言的是「说了这句话」且「没把它删掉」。
+// 非空自证：删掉 warnAboutOrphanModulesDir 的调用，第一条断言立刻转红。
+test('extract：同 outdir 存在孤儿 modules/ 时告警，且不擅自删除', async () => {
+  const { binPath } = cachedSplitFixture()
+  const out = tmp()
+  const legacy = join(out, 'modules')
+  mkdirSync(legacy, { recursive: true })
+  writeFileSync(join(legacy, 'index.json'), '{"kind":"split-ast","modules":[]}\n')
+
+  const warnings = []
+  const origError = console.error
+  console.error = (...args) => { warnings.push(args.join(' ')) }
+  try {
+    await runExtract({ bin: binPath, outdir: out })
+  } finally {
+    console.error = origError
+  }
+
+  const warned = warnings.filter((w) => w.includes('warning') && w.includes('modules'))
+  expect(warned.length).toBeGreaterThan(0)
+  expect(warned.join('\n')).toContain('unbun diff')
+  // 只告警，不删：孤儿目录与其内容原样还在。
+  expect(existsSync(join(legacy, 'index.json'))).toBe(true)
+  // 本次的产物照常写出，不受影响。
+  expect(existsSync(join(out, 'js-modules', 'index.json'))).toBe(true)
+}, 120_000)

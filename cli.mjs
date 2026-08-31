@@ -54,12 +54,12 @@ function probeScript(name) {
 //
 // **为什么不再只切入口**（2026-08-30 实测）：claude 2.1.247 起改用代码分割，入口 blob 塌成约 19KB 的 ESM shim，应用源码摊在上千个 chunk blob 里（2.1.251 实测 1795 个、合计 31.86MB）。
 // 旧实现只写入口，对新版只拿到全量源码的约 0.06%，而且**成功退出、产物看着正常**——这是最坏的一类失败：使用者不会发现自己拿到的是空壳。
-// 现在 `modules/` 落全部 JS 源码，`app.js`/`app.pretty.js` 保留为入口视图（下游 rebuild 与既有用法不变）。
+// 现在 `js-modules/` 落全部 JS 源码，`app.js`/`app.pretty.js` 保留为入口视图（下游 rebuild 与既有用法不变）。
 //
 // P3 并行提速：`strings` 是**外部子进程**（OS 进程），与 beautify（同步 CPU、阻塞 JS 事件循环 ~3s）无数据依赖。用 `spawn`（异步、无 shell 数组参数，保持现有无注入特性）**在 beautify 之前**启动 strings，让 OS 在 beautify 阻塞事件循环期间照样调度 strings 子进程 → 二者 CPU/IO 真并行；beautify 返回后再 `await` strings 完成。净耗时 ≈ max(beautify, strings) ≈ 3s，而非串行 ~4.9s（提速 ~36%）。
 // runExtract 因此为 async，所有调用点（dispatch case 'extract' / 顶层入口链 / 测试）须 await（漏 await → strings 可能未写完就断言 strings-n6.txt = 假绿/竞态）。strings 非零退出 / spawn error → reject 传播（fail-loud，不吞）。
 //
-// pretty=true（CLI `--pretty`）：额外把**每个** module 美化到 `modules-pretty/`。默认关——真机 31.86MB minified 源码全量 esbuild 反 minify 既慢又让产物翻倍，而 grep/定位并不需要它。
+// pretty=true（CLI `--pretty`）：额外把**每个** module 美化到 `js-modules-pretty/`。默认关——真机 31.86MB minified 源码全量 esbuild 反 minify 既慢又让产物翻倍，而 grep/定位并不需要它。
 export async function runExtract({ bin, outdir, pretty = false } = {}) {
   bin = bin || defaultBinary()
   console.error(`[extract] reading ${bin}`)
@@ -156,7 +156,7 @@ const INDEX_KIND_SPLIT_AST = 'split-ast'
 
 // writeModules — 把全部 JS 源码 blob 写进 `<outdir>/modules/`（外加 `index.json`），返回 { index, entrySource }。
 //
-// 原子替换（与 split 同款）：先写进兄弟层的临时 staging 目录，全部落盘并自校验后，把旧 `modules/` rename 成 backup、staging rename 到位、再删 backup。
+// 原子替换（与 split 同款）：先写进兄弟层的临时 staging 目录，全部落盘并自校验后，把旧 `js-modules/` rename 成 backup、staging rename 到位、再删 backup。
 // 这样重复对同一 outdir 提取不会留下上一版的陈旧 chunk 文件与 index 打架（chunk 名带内容 hash，版本一换整批名字全变，残留会静默污染 grep 结果）。
 //
 // 文件名 = blob.name 的 basename，同名碰撞用 uniqueAssetName 以 offset 消歧（复用 assets 的同一真相源），**绝不静默覆盖**：真机 chunk 名已带 hash 天然不撞，但通用 SFX 里不同 $bunfs 路径同尾名完全可能。
@@ -191,9 +191,9 @@ function writeModules({ bin, outdir, pretty }) {
     writeFileSync(join(staging, 'index.json'), JSON.stringify(index, null, 2) + '\n')
 
     // 落盘自证：staging 里的文件数必须等于「模块数 + index.json」。
-    // 它守的是一件具体的事：某个 blob 的 basename 恰好是 `index.json` 时，随后写的 index 会把它覆盖掉，文件数就少一个、此处转红。
-    // 别把它读成「挡住了一整类写失败」—— writeFileSync 失败即抛（不会静默），而 jsModuleFileName 已保证文件名互不相同。
-    // 注意 prettyStaging 没有对应的自证（只数了 staging），这个不对称是已知的。
+    // 它守的是**文件名消歧真的生效了**：`jsModuleFileName` 一旦退化成不消歧（比如直接用 basename），两个同尾名的 blob 就会互相覆盖，文件数少一个、此处转红。
+    // 别把它读成「挡住了一整类写失败」—— writeFileSync 失败即抛，不会静默。
+    // 也注意 prettyStaging 没有对应的自证（只数了 staging），这个不对称是已知的。
     const staged = readdirSync(staging)
     if (staged.length !== records.length + 1) {
       throw new Error(`writeModules: staged file count ${staged.length} != expected ${records.length + 1}`)
@@ -204,10 +204,11 @@ function writeModules({ bin, outdir, pretty }) {
       promoteDir(prettyStaging, join(outdir, MODULES_PRETTY_DIR))
     } else {
       // 本次没产出美化副本 → 上一代的必须一并消失。
-      // 漏掉这一步，先 `--pretty` 提取 A、再默认提取 B 到同一 outdir 时，modules/ 换成了 B 而 modules-pretty/ 仍整份留着 A，manifest 却写 `pretty: null` —— 两个视图指向不同的二进制，而命令退出码是 0。
-      // 这与 modules/ 的整代替换是同一条不变式：一次提取只留下这一次的产物。
+      // 漏掉这一步，先 `--pretty` 提取 A、再默认提取 B 到同一 outdir 时，js-modules/ 换成了 B 而 js-modules-pretty/ 仍整份留着 A，manifest 却写 `pretty: null` —— 两个视图指向不同的二进制，而命令退出码是 0。
+      // 这与 js-modules/ 的整代替换是同一条不变式：一次提取只留下这一次的产物。
       rmSync(join(outdir, MODULES_PRETTY_DIR), { recursive: true, force: true })
     }
+    warnAboutOrphanModulesDir(outdir)
     const totalMB = (summary.totalBytes / (1024 * 1024)).toFixed(2)
     const share = summary.totalBytes ? ((summary.entry.length / summary.totalBytes) * 100).toFixed(2) : '0.00'
     console.error(`[extract] wrote ${summary.count} JS modules (${totalMB} MB) → ${join(outdir, MODULES_DIR)}`)
@@ -220,6 +221,22 @@ function writeModules({ bin, outdir, pretty }) {
     if (prettyStaging) rmSync(prettyStaging, { recursive: true, force: true })
     throw error
   }
+}
+
+// warnAboutOrphanModulesDir — 同一 outdir 里若还留着一个 `modules/`，出声提醒。
+//
+// 两种来源，都会咬人（复核指出，2026-08-31）：
+//   ① 早于目录改名的那一版 extract 把 JS 源码写在 `modules/`。对同一 outdir 再跑新版，源码落到 `js-modules/`，而旧的 `modules/`（上一个二进制的全部源码）作为孤儿留下。
+//   ② 使用者自己对同一 outdir 跑过 `unbun split`。
+// 两种情况下 `diff <outdir>` 都会解析到 `modules/index.json` —— 正确的产物就躺在旁边却不被看见。
+//
+// **只告警，不自动删**：删除不可逆，而 ② 是使用者的合法产物。判断哪一种、要不要清理，是使用者的事，不是这条命令该替他做的决定。
+function warnAboutOrphanModulesDir(outdir) {
+  const legacy = join(outdir, 'modules')
+  if (!existsSync(legacy)) return
+  console.error(`[extract] warning: ${legacy} also exists — this run wrote its modules to ${join(outdir, MODULES_DIR)}`)
+  console.error('[extract] warning: `unbun diff <outdir>` resolves to <outdir>/modules/index.json, so it would read that directory, not this run\'s output')
+  console.error('[extract] warning: it is either an older extract generation or your own `unbun split` output; remove it or pass an explicit index path')
 }
 
 // jsModuleFileName — 模块落盘名：在 uniqueAssetName（与 assets 共用的消歧真相源）之上补一条扩展名规则。
@@ -429,14 +446,23 @@ function resolveIndexPath(p) {
 // 拿它走 diff 时，`allHaveHash()` 找不到 `hash` 就回落到 `(kind, bytes)` 指纹，而这两个字段在 extract 的记录里都不存在 —— 每条记录的指纹都成了字符串 `"undefined:undefined"`，于是**全部配成 unchanged**：两个内容完全不同的二进制被报成「全都没变」，退出码 0。
 // 一个沉默的错误答案比一次响亮的失败坏得多，所以这里 fail-loud，并直接告诉使用者该拿什么。
 //
-// 向后兼容：`kind` 是 2026-08-31 才加的字段，此前的 split 产物没有它 —— 缺字段按 `split-ast` 放行（那时只有 split 会写这个文件），只拒绝**明确自述为别的 kind** 的 index。
+// **判据为什么不能只看 `kind`**（复核指出，2026-08-31）：`kind` 是后加的字段，而在它之前有一版 extract 恰好把**无 `kind` 的 js-blobs index** 写在 `<outdir>/modules/index.json` —— 正是 `resolveIndexPath` 补出来的那个路径。
+// 只按「缺 `kind` 就当 split-ast」放行，那一版留在磁盘上的产物会原样复现上面那个沉默错误答案。
+// 所以缺 `kind` 时改用**结构判据**：`handle` 是 split 记录的身份字段，在全部历史 split index 里都在，而 extract 的记录从来没有它。这条判据对所有历史产物成立，不留版本窗口。
 function assertSplitIndex(index, path) {
-  const kind = index?.kind ?? INDEX_KIND_SPLIT_AST
+  const kind = index?.kind
   if (kind === INDEX_KIND_SPLIT_AST) return
   if (kind === INDEX_KIND_JS_BLOBS) {
     throw new Error(`runDiff: ${path} is an extract js-blobs index (one record per module-graph blob), not a split index — diff pairs modules by their AST handle, so it cannot read this schema`)
   }
-  throw new Error(`runDiff: ${path} declares unknown index kind ${JSON.stringify(kind)}; expected ${INDEX_KIND_SPLIT_AST}`)
+  if (kind != null) {
+    throw new Error(`runDiff: ${path} declares unknown index kind ${JSON.stringify(kind)}; expected ${INDEX_KIND_SPLIT_AST}`)
+  }
+  // 无 `kind`：按结构判定，不按「大概是老产物」放行。
+  const mods = Array.isArray(index?.modules) ? index.modules : []
+  if (mods.length > 0 && !mods.every((m) => typeof m?.handle === 'string')) {
+    throw new Error(`runDiff: ${path} has no index kind and its records carry no 'handle' field — it is not a split index (an extract js-blobs index looks like this); diff cannot read it`)
+  }
 }
 
 export function runDiff({ a, b, outdir } = {}) {

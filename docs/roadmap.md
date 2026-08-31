@@ -160,7 +160,7 @@
 | evidence_revision | 2026-08-31，本机 installed 2.1.247／2.1.250／2.1.251 均为代码分割形态；`bun test test/split.test.mjs test/cli-split.test.mjs` 报 4 skip |
 | 根因 | 判别力资产依赖**真机语料**：M2 靠 205 实测的 6 个高频 memoizer lookalike（Se×749、Ve×189、ar×164…）才有非空性，合成 `smallBundle` 造不出这种频率分布。形态门本身是正确处置（不该让用例在不适用的形态上假装通过），问题是没有替代品 |
 | 临时边界 | 形态门已把跳过理由打到 stderr（区分「读不到二进制」与「读到了但不是单体形态」），一次真实回归不会再被静默吞成 skip。合成用例与「代码分割入口必须被拒绝并指路」的正面用例恒可跑 |
-| 下一动作 | 两条独立的路：① 留存一份单体形态的真机 app bundle 作 fixture（需确认许可与体积代价，claude ≤2.1.217 的入口约 18MB）；② 若无法留存，则明确接受 `splitModules` 只保合成覆盖，并把 M2／E5 的判据沉淀写进文档，使其在未来重写时不被当作无来由的复杂度删掉 |
+| 下一动作 | 留存一份单体形态的真机 app bundle 作 fixture（需确认许可与体积代价，claude ≤2.1.217 的入口约 18MB）。**「自建单体 fixture」这条路已被实证排除**：`bun build --compile` 不带 `--splitting` 产出的是扁平 ESM bundle 而非 `@bun-cjs` IIFE，CJS 输入也造不出，用 bun 1.3.14 无论怎么造都复刻不出那种 wrapper —— 「单体」与「有 wrapper」是两件事。若真机 bundle 也留不下来，则明确接受 `splitModules` 只保合成覆盖，并把 M2／E5 的判据沉淀写进文档，使其在未来重写时不被当作无来由的复杂度删掉 |
 | acceptance_oracle | 选定路径后，M2／E5 两条用例在**不依赖本机装了哪个 claude** 的前提下可跑，且对应的反向 mutation（把顶层作用域判据退化成全深度扫描、把 hash 退回 (kind,bytes)）仍按目标归因变红 |
 | observation_endpoint | 下一次要修改 `lib/split.mjs` 的 helper 识别或 hash 语义时立即触发——那时没有真机语料兜底，改动的正确性无从验证 |
 | source_backlinks | `test/split.test.mjs`、`test/cli-split.test.mjs`、`.dev/docs/tmp/2026-08-31-review-extract-multiblob-opus.md` 的 F4 |

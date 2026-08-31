@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto'
 import { extractApp } from '../lib/extract.mjs'
 import { splitModules } from '../lib/split.mjs'
 import { defaultBinary } from '../lib/bun-binary.mjs'
-import { cachedSplitFixture } from './fixtures/build-fixture.mjs'
+import { cachedSplitFixture, cachedRoundTripFixture } from './fixtures/build-fixture.mjs'
 import { Parser } from 'acorn'
 
 // 形态判定要在**注册期**就完成（`test.skipIf` 在注册时求值），故顶层同步取一次真机入口 bundle。
@@ -180,3 +180,18 @@ monolithicOnly('E5：每模块有稳定内容哈希（16 hex、同输入同 hash
     expect(m.hash).toBe(oracle)
   }
 }, 30000)
+
+// 复核（2026-08-31）指出的误诊：判据一旦退化成「是 ESM 就说是 shim」，一个**单体 ESM bundle**（`bun build --compile` 不带 `--splitting` 的产物，自包含、没有任何 chunk）也会被告知「去读 <outdir>/js-modules/」，而那里根本没有它要找的东西。
+// 指错路比不指路更糟，所以 shim 的判据必须是「它 import 了别的 $bunfs blob」。
+// 非空自证：把 looksLikeCodeSplitShim 退回只看 `s.type === 'ImportDeclaration'`（不看 source），本用例立刻转红。
+test('单体 ESM bundle 不被误报成代码分割 shim', () => {
+  const { binPath } = cachedRoundTripFixture() // 不带 --splitting → 扁平 ESM bundle
+  const { app: monolithEsm } = extractApp(binPath)
+  // 先证这个 fixture 确实是 ESM 且不含 $bunfs import（否则用例空转）。
+  expect(monolithEsm.slice(0, 64)).not.toContain('@bun-cjs')
+  expect(monolithEsm).not.toContain('/$bunfs/root/')
+
+  // split 对它同样无事可做，但错误必须是泛泛的那一句，而不是把人指向不存在的 chunk。
+  expect(() => splitModules(monolithEsm)).toThrow(/no outer @bun-cjs/)
+  expect(() => splitModules(monolithEsm)).not.toThrow(/js-modules/)
+}, 120_000)
