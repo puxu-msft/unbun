@@ -70,8 +70,7 @@ test('parses module graph; blobs validate by FULL-slice parse (length-sensitive)
   // 整块必须 acorn 可解析。截断→SyntaxError；超长→尾部混入下一 blob 字节→SyntaxError。
   // 这同时验 offset 与 length（B1 修复：绝不能只看 subarray(0,64)）。
   //
-  // 入口靠 module-graph 的**权威 isEntry**（entry_point_id）指认，不靠嗅 `@bun-cjs`：
-  // 后者只在单体形态出现，claude 2.1.247 起入口是 ESM shim、根本没有这个 banner，按它找会得到 undefined。
+  // 入口靠 module-graph 的**权威 isEntry**（entry_point_id）指认，不靠嗅 `@bun-cjs`：后者只在单体形态出现，claude 2.1.247 起入口是 ESM shim、根本没有这个 banner，按它找会得到 undefined。
   // sourceType 也要自适应 —— 单体 bundle 是 CJS（script），代码分割入口与 chunk 都是 ESM。
   const parseAny = (src) => {
     try {

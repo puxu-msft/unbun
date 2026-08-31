@@ -81,7 +81,9 @@ bun cli.mjs layout /path/to/bun-sfx refs/example-layout
 
 这些命令静态读取输入，不执行目标二进制。`rebuild` 会调用 Bun 构建器生成新 SFX，但不执行输入目标。
 
-应用源码在 `refs/example/modules/`，`index.json` 是它的清单。若目标是代码分割形态的 SFX（claude 2.1.247 起就是），`app.js` 只是入口 shim，第三行的 `split` 会拒绝执行并提示改读 `modules/` —— 两种形态的分工见 [CLI 参考](cli-reference.md)。
+应用源码在 `refs/example/js-modules/`，`index.json` 是它的清单。若目标是代码分割形态的 SFX（claude 2.1.247 起就是），`app.js` 只是入口 shim，第三行的 `split` 会拒绝执行并提示改读 `js-modules/` —— 两种形态的分工见 [CLI 参考](cli-reference.md)。
+
+注意 `split` 不指定 outdir 时默认落到 `refs/claude-code-<version>/modules/`，与 `extract` 的 `js-modules/` 是两个不同的产物目录，各自的 `index.json` schema 也不同（`diff` 只吃 split 那一种）。
 
 ## 平台状态
 

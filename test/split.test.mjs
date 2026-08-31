@@ -15,16 +15,22 @@ import { cachedSplitFixture } from './fixtures/build-fixture.mjs'
 import { Parser } from 'acorn'
 
 // 形态判定要在**注册期**就完成（`test.skipIf` 在注册时求值），故顶层同步取一次真机入口 bundle。
-// 取不到（无 claude / 读失败）也不让整个文件崩：置 null，单体用例一并跳过，fixture 用例照跑。
+//
+// **跳过的理由必须说出来**：空 `catch {}` 会把「本机没装 claude」「二进制读不动」「extractApp 真的回归了」三种情况一律吞成 skip —— 那样一次真实回归会表现为「4 条用例安静地跳过」，而不是转红。
+// 所以这里区分原因并打到 stderr，让读测试输出的人看得见少跑了什么、为什么少跑。
 let app = null
 let isMonolithic = false
+let skipReason = null
 try {
-  app = extractApp(defaultBinary()).app
+  const bin = defaultBinary()
+  app = extractApp(bin).app
   // 单体形态的判据 = 入口头部的 `@bun-cjs` banner（与 module-graph 自证、extract 文档同一条锚）。
   isMonolithic = app.slice(0, 64).includes('@bun-cjs')
-} catch {
-  // 本机没有可读的 claude 二进制 —— 真机用例跳过即可，不是本文件要断言的东西。
+  if (!isMonolithic) skipReason = `${bin} 是代码分割形态（入口 64 字节内没有 @bun-cjs banner），单体形态的真机用例无从跑起`
+} catch (error) {
+  skipReason = `取不到真机入口 bundle：${error.message}`
 }
+if (skipReason) console.error(`[split.test] 跳过依赖单体形态的真机用例 —— ${skipReason}`)
 const monolithicOnly = test.skipIf(!isMonolithic)
 
 // app 抽取要读 257MB binary + 权威切 ~19MB；splitModules 又 acorn 全解析 ~19MB（~3s/次）。二者都在
@@ -69,8 +75,7 @@ test('synthetic: renamed helpers with the same definitions are discovered by sem
   }
 })
 
-// 形态门的**正面**一半，恒可跑（用自建 split-form fixture，不依赖本机装的是哪个 claude）：
-// 代码分割入口必须被 split 明确拒绝，且错误要把人指到 `unbun extract`。
+// 形态门的**正面**一半，恒可跑（用自建 split-form fixture，不依赖本机装的是哪个 claude）：代码分割入口必须被 split 明确拒绝，且错误要把人指到 `unbun extract`。
 // 这条是非空的：把 findOuterIife 的 ESM 分支删掉，报错会退回泛泛的「no outer IIFE」，本用例立刻转红。
 test('代码分割形态的入口被 split 明确拒绝，并指向 extract', () => {
   const { binPath } = cachedSplitFixture()

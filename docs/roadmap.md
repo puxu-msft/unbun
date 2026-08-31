@@ -149,6 +149,22 @@
 | 后续触发 | 第二个真实 provider 出现时新增独立 adapter；第二个需要动态 cassette 选择的场景出现时再设计通用 matcher |
 | source_backlinks | `docs/agents/worktree-admission/spec.md` |
 
+### `split-monolithic-coverage-cliff`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `open` |
+| topic | `bun-sfx-tooling` |
+| failure_scenario | `splitModules` 的三条判别力最强的用例（`M2 discriminant` 高频 body-local memoizer 不得被认成 helper、`E5` 每模块内容哈希的确定性、`split：写 per-module 文件 + index.json`）都要真机**单体形态**的 app bundle 才跑得起来。claude 2.1.247 起入口改为代码分割 ESM shim，这些用例在任何装了新版 claude 的机器上一律 skip，且随版本推进不会自愈。2026-08-31 本机实测：4 条已全部跳过，`splitModules` 在现代机器上只剩合成用例的覆盖 |
+| evidence_revision | 2026-08-31，本机 installed 2.1.247／2.1.250／2.1.251 均为代码分割形态；`bun test test/split.test.mjs test/cli-split.test.mjs` 报 4 skip |
+| 根因 | 判别力资产依赖**真机语料**：M2 靠 205 实测的 6 个高频 memoizer lookalike（Se×749、Ve×189、ar×164…）才有非空性，合成 `smallBundle` 造不出这种频率分布。形态门本身是正确处置（不该让用例在不适用的形态上假装通过），问题是没有替代品 |
+| 临时边界 | 形态门已把跳过理由打到 stderr（区分「读不到二进制」与「读到了但不是单体形态」），一次真实回归不会再被静默吞成 skip。合成用例与「代码分割入口必须被拒绝并指路」的正面用例恒可跑 |
+| 下一动作 | 两条独立的路：① 留存一份单体形态的真机 app bundle 作 fixture（需确认许可与体积代价，claude ≤2.1.217 的入口约 18MB）；② 若无法留存，则明确接受 `splitModules` 只保合成覆盖，并把 M2／E5 的判据沉淀写进文档，使其在未来重写时不被当作无来由的复杂度删掉 |
+| acceptance_oracle | 选定路径后，M2／E5 两条用例在**不依赖本机装了哪个 claude** 的前提下可跑，且对应的反向 mutation（把顶层作用域判据退化成全深度扫描、把 hash 退回 (kind,bytes)）仍按目标归因变红 |
+| observation_endpoint | 下一次要修改 `lib/split.mjs` 的 helper 识别或 hash 语义时立即触发——那时没有真机语料兜底，改动的正确性无从验证 |
+| source_backlinks | `test/split.test.mjs`、`test/cli-split.test.mjs`、`.dev/docs/tmp/2026-08-31-review-extract-multiblob-opus.md` 的 F4 |
+
 ## 跨实现语义
 
 ### `boundary-input-contract`

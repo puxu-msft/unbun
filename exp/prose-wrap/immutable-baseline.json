@@ -74,7 +74,7 @@
     "exp/exact-replay/fixtures/synthetic-2.1.175-target-source-exec.bin": "53d30d8261fb15747d70c104468c2c9dd2df9c86b2cf611287566be112fff615",
     "exp/js-tui-poc/bun.lock": "f39fc04a32c0dc7ef611a5bdbdcb880b89764f662c57e32ef61a4651d0f5cc6f",
     "exp/js-tui-poc/package.json": "fdf5e72fa4f71fa3d112848a61f7e880f93261c68f7991305179f63c058e1e47",
-    "exp/prose-wrap/residuals.json": "dad5eea3bfe293eaddc57c6f4a837edca6c6db27220a63e569250e1aeed9d26b",
+    "exp/prose-wrap/residuals.json": "3fe34eb7d69d5d70b95f80dc548732156e9070cc9b4cf9c814af7426e7f77a48",
     "python/cc-patch/SOURCE_BASELINE.sha256": "9d366f6ad23286ba8b54a9c4dfb0573644682f3a9aecea0312981814bb18931b",
     "python/cc-patch/pyproject.toml": "f69a1b130484db66cce700def30a686b2c69f056bbe29e44e7bf11f78a8678df",
     "python/cc-patch/src/cc_patch/data/platform-writes-v1.json": "45577a088713ef5d7c75f471a13847df8115a141b0faca23514d65d38a179b56",

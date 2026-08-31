@@ -27,14 +27,19 @@ afterAll(() => {
 // **形态门（2026-08-30）**：claude 2.1.247 起入口是代码分割 ESM shim，没有可供 split 切分的 wrapper（那条路归 `unbun extract`，见 test/split.test.mjs 的说明）。
 // 故下面走真机 app bundle 的用例按实际形态条件跳过；上面两个用合成 bundle 的用例与形态无关、恒可跑。
 // 形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次。
+// 跳过的理由要说出来（同 test/split.test.mjs 的说明）：空 catch 会把真实回归吞成 skip。
 let app = null
 let isMonolithic = false
+let skipReason = null
 try {
-  app = extractApp(defaultBinary()).app
+  const bin = defaultBinary()
+  app = extractApp(bin).app
   isMonolithic = app.slice(0, 64).includes('@bun-cjs')
-} catch {
-  // 本机没有可读的 claude 二进制 —— 真机用例跳过即可。
+  if (!isMonolithic) skipReason = `${bin} 是代码分割形态（入口 64 字节内没有 @bun-cjs banner）`
+} catch (error) {
+  skipReason = `取不到真机入口 bundle：${error.message}`
 }
+if (skipReason) console.error(`[cli-split.test] 跳过依赖单体形态的真机用例 —— ${skipReason}`)
 const monolithicOnly = test.skipIf(!isMonolithic)
 
 const smallBundle = (handles) => `(function(exports){var h=(e,t)=>()=>(e&&(t=e(e=0)),t);var ${handles.map((h, i) => `${h}=h(()=>${i})`).join(',')};})`

@@ -65,7 +65,7 @@ export async function runExtract({ bin, outdir, pretty = false } = {}) {
   console.error(`[extract] reading ${bin}`)
 
   // 先做一次纯普查（不写盘、不留源码在内存）：拿 version 用于默认 outdir 命名，并预先知道模块数。
-  // 代价是入口 blob 被多 pread 一次（约 19KB～18MB），换来的是「outdir 尚未确定时不必先把源码读进内存」。
+  // 不带回调时 extractJsModules 只读入口那一个 blob 的源码（拿 version），其余只累加权威 length，所以这一趟的额外代价就是入口被多 pread 一次。
   const census = extractJsModules(bin)
   const version = census.version
   outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(bin, version))).replace(/\/$/, '')
@@ -140,8 +140,19 @@ export async function runExtract({ bin, outdir, pretty = false } = {}) {
 }
 
 // extract 产物里放 JS 源码模块的子目录名（与美化版子目录名）——manifest 与写盘逻辑共用的单一真相源。
-const MODULES_DIR = 'modules'
-const MODULES_PRETTY_DIR = 'modules-pretty'
+//
+// **为什么不叫 `modules/`**（2026-08-31 评审 F1）：`split` 的默认 outdir 就是 `refs/<name>/modules`，而 `diff <目录>` 会把目录参数补成 `<目录>/modules/index.json`。
+// 若 extract 也写 `modules/`，两条命令对同一个二进制的默认落点逐字相同（谁后跑谁把对方整代删掉），且 `diff` 会吃下 extract 的 index —— 两份 schema 不兼容，指纹全成 `undefined:undefined`，于是**两个不同的二进制被报成「全部未变」且退出 0**。
+// 换名把这个撞车从根上消除；`index.json` 里另有 `kind` 自述，让 `diff` 对拿错的 index 能 fail-loud（见 INDEX_KIND）。
+const MODULES_DIR = 'js-modules'
+const MODULES_PRETTY_DIR = 'js-modules-pretty'
+
+// index.json 的自述类型：两种 index 长得像但 schema 不同，读的人（尤其 `diff`）必须能分辨。
+//   - `js-blobs`  = extract 产出：一条记录 = 一个 module-graph blob，身份是 `name`/`sha256`。
+//   - `split-ast` = split 产出：一条记录 = bundle 内的一个 AST wrapper，身份是 `handle`/`hash`。
+// 缺字段的老 split 产物按 `split-ast` 处理（向后兼容，见 runDiff）。
+const INDEX_KIND_JS_BLOBS = 'js-blobs'
+const INDEX_KIND_SPLIT_AST = 'split-ast'
 
 // writeModules — 把全部 JS 源码 blob 写进 `<outdir>/modules/`（外加 `index.json`），返回 { index, entrySource }。
 //
@@ -157,7 +168,7 @@ function writeModules({ bin, outdir, pretty }) {
     const records = []
     let entrySource = null
     const summary = extractJsModules(bin, (m) => {
-      const file = uniqueAssetName(m.name, m.offset, used)
+      const file = jsModuleFileName(m.name, m.offset, used)
       writeFileSync(join(staging, file), m.source)
       if (pretty) writeFileSync(join(prettyStaging, file), beautify(m.source))
       // hash 覆盖整份源码（与 split 的 declarator hash 不同：这里的身份单位就是整个 blob）。
@@ -169,6 +180,7 @@ function writeModules({ bin, outdir, pretty }) {
     if (entrySource === null) throw new Error('writeModules: extractJsModules delivered no entry module')
 
     const index = {
+      kind: INDEX_KIND_JS_BLOBS, // 自述 schema，供 diff 等消费者分辨（见 INDEX_KIND_* 的说明）
       version: summary.version,
       binary: bin,
       count: summary.count,
@@ -178,14 +190,24 @@ function writeModules({ bin, outdir, pretty }) {
     }
     writeFileSync(join(staging, 'index.json'), JSON.stringify(index, null, 2) + '\n')
 
-    // 落盘自证：staging 里的文件数必须等于「模块数 + index.json」。少了说明有写被吞掉。
+    // 落盘自证：staging 里的文件数必须等于「模块数 + index.json」。
+    // 它守的是一件具体的事：某个 blob 的 basename 恰好是 `index.json` 时，随后写的 index 会把它覆盖掉，文件数就少一个、此处转红。
+    // 别把它读成「挡住了一整类写失败」—— writeFileSync 失败即抛（不会静默），而 jsModuleFileName 已保证文件名互不相同。
+    // 注意 prettyStaging 没有对应的自证（只数了 staging），这个不对称是已知的。
     const staged = readdirSync(staging)
     if (staged.length !== records.length + 1) {
       throw new Error(`writeModules: staged file count ${staged.length} != expected ${records.length + 1}`)
     }
 
     promoteDir(staging, join(outdir, MODULES_DIR))
-    if (pretty) promoteDir(prettyStaging, join(outdir, MODULES_PRETTY_DIR))
+    if (pretty) {
+      promoteDir(prettyStaging, join(outdir, MODULES_PRETTY_DIR))
+    } else {
+      // 本次没产出美化副本 → 上一代的必须一并消失。
+      // 漏掉这一步，先 `--pretty` 提取 A、再默认提取 B 到同一 outdir 时，modules/ 换成了 B 而 modules-pretty/ 仍整份留着 A，manifest 却写 `pretty: null` —— 两个视图指向不同的二进制，而命令退出码是 0。
+      // 这与 modules/ 的整代替换是同一条不变式：一次提取只留下这一次的产物。
+      rmSync(join(outdir, MODULES_PRETTY_DIR), { recursive: true, force: true })
+    }
     const totalMB = (summary.totalBytes / (1024 * 1024)).toFixed(2)
     const share = summary.totalBytes ? ((summary.entry.length / summary.totalBytes) * 100).toFixed(2) : '0.00'
     console.error(`[extract] wrote ${summary.count} JS modules (${totalMB} MB) → ${join(outdir, MODULES_DIR)}`)
@@ -200,9 +222,22 @@ function writeModules({ bin, outdir, pretty }) {
   }
 }
 
+// jsModuleFileName — 模块落盘名：在 uniqueAssetName（与 assets 共用的消歧真相源）之上补一条扩展名规则。
+//
+// 入口 blob 的 `$bunfs` 名常常没有扩展名（真机 2.1.251 是 `/$bunfs/root/cli`），于是 1795 个模块里恰好入口这一个落成 `cli` —— `*.js` 的 glob、编辑器语言识别、`rg -t js` 都会漏掉它。
+// 而 `js-modules/` 正是文档推荐去 grep 应用源码的地方，漏一个入口不合适。补完扩展名再交给 uniqueAssetName 消歧，避免「补完后与另一个真的 .js 撞名却不消歧」。
+function jsModuleFileName(name, offset, used) {
+  const needsExt = name && !/\.(?:[mc]?[jt]sx?)$/i.test(name)
+  return uniqueAssetName(needsExt ? `${name}.js` : name, offset, used)
+}
+
 // promoteDir — 把 staging 目录原子换到 dest：旧 dest 先 rename 成 backup，staging rename 到位，再删 backup。
 // 中途失败且 dest 已空缺 → 把 backup 换回去（不留一个「旧的没了、新的也没到」的空洞）。
+//
+// chmod 到 0755：staging 来自 mkdtempSync（按定义 0700），而 renameSync 保留模式，不改的话产物目录会是 0700，与同一 outdir 里 0755 的兄弟目录、0644 的文件不一致。
+// `refs/` 是跨 worktree、跨 peer 共享的产物区，一个 0700 子目录会让另一侧读不到，且报出来的是 EACCES 而非任何有意义的提示。
 function promoteDir(staging, dest) {
+  chmodSync(staging, 0o755)
   const backup = `${dest}.old-${process.pid}-${Date.now()}`
   let backedUp = false
   try {
@@ -213,7 +248,14 @@ function promoteDir(staging, dest) {
     renameSync(staging, dest)
     if (backedUp) rmSync(backup, { recursive: true, force: true })
   } catch (error) {
-    if (!existsSync(dest) && backedUp && existsSync(backup)) renameSync(backup, dest)
+    if (!existsSync(dest) && backedUp && existsSync(backup)) {
+      try {
+        renameSync(backup, dest)
+      } catch (restoreError) {
+        // 恢复也失败：**根因必须保住**。直接抛 restoreError 会把原始 error 顶掉，而原始 error 才说明了这次 promote 为什么失败（never-swallow-errors）。
+        throw new AggregateError([error, restoreError], `promoteDir: promote failed and restoring ${backup} → ${dest} also failed`)
+      }
+    }
     throw error
   }
 }
@@ -271,7 +313,7 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
     })
   }
 
-  const index = { version: version || 'app', helpers, count: modules.length, modules: indexModules }
+  const index = { kind: INDEX_KIND_SPLIT_AST, version: version || 'app', helpers, count: modules.length, modules: indexModules }
   try {
     // 分批并发写：每批 ≤512 个并发 writeFile，批间串行 await，控住并发 fd 数、防 EMFILE。
     const BATCH = 512
@@ -381,6 +423,22 @@ function resolveIndexPath(p) {
   return p.endsWith('.json') ? p : join(p, 'modules', 'index.json')
 }
 
+// assertSplitIndex — diff 的配对算法是按 split 的 schema（`handle` 身份 + `hash` 内容指纹）设计的，喂进别的 index 必须**大声拒绝**。
+//
+// 为什么需要这道门（2026-08-31 评审 F1）：`extract` 也产 `index.json`，字段却是 `name`/`sha256`/`length`。
+// 拿它走 diff 时，`allHaveHash()` 找不到 `hash` 就回落到 `(kind, bytes)` 指纹，而这两个字段在 extract 的记录里都不存在 —— 每条记录的指纹都成了字符串 `"undefined:undefined"`，于是**全部配成 unchanged**：两个内容完全不同的二进制被报成「全都没变」，退出码 0。
+// 一个沉默的错误答案比一次响亮的失败坏得多，所以这里 fail-loud，并直接告诉使用者该拿什么。
+//
+// 向后兼容：`kind` 是 2026-08-31 才加的字段，此前的 split 产物没有它 —— 缺字段按 `split-ast` 放行（那时只有 split 会写这个文件），只拒绝**明确自述为别的 kind** 的 index。
+function assertSplitIndex(index, path) {
+  const kind = index?.kind ?? INDEX_KIND_SPLIT_AST
+  if (kind === INDEX_KIND_SPLIT_AST) return
+  if (kind === INDEX_KIND_JS_BLOBS) {
+    throw new Error(`runDiff: ${path} is an extract js-blobs index (one record per module-graph blob), not a split index — diff pairs modules by their AST handle, so it cannot read this schema`)
+  }
+  throw new Error(`runDiff: ${path} declares unknown index kind ${JSON.stringify(kind)}; expected ${INDEX_KIND_SPLIT_AST}`)
+}
+
 export function runDiff({ a, b, outdir } = {}) {
   const pathA = resolveIndexPath(a)
   const pathB = resolveIndexPath(b)
@@ -388,6 +446,8 @@ export function runDiff({ a, b, outdir } = {}) {
   console.error(`[diff] B ${pathB}`)
   const indexA = JSON.parse(readFileSync(pathA, 'utf8'))
   const indexB = JSON.parse(readFileSync(pathB, 'utf8'))
+  assertSplitIndex(indexA, pathA)
+  assertSplitIndex(indexB, pathB)
 
   const { added, removed, changed, renamed, unchanged } = diffModuleSets(indexA, indexB)
   const summary = {
@@ -705,7 +765,7 @@ export async function dispatch(argv) {
         return
       }
       console.error('usage: unbun <extract|assets|split|layout|diff|rebuild|cc> [bin] [outdir]')
-      console.error('       extract [bin] [outdir] [--pretty]   # modules/ 收全部 JS 源码（入口 + 代码分割 chunk）')
+      console.error('       extract [bin] [outdir] [--pretty]   # js-modules/ 收全部 JS 源码（入口 + 代码分割 chunk）')
       if (cmd && cmd !== 'help' && cmd !== '--help' && cmd !== '-h') {
         console.error(`[unbun] unknown command '${cmd}'`)
         process.exitCode = 1

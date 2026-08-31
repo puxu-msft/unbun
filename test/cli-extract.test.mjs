@@ -1,7 +1,7 @@
 // test/cli-extract.test.mjs — extract 子命令端到端 + dispatch 骨架烟测。
-// 真 claude 二进制纯读（defaultBinary，不执行）→ 写盘 app.js/app.pretty.js/strings-n6.txt/manifest.json 与 modules/ 到一个自建临时 outdir。
-// 断言结构 / 行为（产物存在非空、manifest 字段合理、modules/ 与 index.json 逐项相符、app.js 能被独立 oracle `node --check` 重解析），**绝不 byte-pin 专有文案**。
-// modules/ 的细节用自建 split-form fixture 验（形态与真机同构、跑得快、不依赖本机装的是哪个 claude）。写临时目录用 mkdtempSync，afterAll 只清自己建的。
+// 真 claude 二进制纯读（defaultBinary，不执行）→ 写盘 app.js/app.pretty.js/strings-n6.txt/manifest.json 与 js-modules/ 到一个自建临时 outdir。
+// 断言结构 / 行为（产物存在非空、manifest 字段合理、js-modules/ 与 index.json 逐项相符、app.js 能被独立 oracle `node --check` 重解析），**绝不 byte-pin 专有文案**。
+// js-modules/ 的细节用自建 split-form fixture 验（形态与真机同构、跑得快、不依赖本机装的是哪个 claude）。写临时目录用 mkdtempSync，afterAll 只清自己建的。
 import { test, expect, afterAll } from 'bun:test'
 import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -50,7 +50,7 @@ test('extract 写四产物；app.js 可重解析；manifest 字段合理', async
   expect(m.extractedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
 
   // modules 汇总：入口只是全量 JS 源码的一部分（代码分割形态下是极小一部分），二者都要如实记账。
-  expect(m.modules.dir).toBe('modules')
+  expect(m.modules.dir).toBe('js-modules')
   expect(m.modules.count).toBeGreaterThan(0)
   expect(m.modules.entryBytes).toBe(m.appBytes)
   expect(m.modules.totalBytes).toBeGreaterThanOrEqual(m.modules.entryBytes)
@@ -61,9 +61,9 @@ test('extract 写四产物；app.js 可重解析；manifest 字段合理', async
   execFileSync('node', ['--check', appPath])
 }, 120_000) // 真二进制读 200MB+ + 切 1795 个 blob 写盘 + esbuild + strings + node --check。
 
-// modules/ 产物层：落盘文件与 index.json 必须逐项对得上。
+// js-modules/ 产物层：落盘文件与 index.json 必须逐项对得上。
 // 用自建 split-form fixture（不依赖本机装的是哪个 claude），跑得快、且形态与真机同构。
-test('extract：modules/ 落全部 JS 源码，index.json 与落盘文件逐项相符', async () => {
+test('extract：js-modules/ 落全部 JS 源码，index.json 与落盘文件逐项相符', async () => {
   const { binPath } = cachedSplitFixture()
   const out = tmp()
   const { manifest } = await runExtract({ bin: binPath, outdir: out })
@@ -104,11 +104,11 @@ test('extract：modules/ 落全部 JS 源码，index.json 与落盘文件逐项�
 
 // 重跑必须**原子替换**整代产物，不留上一版的陈旧 chunk 文件。
 // chunk 名带内容 hash，版本一换整批名字全变；残留文件不会被 index 收录，却会静默污染 grep 结果。
-test('extract 重跑：modules/ 整代替换，不残留上一版文件', async () => {
+test('extract 重跑：js-modules/ 整代替换，不残留上一版文件', async () => {
   const { binPath } = cachedSplitFixture()
   const out = tmp()
   await runExtract({ bin: binPath, outdir: out })
-  const modulesDir = join(out, 'modules')
+  const modulesDir = join(out, 'js-modules')
 
   // 注入一个上一代才会有的陈旧文件，重跑后它必须消失（证明是整代替换而非就地覆盖）。
   const stale = join(modulesDir, 'chunk-stale-from-previous-generation.js')
@@ -121,32 +121,49 @@ test('extract 重跑：modules/ 整代替换，不残留上一版文件', async 
 }, 120_000)
 
 // --pretty：额外产出美化副本，且默认**不**产出（默认关是有意的 —— 真机 31.86MB 源码全量反 minify 既慢又让产物翻倍）。
-test('extract --pretty：产出 modules-pretty/，不带该 flag 时不产出', async () => {
+test('extract --pretty：产出 js-modules-pretty/，不带该 flag 时不产出', async () => {
   const { binPath } = cachedSplitFixture()
 
   const plain = tmp()
   const r1 = await runExtract({ bin: binPath, outdir: plain })
-  expect(existsSync(join(plain, 'modules-pretty'))).toBe(false)
+  expect(existsSync(join(plain, 'js-modules-pretty'))).toBe(false)
   expect(r1.manifest.modules.pretty).toBeNull()
 
   const fancy = tmp()
   const r2 = await runExtract({ bin: binPath, outdir: fancy, pretty: true })
-  const prettyDir = join(fancy, 'modules-pretty')
+  const prettyDir = join(fancy, 'js-modules-pretty')
   expect(existsSync(prettyDir)).toBe(true)
-  expect(r2.manifest.modules.pretty).toBe('modules-pretty')
+  expect(r2.manifest.modules.pretty).toBe('js-modules-pretty')
   // 美化副本按模块一一对应（不含 index.json）。
   expect(readdirSync(prettyDir).length).toBe(r2.manifest.modules.count)
   // 本用例测的是**接线**（--pretty 有没有把 beautify 接到每个 module 上），beautify 自身的正确性由 test 里 beautify 的用例负责，故这里用 beautify 作 oracle 是恰当的。
   // 判别力来自「至少有一个文件美化后与原始不同」：若接线退化成复制，这一条立刻转红。
-  const index = JSON.parse(readFileSync(join(fancy, 'modules', 'index.json'), 'utf8'))
+  const index = JSON.parse(readFileSync(join(fancy, 'js-modules', 'index.json'), 'utf8'))
   let differs = 0
   for (const rec of index.modules) {
-    const raw = readFileSync(join(fancy, 'modules', rec.file), 'utf8')
+    const raw = readFileSync(join(fancy, 'js-modules', rec.file), 'utf8')
     const beautified = readFileSync(join(prettyDir, rec.file), 'utf8')
     expect(beautified).toBe(beautify(raw))
     if (beautified !== raw) differs++
   }
   expect(differs).toBeGreaterThan(0)
+}, 120_000)
+
+// 独立验收（2026-08-31）抓到的反例：先 `--pretty` 提取 A、再默认提取 B 到同一 outdir，两次都退出 0，但 js-modules/ 换成了 B 而 js-modules-pretty/ 整份留着 A —— 两个视图指向不同的二进制，manifest 却写 pretty: null。
+// 「一次提取只留下这一次的产物」对两个目录同样成立，这条用例把它钉死。
+test('extract 重跑：不带 --pretty 时，上一代的 js-modules-pretty/ 必须消失', async () => {
+  const { binPath } = cachedSplitFixture()
+  const out = tmp()
+
+  const withPretty = await runExtract({ bin: binPath, outdir: out, pretty: true })
+  const prettyDir = join(out, 'js-modules-pretty')
+  expect(existsSync(prettyDir)).toBe(true)
+  expect(readdirSync(prettyDir).length).toBe(withPretty.manifest.modules.count)
+
+  const plain = await runExtract({ bin: binPath, outdir: out })
+  expect(plain.manifest.modules.pretty).toBeNull()
+  // manifest 说没有美化副本，目录就不能还在——否则读到的是上一代的陈旧内容。
+  expect(existsSync(prettyDir)).toBe(false)
 }, 120_000)
 
 test('dispatch：占位子命令 resolves；裸参 / help usage；未知命令 → 非零退出码', async () => {
