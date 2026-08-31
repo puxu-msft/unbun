@@ -97,6 +97,14 @@ scripts/clean-checkout-gate.sh --runs 2
 
 同一条经验的一般形式：**只在闸门里执行的回退分支等于没有测试覆盖**。受检文件名册曾有一条「没有 `.git` 就遍历文件系统」的回退，它在本仓永远不执行，只在闸门的副本里显形——于是唯一使用它的地方，恰恰是唯一没人测过它的地方。这类分支要么删掉、要么由闸门端到端真的跑到，不能两者都不做。
 
+## 入库约束
+
+**Claude 专有财产的衍生物不入库**，只提交分析与原创脚本。提取出的 app 源码、内嵌资产、真机 bundle 与从二进制抽出的第三方文档都属于衍生物；它们落在 `refs/`、`dumped/` 等被 `.gitignore` 的目录里，不进版本控制。
+
+这条约束是全仓有效的，不限于 `archive/`。它也是 `split-monolithic-coverage-cliff` 迟迟无法留下真机 fixture 的原因——那条路线要先解决许可问题，不能靠「反正 gitignore 了」绕过。
+
+合成 fixture 是另一回事：`contract/golden/` 与各 `tests/golden/` 下的小体积合成产物由生成器脚本产出、由 manifest 与 `SHA256SUMS` 钉住，是受版本控制的契约输入。
+
 ## 机器资产更新
 
 Schemas、vectors、golden、residual ledger、oracle result 和 manifests 都可能承载文档断言。更新这些资产时记录 producer、consumer、provenance、是否可再生成和验证命令。不要把一次性 result 放在 `docs/` 根级，也不要把没有 consumer 的文件当作活文档事实来源。

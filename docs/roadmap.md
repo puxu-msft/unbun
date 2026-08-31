@@ -118,20 +118,6 @@
 | acceptance_oracle | 新窗口下三个已装 build 的全部已声明 site kind 均被观测到，且 windowed 与 full 逐项相同；把窗口缩到锚点之外时对应用例按目标归因变红 |
 | source_backlinks | `lib/patch/targets/claude/agent-model.mjs`、`lib/patch/targets/claude/channels.mjs`、`docs/patch-manager.md` § Probe 不变量 |
 
-### `tui-presentation-parity`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `needs-decision` |
-| state | `open` |
-| topic | `dual-patch-manager` |
-| 分叉 | 两套 TUI 的**呈现层**是否应当对齐，从未被裁决过。Python 侧有彩色反显状态徽章（`CLEAN` 绿底／`PATCHED` 琥珀底／`UNSUPPORTED` 红底）、顶部常驻图例和 feature 列左对齐补齐；JS/Ink 侧的对应位置只是把 state 转成大写，无颜色、无图例、无对齐 |
-| 为什么它不是纯风格问题 | TUI 没有二次确认模态，「按 enter 前能否一眼看清」因此是安全属性而非体验偏好，见 `docs/patch-manager.md` § CLI 与 TUI。双实现在**行为**上必须一致是已定契约；呈现层是否同受此约束没有结论 |
-| 候选方向 | ① 接受两侧观感不同，与「允许各自命令风格」同理，并把这条写进 patch-manager 的双实现边界；② 判为 JS 侧欠账，用屏幕网格 harness 逐格取前景／背景色与 Python 侧徽章断言对照，列出差异后补齐 |
-| 下一动作 | 由用户在上述两个方向间裁决。在裁决之前不得把任一侧的现有形态单方面写成两侧共同规范 |
-| acceptance_oracle | 选定方向后：若为 ①，`docs/patch-manager.md` 明确排除呈现层且不再有隐含承诺；若为 ②，两套 TUI 的屏幕网格断言覆盖同一组徽章与图例元素 |
-| source_backlinks | `lib/patch/tui/app.jsx`、`python/cc-patch/src/cc_patch/tui/app.py`、`python/cc-patch/tests/test_tui_render.py` |
-
 ## 写事务与恢复
 
 ### `write-transaction-heavy-robustness`

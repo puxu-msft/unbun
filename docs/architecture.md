@@ -61,6 +61,7 @@ JavaScript 与 Python 的内部组织可以不同，但必须对以下可观察�
 - Shared store identity、manifest、blob、snapshot 和 lock。
 - Transaction 结果、错误 code、退出码和回滚后验。
 - CLI JSON envelope 和 TUI 提交的最终 target feature set。
+- TUI 呈现层：状态徽章、图例、列对齐和依赖失效提示。命令行风格仍允许各自不同，呈现层不允许——因为 TUI 没有二次确认模态，「看得清」属于安全面。判据在 [Patch manager](patch-manager.md#呈现层也是共同契约)。
 
 两套实现不得 import、subprocess 调用或通过 RPC 复用对方的 feature／store／transaction 核心。`contract/` 和 frozen fixtures 是共同输入，不是某一实现的输出投影。
 

@@ -6896,6 +6896,33 @@
       "reason": "previous physical line ends a complete sentence"
     },
     {
+      "file": "lib/patch/tui/model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "判据放在 model 层而不是组件里，是为了让它不需要终端就能被断言；组件只负责把它变成 Ink 元素。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "注释块之间的空行是结构性分段，不是为列宽折行。"
+    },
+    {
+      "file": "lib/patch/tui/model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "以下是呈现层。它与 Python/Textual 侧刻意保持同构（用户 2026-08-31 裁决：两套 TUI 的呈现层同步，往好的方向对齐），因为 TUI 的 `enter` 直接写盘、没有二次确认模态——「按下之前能否一眼看清这次会对每台二进制做什么」因此是安全属性而不是体验偏好。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "注释块之间的空行是结构性分段，不是为列宽折行。"
+    },
+    {
+      "file": "lib/patch/tui/model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "判据放在 model 层而不是组件里，是为了让它不需要终端就能被断言；组件只负责把它变成 Ink 元素。",
+      "next": "feature 名列宽 = 最长 feature 名，用于状态列纵向对齐（否则短名如 channels 会让徽章左移，一列状态读起来像散的）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束；单换行是允许保留的语义边界。"
+    },
+    {
       "file": "lib/probes/dump-assets.cjs",
       "kind": "js-line-comment-break",
       "previous": "",
@@ -13626,6 +13653,24 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/pty/js-tui/screen_grid.py",
+      "kind": "python-line-comment-break",
+      "previous": "",
+      "next": "这些不变量字节级单测证不了：状态列是否真的纵向对齐、徽章是否真的以反显渲染、依赖失效提示是否真的出现在它该在的那一行——都要整屏网格才看得见。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "注释块之间的空行是结构性分段，不是为列宽折行。"
+    },
+    {
+      "file": "test/pty/js-tui/screen_grid.py",
+      "kind": "python-line-comment-break",
+      "previous": "以下三条看守呈现层与 Python/Textual 侧的对齐（用户 2026-08-31 裁决）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "注释块之间的空行是结构性分段，不是为列宽折行。"
     },
     {
       "file": "test/read-once.test.mjs",
