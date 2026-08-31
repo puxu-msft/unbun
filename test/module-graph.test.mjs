@@ -67,13 +67,35 @@ test('parses module graph; blobs validate by FULL-slice parse (length-sensitive)
   const { blobs } = parseModuleGraph(bin)
   expect(blobs.length).toBeGreaterThan(2)
   const slice = (b) => buf.subarray(b.offset, b.offset + b.length)
-  // app cli.js blob：整块必须 acorn 可解析。截断→SyntaxError；超长→尾部混入下一 blob 字节→SyntaxError。
+  // 整块必须 acorn 可解析。截断→SyntaxError；超长→尾部混入下一 blob 字节→SyntaxError。
   // 这同时验 offset 与 length（B1 修复：绝不能只看 subarray(0,64)）。
-  const app = blobs.find((b) => slice(b).subarray(0, 64).toString('latin1').includes('@bun-cjs'))
+  //
+  // 入口靠 module-graph 的**权威 isEntry**（entry_point_id）指认，不靠嗅 `@bun-cjs`：
+  // 后者只在单体形态出现，claude 2.1.247 起入口是 ESM shim、根本没有这个 banner，按它找会得到 undefined。
+  // sourceType 也要自适应 —— 单体 bundle 是 CJS（script），代码分割入口与 chunk 都是 ESM。
+  const parseAny = (src) => {
+    try {
+      return Parser.parse(src, { ecmaVersion: 'latest', sourceType: 'script' })
+    } catch {
+      return Parser.parse(src, { ecmaVersion: 'latest', sourceType: 'module' })
+    }
+  }
+  const app = blobs.find((b) => b.isEntry)
   expect(app).toBeTruthy()
   const appSrc = slice(app).toString('utf8')
-  expect(() => Parser.parse(appSrc, { ecmaVersion: 'latest' })).not.toThrow() // 长度对才解析成功
-  expect(appSrc.trimEnd().endsWith('})')).toBe(true)                          // 收在外层 wrapper 闭合
+  expect(() => parseAny(appSrc)).not.toThrow() // 长度对才解析成功
+  // 单体形态才收在外层 wrapper 闭合 `})`；代码分割入口是普通 ESM，没有这层 wrapper。
+  if (appSrc.slice(0, 64).includes('@bun-cjs')) {
+    expect(appSrc.trimEnd().endsWith('})')).toBe(true)
+  }
+  // 非入口 JS blob 同样逐块验：代码分割形态下应用源码全在这里，它们的 offset/length 一样要钉死。
+  // 抽样跨区间若干块（全量解析 31MB 太慢），单体形态下这批可能为空，故只在非空时断言。
+  const JS_LOADERS = ['js', 'jsx', 'ts', 'tsx']
+  const chunks = blobs.filter((b) => !b.isEntry && JS_LOADERS.includes(b.loader))
+  for (const i of [0, chunks.length >> 1, chunks.length - 1]) {
+    if (i < 0 || i >= chunks.length) continue
+    expect(() => parseAny(slice(chunks[i]).toString('utf8'))).not.toThrow()
+  }
   // .node ELF blob：用 ELF 自证大小验 length —— section 表尾必须 ≤ 本 blob 长度且贴合
   const natives = blobs.filter((b) => slice(b).subarray(0, 4).toString('latin1') === '\x7fELF')
   expect(natives.length).toBeGreaterThanOrEqual(2)

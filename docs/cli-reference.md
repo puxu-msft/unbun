@@ -23,14 +23,27 @@ uv run --directory python/cc-patch ccpatch <command>
 
 | 命令 | 输入 | 主要输出 | 执行目标二进制 |
 |---|---|---|---:|
-| `extract [bin] [outdir]` | Bun SFX | `app.js`、`app.pretty.js`、strings、manifest | 否 |
+| `extract [bin] [outdir] [--pretty]` | Bun SFX | `modules/`（全部 JS 源码）、`app.js`、`app.pretty.js`、strings、manifest | 否 |
 | `assets [bin] [outdir]` | Bun SFX | 非入口 blob | 否 |
-| `split [bin\|app.js] [outdir]` | 二进制或 app 源 | `modules/*.js`、`index.json` | 否 |
+| `split [bin\|app.js] [outdir]` | 单体形态的二进制或 app 源 | `modules/*.js`、`index.json` | 否 |
 | `layout [bin] [outdir]` | Bun SFX | 人类表格、`layout.json` | 否 |
 | `diff <A> <B> [outdir]` | 两份 split index／目录 | `diff.json` | 否 |
 | `rebuild <appdir\|app.js> [out]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
 
 未显式传 `bin` 时，Claude 专属工作流可回落到当前 `claude` 安装；自动化和安全审计应显式传入路径。
+
+### 两种入口形态，决定了 extract 与 split 的分工
+
+Bun SFX 的入口 blob 有两种形态，`unbun` 对二者的处理方式不同：
+
+- **单体形态**：入口 blob 自身就是整个应用（一个 `@bun-cjs` 外层 IIFE，claude ≤2.1.217 约 18MB）。模块边界藏在 bundle 内部的 wrapper 里，靠 `split` 做 AST 切分才能取出。
+- **代码分割形态**：入口 blob 塌成一个约 19KB 的 ESM shim，只做 `import("/$bunfs/root/chunk-<hash>.js")`；应用源码摊在上千个独立 chunk blob 里（claude 2.1.247 起，2.1.251 实测 1795 个、合计 31.86MB）。模块边界就是 blob 边界，无需也无法再做 AST 切分。
+
+`extract` 覆盖**两种形态**：它取出全部 JS 源码 blob（入口加所有 chunk）写进 `<outdir>/modules/`，并附一份 `index.json` 记录每个模块的 `$bunfs` 名、权威 offset/length 与内容哈希。`app.js` 与 `app.pretty.js` 保留为入口视图。
+
+`split` 只对**单体形态**有意义。对代码分割形态的入口，它会明确拒绝并把你指向 `extract`，而不是产出一份空结果。
+
+`--pretty` 会额外把每个模块反 minify 到 `<outdir>/modules-pretty/`。默认关闭：真机 31.86MB 源码全量美化既慢又让产物翻倍，而定位和 grep 并不需要它。
 
 ## Claude 只读内省命令
 

@@ -143,6 +143,67 @@ export function buildRoundTripFixture({ outDir, name = 'rt-src' } = {}) {
 if (import.meta.main) buildFixture()
 
 // ──────────────────────────────────────────────────────────────────────────────────────────
+// buildSplitFixture — 造一个**代码分割形态**的小 bun --compile SFX，供 extract/split/layout 锁住「入口只是个 ESM shim、应用源码摊在独立 chunk blob 里」这一形态。
+//
+// 为什么必须有它（2026-08-30）：claude 2.1.247 起就是这个形态，而在此之前所有 fixture 都是单体（入口 blob 自身即整个应用）。
+// 只用单体 fixture 时，`extract` 只写入口的旧行为在测试里**永远是绿的**，真机上却只提到全量源码的约 0.06% —— 这正是本仓栽过的那类「夹具全从同一形态复制、于是回归静默通过」。
+// 用 `--splitting` 造出的产物与真机同构（实测：entry blob 头是 `// @bun` 加 `import ... from "/$bunfs/root/<chunk>.js"`，各 chunk 是独立的具名 js blob），故它是这条不变式的真见证。
+// 且它**完全不碰被测 lib**（只用外部 `bun build --compile`）→ 不可能掩盖 lib 回归。
+//
+// 返回 { binPath, expected, moduleCount }：expected 是期望 stdout（已 trim）。
+// moduleCount 是**下界**（entry 加至少 2 个 chunk）；bun 的分块策略可能多切，故断言用 `>=` 而非 `===`，不把 bundler 的实现细节焊进测试。
+export const SPLIT_EXPECTED = 'unbun-split alpha-42/beta-2'
+export const SPLIT_MIN_MODULES = 3
+
+export function buildSplitFixture({ outDir, name = 'split-src' } = {}) {
+  const here = dirname(fileURLToPath(import.meta.url))
+  outDir = outDir || here
+  const binPath = join(outDir, name)
+
+  // 两个被**动态** import 的模块 → bun 才会把它们切成独立 chunk（静态 import 会被内联回入口）。
+  // 各自塞一段体积填充，确保 chunk 不会因为太小而被合并掉。
+  const modA = [
+    "export function alpha() { return 'alpha-' + (6 * 7) }",
+    "export const padding = 'A'.repeat(2000)",
+    '',
+  ].join('\n')
+  const modB = [
+    "export function beta() { return 'beta-' + (1 + 1) }",
+    "export const padding = 'B'.repeat(2000)",
+    '',
+  ].join('\n')
+  // 真计算（6*7、1+1）落进 marker：证明的是模块**语义**被提取到，而非常量透传。
+  const entry = [
+    '// split-form fixture entry：动态 import 两个模块 → bun --splitting 切出独立 chunk blob。',
+    "const a = await import('./mod-a.js')",
+    "const b = await import('./mod-b.js')",
+    `console.log('unbun-split ' + a.alpha() + '/' + b.beta())`,
+    '',
+  ].join('\n')
+
+  const work = mkdtempSync(join(tmpdir(), 'unbun-split-fixture-'))
+  try {
+    writeFileSync(join(work, 'mod-a.js'), modA)
+    writeFileSync(join(work, 'mod-b.js'), modB)
+    writeFileSync(join(work, 'entry.js'), entry)
+    console.error(`[fixture] bun build --compile --splitting → ${binPath}`)
+    execFileSync('bun', ['build', '--compile', '--splitting', '--outfile', binPath, join(work, 'entry.js')], {
+      stdio: ['ignore', 'inherit', 'inherit'],
+    })
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+  return { binPath, expected: SPLIT_EXPECTED, moduleCount: SPLIT_MIN_MODULES }
+}
+
+// cachedSplitFixture — 缓存版 buildSplitFixture。返回 { binPath, expected, moduleCount }。
+export function cachedSplitFixture({ name = 'split-src' } = {}) {
+  const binPath = withCachedDir('split-src', { name }, name, (work) =>
+    buildSplitFixture({ outDir: work, name }))
+  return { binPath, expected: SPLIT_EXPECTED, moduleCount: SPLIT_MIN_MODULES }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────────────────
 // 共享 fixture 缓存（E8 提速）：把 ~94MB 的 `bun build --compile` SFX **建一次、跨 test-run / 跨独立
 // invocation / 跨 worktree/peer 复用**（内容寻址键）。注：bun test 实测**单进程**（模块级缓存本可跨
 // 同进程内测试文件），故文件系统缓存的真收益不在进程隔离，而在**跨多次 test-run、跨 CI/本地独立

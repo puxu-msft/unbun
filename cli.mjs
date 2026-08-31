@@ -15,7 +15,7 @@ import { dirname, join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultBinary, readBinary, bufferReader } from './lib/bun-binary.mjs'
 import { parseModuleGraph } from './lib/module-graph.mjs'
-import { extractApp, versionFromBlobs } from './lib/extract.mjs'
+import { extractApp, extractJsModules, versionFromBlobs } from './lib/extract.mjs'
 import { outdirName, refsOutdir, uniqueAssetName } from './lib/naming.mjs'
 import { splitModules } from './lib/split.mjs'
 import { beautify } from './lib/beautify.mjs'
@@ -49,15 +49,25 @@ function probeScript(name) {
   return join(dirname(fileURLToPath(import.meta.url)), 'lib', 'probes', name)
 }
 
-// extract 核心：纯读 bin → 权威切 app bundle → esbuild 美化 → 写盘四产物。
+// extract 核心：纯读 bin → 权威切**全部 JS 源码 blob**（入口 + 代码分割 chunk）→ esbuild 美化入口 → 写盘。
 // 返回 { outdir, manifest } 便于测试断言与后续子命令消费。stderr 打印进度，不污染 stdout。
+//
+// **为什么不再只切入口**（2026-08-30 实测）：claude 2.1.247 起改用代码分割，入口 blob 塌成约 19KB 的 ESM shim，应用源码摊在上千个 chunk blob 里（2.1.251 实测 1795 个、合计 31.86MB）。
+// 旧实现只写入口，对新版只拿到全量源码的约 0.06%，而且**成功退出、产物看着正常**——这是最坏的一类失败：使用者不会发现自己拿到的是空壳。
+// 现在 `modules/` 落全部 JS 源码，`app.js`/`app.pretty.js` 保留为入口视图（下游 rebuild 与既有用法不变）。
 //
 // P3 并行提速：`strings` 是**外部子进程**（OS 进程），与 beautify（同步 CPU、阻塞 JS 事件循环 ~3s）无数据依赖。用 `spawn`（异步、无 shell 数组参数，保持现有无注入特性）**在 beautify 之前**启动 strings，让 OS 在 beautify 阻塞事件循环期间照样调度 strings 子进程 → 二者 CPU/IO 真并行；beautify 返回后再 `await` strings 完成。净耗时 ≈ max(beautify, strings) ≈ 3s，而非串行 ~4.9s（提速 ~36%）。
 // runExtract 因此为 async，所有调用点（dispatch case 'extract' / 顶层入口链 / 测试）须 await（漏 await → strings 可能未写完就断言 strings-n6.txt = 假绿/竞态）。strings 非零退出 / spawn error → reject 传播（fail-loud，不吞）。
-export async function runExtract({ bin, outdir } = {}) {
+//
+// pretty=true（CLI `--pretty`）：额外把**每个** module 美化到 `modules-pretty/`。默认关——真机 31.86MB minified 源码全量 esbuild 反 minify 既慢又让产物翻倍，而 grep/定位并不需要它。
+export async function runExtract({ bin, outdir, pretty = false } = {}) {
   bin = bin || defaultBinary()
   console.error(`[extract] reading ${bin}`)
-  const { app, version, blob } = extractApp(bin)
+
+  // 先做一次纯普查（不写盘、不留源码在内存）：拿 version 用于默认 outdir 命名，并预先知道模块数。
+  // 代价是入口 blob 被多 pread 一次（约 19KB～18MB），换来的是「outdir 尚未确定时不必先把源码读进内存」。
+  const census = extractJsModules(bin)
+  const version = census.version
   outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(bin, version))).replace(/\/$/, '')
   mkdirSync(outdir, { recursive: true })
 
@@ -74,16 +84,19 @@ export async function runExtract({ bin, outdir } = {}) {
 
   // beautify（同步阻塞事件循环 ~3s，此间 OS 后台并行跑 strings 子进程）+ 写盘 + await strings 全包进 try：**任一同步步骤（beautify / writeFileSync）在 await 之前抛**（esbuild 崩、磁盘满 / EACCES）时， catch 也保证不遗留 strings 子进程 / fd、且 stringsDone 的迟到 reject 不逃逸成 unhandled rejection； finally 无论成败都关 fd（关早了会截断 strings 写，故必在 await/kill 之后）。fail-loud：主错误照原样 rethrow。
   let prettyLines
+  let modulesResult
   try {
-    const pretty = beautify(app)
+    modulesResult = writeModules({ bin, outdir, pretty })
+    const app = modulesResult.entrySource
 
     const appPath = join(outdir, 'app.js')
     writeFileSync(appPath, app)
     console.error(`[extract] wrote ${appPath} (${app.length} bytes)`)
 
     const prettyPath = join(outdir, 'app.pretty.js')
-    writeFileSync(prettyPath, pretty)
-    prettyLines = pretty.split('\n').length
+    const prettyApp = beautify(app)
+    writeFileSync(prettyPath, prettyApp)
+    prettyLines = prettyApp.split('\n').length
     console.error(`[extract] wrote ${prettyPath} (${prettyLines} lines)`)
 
     // beautify 完后 await strings 结束。非零退出 / error → 上面的 Promise reject 在此传播（fail-loud）。
@@ -99,12 +112,24 @@ export async function runExtract({ bin, outdir } = {}) {
     closeSync(fd) // 成败都关父侧 fd（child stdout 是其 dup，已随 await/kill 后不再写）
   }
 
+  const { index } = modulesResult
   const manifest = {
     version,
     binary: bin,
-    blob: { offset: blob.offset, length: blob.length },
-    appBytes: app.length,
+    // blob：入口 blob 的权威边界（保留原字段名与语义，rebuild / 既有消费者不变）。
+    blob: { offset: index.entry.offset, length: index.entry.length },
+    appBytes: index.entry.length,
     prettyLines,
+    // modules：本次提取的全部 JS 源码 blob 的汇总。
+    // entryBytes 与 totalBytes 并列摆出，是为了让「入口只占全量源码多少」一眼可见 —— 代码分割形态下这个比值约 0.06%，正是旧实现漏掉的那部分。
+    modules: {
+      dir: MODULES_DIR,
+      index: `${MODULES_DIR}/index.json`,
+      count: index.count,
+      totalBytes: index.totalBytes,
+      entryBytes: index.entry.length,
+      pretty: pretty ? MODULES_PRETTY_DIR : null,
+    },
     extractedAt: new Date().toISOString(),
   }
   const manifestPath = join(outdir, 'manifest.json')
@@ -112,6 +137,85 @@ export async function runExtract({ bin, outdir } = {}) {
   console.error(`[extract] wrote ${manifestPath}`)
 
   return { outdir, manifest }
+}
+
+// extract 产物里放 JS 源码模块的子目录名（与美化版子目录名）——manifest 与写盘逻辑共用的单一真相源。
+const MODULES_DIR = 'modules'
+const MODULES_PRETTY_DIR = 'modules-pretty'
+
+// writeModules — 把全部 JS 源码 blob 写进 `<outdir>/modules/`（外加 `index.json`），返回 { index, entrySource }。
+//
+// 原子替换（与 split 同款）：先写进兄弟层的临时 staging 目录，全部落盘并自校验后，把旧 `modules/` rename 成 backup、staging rename 到位、再删 backup。
+// 这样重复对同一 outdir 提取不会留下上一版的陈旧 chunk 文件与 index 打架（chunk 名带内容 hash，版本一换整批名字全变，残留会静默污染 grep 结果）。
+//
+// 文件名 = blob.name 的 basename，同名碰撞用 uniqueAssetName 以 offset 消歧（复用 assets 的同一真相源），**绝不静默覆盖**：真机 chunk 名已带 hash 天然不撞，但通用 SFX 里不同 $bunfs 路径同尾名完全可能。
+function writeModules({ bin, outdir, pretty }) {
+  const staging = mkdtempSync(join(outdir, `.${MODULES_DIR}.tmp-`))
+  const prettyStaging = pretty ? mkdtempSync(join(outdir, `.${MODULES_PRETTY_DIR}.tmp-`)) : null
+  try {
+    const used = new Set()
+    const records = []
+    let entrySource = null
+    const summary = extractJsModules(bin, (m) => {
+      const file = uniqueAssetName(m.name, m.offset, used)
+      writeFileSync(join(staging, file), m.source)
+      if (pretty) writeFileSync(join(prettyStaging, file), beautify(m.source))
+      // hash 覆盖整份源码（与 split 的 declarator hash 不同：这里的身份单位就是整个 blob）。
+      // 供 diff 精确判定「同名 chunk 内容是否变了」，不必回读文件。
+      const sha256 = createHash('sha256').update(m.source).digest('hex').slice(0, 16)
+      records.push({ index: m.index, name: m.name, file, offset: m.offset, length: m.length, loader: m.loader, isEntry: m.isEntry, sha256 })
+      if (m.isEntry) entrySource = m.source
+    })
+    if (entrySource === null) throw new Error('writeModules: extractJsModules delivered no entry module')
+
+    const index = {
+      version: summary.version,
+      binary: bin,
+      count: summary.count,
+      totalBytes: summary.totalBytes,
+      entry: summary.entry,
+      modules: records,
+    }
+    writeFileSync(join(staging, 'index.json'), JSON.stringify(index, null, 2) + '\n')
+
+    // 落盘自证：staging 里的文件数必须等于「模块数 + index.json」。少了说明有写被吞掉。
+    const staged = readdirSync(staging)
+    if (staged.length !== records.length + 1) {
+      throw new Error(`writeModules: staged file count ${staged.length} != expected ${records.length + 1}`)
+    }
+
+    promoteDir(staging, join(outdir, MODULES_DIR))
+    if (pretty) promoteDir(prettyStaging, join(outdir, MODULES_PRETTY_DIR))
+    const totalMB = (summary.totalBytes / (1024 * 1024)).toFixed(2)
+    const share = summary.totalBytes ? ((summary.entry.length / summary.totalBytes) * 100).toFixed(2) : '0.00'
+    console.error(`[extract] wrote ${summary.count} JS modules (${totalMB} MB) → ${join(outdir, MODULES_DIR)}`)
+    console.error(`[extract] entry blob is ${summary.entry.length} bytes = ${share}% of JS source (rest lives in code-split chunks)`)
+    if (pretty) console.error(`[extract] wrote beautified copies → ${join(outdir, MODULES_PRETTY_DIR)}`)
+
+    return { index, entrySource }
+  } catch (error) {
+    rmSync(staging, { recursive: true, force: true })
+    if (prettyStaging) rmSync(prettyStaging, { recursive: true, force: true })
+    throw error
+  }
+}
+
+// promoteDir — 把 staging 目录原子换到 dest：旧 dest 先 rename 成 backup，staging rename 到位，再删 backup。
+// 中途失败且 dest 已空缺 → 把 backup 换回去（不留一个「旧的没了、新的也没到」的空洞）。
+function promoteDir(staging, dest) {
+  const backup = `${dest}.old-${process.pid}-${Date.now()}`
+  let backedUp = false
+  try {
+    if (existsSync(dest)) {
+      renameSync(dest, backup)
+      backedUp = true
+    }
+    renameSync(staging, dest)
+    if (backedUp) rmSync(backup, { recursive: true, force: true })
+  } catch (error) {
+    if (!existsSync(dest) && backedUp && existsSync(backup)) renameSync(backup, dest)
+    throw error
+  }
 }
 
 // split 核心：拿 app bundle（二进制走 extractApp，或直接读已提取的 app.js）→ 按模块 wrapper 切分
@@ -548,12 +652,17 @@ export async function runCc(args) {
 export async function dispatch(argv) {
   const cmd = argv[2]
   switch (cmd) {
-    case 'extract':
-      // 空串 argv[3]/argv[4] → 回落默认（defaultBinary / refs/<name>）。
+    case 'extract': {
+      // extract [bin] [outdir] [--pretty]。空串 argv[3]/argv[4] → 回落默认（defaultBinary / refs/<name>）。
+      // flag 先剔除再取位置参数，这样 `--pretty` 放在任意位置都不会被误当成 bin/outdir。
+      const args = argv.slice(3)
+      const pretty = args.includes('--pretty')
+      const positional = args.filter((a) => a !== '--pretty')
       // runExtract 现为 async（P3：strings 子进程与 beautify 并行）：await 传播其 Promise
       // （strings 非零/spawn error 向上抛，fail-loud；漏 await → strings 未写完的竞态/未处理 rejection）。
-      await runExtract({ bin: argv[3] || undefined, outdir: argv[4] || undefined })
+      await runExtract({ bin: positional[0] || undefined, outdir: positional[1] || undefined, pretty })
       return
+    }
     case 'split':
       // 空串 argv[3]/argv[4] → 回落默认（defaultBinary 二进制 / refs/<name>/modules）。
       // 并发异步写盘（P5）：await 传播 Promise，任一写失败向上抛（fail-loud）。
@@ -596,6 +705,7 @@ export async function dispatch(argv) {
         return
       }
       console.error('usage: unbun <extract|assets|split|layout|diff|rebuild|cc> [bin] [outdir]')
+      console.error('       extract [bin] [outdir] [--pretty]   # modules/ 收全部 JS 源码（入口 + 代码分割 chunk）')
       if (cmd && cmd !== 'help' && cmd !== '--help' && cmd !== '-h') {
         console.error(`[unbun] unknown command '${cmd}'`)
         process.exitCode = 1

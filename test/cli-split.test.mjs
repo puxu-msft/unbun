@@ -3,7 +3,7 @@
 // split 到自建临时 outdir。断言结构 / 行为（index.count 自洽、落盘文件数 === count、每条记录字段
 // 合理、抽样模块可被独立 oracle acorn 重解析、esm+cjs 两 kind 皆有），**绝不 byte-pin 专有文案**。
 // 临时目录用 mkdtempSync，afterAll 只清自己建的。
-import { test, expect, beforeAll, afterAll } from 'bun:test'
+import { test, expect, afterAll } from 'bun:test'
 import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -23,11 +23,19 @@ afterAll(() => {
 })
 
 // 读 257MB binary + 权威切 ~19MB 一次，缓存 app 供各例复用（split 内部仍解析一次 ~19MB，可接受）。
-let app
-// hook 超时同 `test/split.test.mjs` 的说明：冷启动重活不该受 5 秒默认 hook 超时约束。
-beforeAll(() => {
+//
+// **形态门（2026-08-30）**：claude 2.1.247 起入口是代码分割 ESM shim，没有可供 split 切分的 wrapper（那条路归 `unbun extract`，见 test/split.test.mjs 的说明）。
+// 故下面走真机 app bundle 的用例按实际形态条件跳过；上面两个用合成 bundle 的用例与形态无关、恒可跑。
+// 形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次。
+let app = null
+let isMonolithic = false
+try {
   app = extractApp(defaultBinary()).app
-}, 120_000)
+  isMonolithic = app.slice(0, 64).includes('@bun-cjs')
+} catch {
+  // 本机没有可读的 claude 二进制 —— 真机用例跳过即可。
+}
+const monolithicOnly = test.skipIf(!isMonolithic)
 
 const smallBundle = (handles) => `(function(exports){var h=(e,t)=>()=>(e&&(t=e(e=0)),t);var ${handles.map((h, i) => `${h}=h(()=>${i})`).join(',')};})`
 
@@ -59,7 +67,7 @@ test('split publish failure leaves the previous generation byte-for-byte readabl
   for (const name of Object.keys(before)) expect(after[name].equals(before[name])).toBe(true)
 })
 
-test('split：写 per-module 文件 + index.json（count 自洽、文件都在、可重解析、esm+cjs 皆有）', async () => {
+monolithicOnly('split：写 per-module 文件 + index.json（count 自洽、文件都在、可重解析、esm+cjs 皆有）', async () => {
   // 走「已提取 app.js 输入」分支：把缓存 app 写进临时 app.js，split 直接读它（免二进制再读 257MB）。
   const srcDir = tmp('unbun-split-src-')
   const appJs = join(srcDir, 'app.js')

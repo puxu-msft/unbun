@@ -35,10 +35,11 @@ unbun 包含三个并列子系统：
 flowchart TD
   binary["Bun SFX binary"] --> reader["raw/ELF reader"]
   reader --> graph["StandaloneModuleGraph decoder"]
-  graph --> extract["extract entry bundle"]
+  graph --> extract["extract all JS blobs"]
   graph --> assets["extract non-entry blobs"]
+  extract --> modules["modules/ + index.json"]
   extract --> beautify["esbuild beautify"]
-  extract --> split["Acorn module split"]
+  extract --> split["Acorn module split (monolithic only)"]
   reader --> layout["layout accounting"]
   graph --> layout
   split --> index["modules/index.json"]
@@ -46,6 +47,8 @@ flowchart TD
 ```
 
 `split.mjs` 消费已经提取的 app 源，不静态依赖 `extract.mjs`；`cli.mjs` 负责编排二进制输入的完整数据流。格式知识只定居在 module graph 层，下游不重复解码原始记录。
+
+`extract` 取的是**全部 JS 源码 blob**，不只是入口。原因是入口形态会变：代码分割形态下（claude 2.1.247 起）入口只是个约 19KB 的 ESM shim，应用源码在上千个 chunk blob 里。只取入口会成功退出并产出一份看着正常的空壳，因此这条边界必须画在「JS blob 全集」而非「入口」上。`split` 的 AST 切分只适用于单体形态，遇到代码分割入口会明确拒绝并指向 `extract`。判据与实测数据见 [CLI 参考](cli-reference.md)。
 
 ## 双实现边界
 
