@@ -1,1 +1,2 @@
-- [unbun Bun SFX 工具箱](unbun-bun-sfx-toolkit.md) — 独立仓库定位、Bun 格式事实定居点、JS+Python 双实现补丁器与 clean-baseline/fail-closed-gate 不变量
+- [unbun Bun SFX 工具箱](unbun-bun-sfx-toolkit.md) — 独立仓库定位、三容器格式（ELF/PE/Mach-O）事实定居点、JS+Python 双实现补丁器与 clean-baseline/fail-closed-gate 不变量
+- [SDD 节奏：spec 后直接实施 + 执行状态文档](sdd-spec-then-live-status.md) — 用户要 spec 不要实施计划，改用边改边更新的状态文档；覆盖 writing-plans 默认流程

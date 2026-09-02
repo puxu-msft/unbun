@@ -375,3 +375,48 @@ export function buildVersionAnchorFixture({ outDir, name = 'renamed-copy', versi
   }
   return { binPath, version }
 }
+
+// ── 交叉编译 fixture（opt-in）──────────────────────────────────────────────────
+//
+// Bun 能从任一主机为三种容器格式产出**真实** SFX（`--target=bun-{linux,windows,darwin}-…`）。
+// 这是对「合成 fixture 与解析器同源、可能一起错、一起绿」的独立对冲：合成件由本仓库构造，真实产物由 Bun 构造，两者对不上就是真信号。
+//
+// 代价：每个目标 60–100MB，且**首次**需联网拉对应目标的 Bun 运行时（约 20–40MB）。故默认不跑，由 UNBUN_CROSS_FIXTURES=1 显式开启（见 test/cross-format-e2e.test.mjs）。产物走与 mini 相同的内容寻址缓存，键含 target，跨 test-run 复用。
+
+// bun 为 windows target 自动补 `.exe`；缓存的 binName 必须与实际产物名一致，否则每次都判未命中。
+export function crossFixtureName(target) {
+  return `cross-${target}${target.includes('windows') ? '.exe' : ''}`
+}
+
+export const CROSS_EXPECTED = 'unbun-cross value=42'
+
+export function buildCrossTargetFixture({ outDir, target }) {
+  const here = dirname(fileURLToPath(import.meta.url))
+  outDir = outDir || here
+  const binPath = join(outDir, crossFixtureName(target))
+  const src = [
+    '// cross-target fixture entry（无资产 / 无原生依赖 → 三格式均可构建）',
+    'const value = 6 * 7',
+    "console.log('unbun-cross value=' + value)",
+    '',
+  ].join('\n')
+
+  const work = mkdtempSync(join(tmpdir(), 'unbun-cross-fixture-'))
+  try {
+    writeFileSync(join(work, 'entry.js'), src)
+    console.error(`[fixture] bun build --compile --target=${target} → ${binPath}`)
+    execFileSync('bun', ['build', '--compile', `--target=${target}`, '--outfile', binPath, join(work, 'entry.js')], {
+      stdio: ['ignore', 'inherit', 'inherit'],
+    })
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+  return { binPath, expected: CROSS_EXPECTED }
+}
+
+export function cachedCrossTargetFixture({ target }) {
+  const binName = crossFixtureName(target)
+  const binPath = withCachedDir('cross', { target }, binName, (work) =>
+    buildCrossTargetFixture({ outDir: work, target }))
+  return { binPath, expected: CROSS_EXPECTED }
+}

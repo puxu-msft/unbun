@@ -12,7 +12,7 @@
 
 unbun 包含三个并列子系统：
 
-1. **通用 Bun SFX 静态工具**：`extract`、`assets`、`split`、`layout`、`diff` 和 `rebuild`。静态命令只读取目标文件，不执行目标二进制。
+1. **通用 Bun SFX 静态工具**：`extract`、`assets`、`split`、`layout`、`diff` 和 `rebuild`。静态命令只读取目标文件，不执行目标二进制，并接受三种容器格式（ELF、PE32+、Mach-O）。
 2. **Claude Code 只读运行时内省**：`cc run`、`cc introspect` 和 `cc patch-loader-hook`。它们复制目标、对副本打等长 loader-hook 桩并运行副本；live binary 保持只读。
 3. **Claude Code 双实现补丁管理器**：JavaScript/Bun 的 `unbun cc` 与 Python 的 `ccpatch`。两套实现各自实现 feature、probe、store、transaction、CLI 和 TUI，只通过共享 contract 与磁盘 store 互操作。
 
@@ -21,7 +21,7 @@ unbun 包含三个并列子系统：
 | 组件 | 位置 | 职责 |
 |---|---|---|
 | CLI 分发 | `cli.mjs` | 路由通用命令和 `cc` 命名空间 |
-| ELF／raw reader | `lib/bun-binary.mjs`、`lib/io/`、`lib/patch/io/` | 提供按需字节读取和 ELF metadata |
+| 容器／raw reader | `lib/containers/`、`lib/bun-binary.mjs`、`lib/io/`、`lib/patch/io/` | 提供按需字节读取，以及 ELF／PE32+／Mach-O 的 section 与归一化角色 |
 | Bun module graph | `lib/module-graph.mjs` | 定位 trailer、解码 blob 记录并自证边界 |
 | 静态工具 | `lib/extract.mjs`、`lib/split.mjs`、`lib/layout.mjs`、`lib/diff.mjs` | 生成 app、模块、布局和结构 diff |
 | JS patch manager | `lib/patch/` | JavaScript feature、store、transaction、CLI、Ink TUI |
@@ -33,7 +33,7 @@ unbun 包含三个并列子系统：
 
 ```mermaid
 flowchart TD
-  binary["Bun SFX binary"] --> reader["raw/ELF reader"]
+  binary["Bun SFX binary<br/>ELF / PE32+ / Mach-O"] --> reader["raw reader + container parser"]
   reader --> graph["StandaloneModuleGraph decoder"]
   graph --> extract["extract all JS blobs"]
   graph --> assets["extract non-entry blobs"]
@@ -46,7 +46,9 @@ flowchart TD
   index --> diff["structural diff"]
 ```
 
-`split.mjs` 消费已经提取的 app 源，不静态依赖 `extract.mjs`；`cli.mjs` 负责编排二进制输入的完整数据流。格式知识只定居在 module graph 层，下游不重复解码原始记录。
+`split.mjs` 消费已经提取的 app 源，不静态依赖 `extract.mjs`；`cli.mjs` 负责编排二进制输入的完整数据流。
+
+格式知识分两层且互不越界：容器层（`lib/containers/`）只回答「具名字节区间在哪」，不认识 trailer、`Offsets` 或 blob；Bun 格式知识只定居在 module graph 层，下游不重复解码原始记录。加入一种新容器格式因此只需触碰容器层与一张按格式索引的 profile 表。
 
 `extract` 取的是**全部 JS 源码 blob**，不只是入口。原因是入口形态会变：代码分割形态下（claude 2.1.247 起）入口只是个约 19KB 的 ESM shim，应用源码在上千个 chunk blob 里。只取入口会成功退出并产出一份看着正常的空壳，因此这条边界必须画在「JS blob 全集」而非「入口」上。`split` 的 AST 切分只适用于单体形态，遇到代码分割入口会明确拒绝并指向 `extract`。判据与实测数据见 [CLI 参考](cli-reference.md)。
 

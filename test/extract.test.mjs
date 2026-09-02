@@ -23,7 +23,8 @@ test('extracts app entry blob that re-parses; version best-effort', () => {
   // 且须是 x.y.z。通用 SFX 无此锚时 parseVersion best-effort 返回 null，但那不走本用例。
   expect(version).not.toBeNull()
   expect(version).toMatch(/^\d+\.\d+\.\d+$/)
-  // 超时随目标体量走，不是随本机手感走：本用例要切入口 blob 再用真 esbuild 反 minify，而 live 二进制在 2.1.222→2.1.233 之间从 289MB 涨到 324MB。默认 5s 因此在干净检出上失效（实测 8994ms），而它失败时报的是超时，看不出根因是体量增长。
+  // 超时随目标体量走，不是随本机手感走：本用例要切入口 blob 再用真 esbuild 反 minify，而 live 二进制在 2.1.222→2.1.233 之间从 289MB 涨到 324MB。默认 5s 因此在干净检出上失效（单跑约 4.6s 本就勉强，全量并发下实测 5003ms / 5186ms 两次打红，体量涨上来后更是直接 8994ms），而它失败时报的是超时，看不出根因是体量增长。
+  // 取 120s 而非刚好够用的值，与 split / cli-extract 这些同样「读整个二进制再跑 esbuild」的用例一致：这类用例的耗时由目标体量决定，不该每涨一次就回来改一次数字。
 }, 120_000)
 
 // 本仓最要紧的那条不变式：**提取必须覆盖全部 JS 源码 blob，一个都不能漏**。

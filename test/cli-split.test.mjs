@@ -1,7 +1,5 @@
 // test/cli-split.test.mjs — split 子命令：把 app bundle 切成 per-module 文件 + index.json。
-// 真 claude 二进制纯读一次（beforeAll 缓存 app），写进临时 app.js 走「已提取 app.js 输入」分支，
-// split 到自建临时 outdir。断言结构 / 行为（index.count 自洽、落盘文件数 === count、每条记录字段
-// 合理、抽样模块可被独立 oracle acorn 重解析、esm+cjs 两 kind 皆有），**绝不 byte-pin 专有文案**。
+// 真 claude 二进制纯读一次（顶层缓存 app），写进临时 app.js 走「已提取 app.js 输入」分支，split 到自建临时 outdir。断言结构 / 行为（index.count 自洽、落盘文件数 === count、每条记录字段合理、抽样模块可被独立 oracle acorn 重解析、esm+cjs 两 kind 皆有），**绝不 byte-pin 专有文案**。
 // 临时目录用 mkdtempSync，afterAll 只清自己建的。
 import { test, expect, afterAll } from 'bun:test'
 import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -26,14 +24,18 @@ afterAll(() => {
 //
 // **形态门（2026-08-30）**：claude 2.1.247 起入口是代码分割 ESM shim，没有可供 split 切分的 wrapper（那条路归 `unbun extract`，见 test/split.test.mjs 的说明）。
 // 故下面走真机 app bundle 的用例按实际形态条件跳过；上面两个用合成 bundle 的用例与形态无关、恒可跑。
-// 形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次。
+// 形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次（不再用 beforeAll）。
 // 跳过的理由要说出来（同 test/split.test.mjs 的说明）：空 catch 会把真实回归吞成 skip。
+// 同一次提取顺带留下 version：它是文末那条「version 取自 app 正文而非文件名」断言的独立 oracle，与 split 自己的解析互不借力。
 let app = null
+let appVersion = null
 let isMonolithic = false
 let skipReason = null
 try {
   const bin = defaultBinary()
-  app = extractApp(bin).app
+  const extracted = extractApp(bin)
+  app = extracted.app
+  appVersion = extracted.version
   isMonolithic = app.slice(0, 64).includes('@bun-cjs')
   if (!isMonolithic) skipReason = `${bin} 是代码分割形态（入口 64 字节内没有 @bun-cjs banner）`
 } catch (error) {
@@ -124,6 +126,8 @@ monolithicOnly('split：写 per-module 文件 + index.json（count 自洽、文�
     expect(() => Parser.parse(content, { ecmaVersion: 'latest' })).not.toThrow()
   }
 
-  // app.js 输入 → version 从 basename 推得（'app'）
-  expect(index.version).toBe('app')
+  // app.js 输入 → version 从 **app 正文的权威锚**解析，与 extract 对同一二进制解出的值一致。
+  // 这条断言曾写作 `toBe('app')`——把「从文件名 basename 推 version」这个缺陷固化成了预期：对 `app.js` 推出字面 'app'，再被 outdirName 的 semver 校验拒掉，使 `unbun split <dir>/app.js`必然失败（本用例传了显式 outdir，绕过 outdirName，故当时没暴露）。回归见 test/cli-split-naming.test.mjs。
+  expect(index.version).toBe(appVersion)
+  expect(appVersion).toMatch(/^\d+\.\d+\.\d+/)
 }, 30_000)

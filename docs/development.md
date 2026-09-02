@@ -54,15 +54,28 @@ Checker 只自动修复 parser 允许范围内的高置信项。不确定边界�
 
 已知限制：`--fix` 目前会把「一行代码尾随的 `//` 注释」与「下一物理行开始的独立 `//` 注释」当成同一个断行合并，并删掉第二个注释标记。稳定入口是 [`prose-wrap-inline-comment-merge`](roadmap.md#prose-wrap-inline-comment-merge)；在它关闭之前，`--fix` 的结果需要人工过目，`--check` 的发现不受影响。
 
+两条容易踩的操作顺序：
+
+- **新文件先 `git add` 再跑 gate**。扫描范围取自 tracked file roster，未跟踪的新文件根本不被检查。两条名册路径的转红时点不同：本仓工作树里名册来自 `git ls-files`（读索引），`git add` 之后就会被检查到；clean-checkout 闸门里名册来自 `git ls-tree -r --name-only HEAD`，要到提交后才转红。
+- **重写已有注释文字后，别直接 `--fix`**。既有断行可能已被人工裁定为合法（intentional boundary 或 structural），改写文字会让 fingerprint 失配、退回分类器默认的 blocking，`--fix` 便会把「冒号 + 命令行」这类正确断行错误合并。正确做法是把同一段文字替换也施加到 ledger 条目上，保留原裁定。
+
 ## Residual Ledger
 
-长期 residual 只有一份 required input：`exp/prose-wrap/residuals.json`。缺失即 fail loud。每条记录以 file、kind、previous、next 和 occurrence 形成 fingerprint，分类为 intentional boundary、structural 或 suppression。Checker 双向验证：live finding 必须有 ledger，ledger entry 必须仍在 live corpus；duplicate 和非连续 occurrence 被拒绝。
+长期 residual 只有一份 required input：`exp/prose-wrap/residuals.json`。缺失即 fail loud。它曾按语言拆成三份（markdown／javascript／python-shell）并额外套一层归一化代码，那层代码本身就是账本格式漂移过的证据；合并为一份后写入方与读取方是同一个模块，不需要任何转换。
 
-同域的另外两份资产是 checker 的输入而不是 residual 账本：`exp/prose-wrap/scope.json` 划定受检语料，`exp/prose-wrap/immutable-baseline.json` 冻结不可变数据文件。
+每条记录以 file、kind、previous、next 和 occurrence 形成 fingerprint，分类为 intentional boundary、structural 或 suppression。Checker 双向验证：live finding 必须有 ledger，ledger entry 必须仍在 live corpus；duplicate 和非连续 occurrence 被拒绝。
 
-受检文件名册**不是维护物**，因此不在这个列表里：它由抽取方在抽取时用 `git ls-tree -r --name-only HEAD` 现算，经 `UNBUN_PROSE_TRACKED_FILES` 传给 checker（见 `scripts/clean-checkout-gate.sh`），用完即弃。两者都拿不到时大声失败，绝不退回遍历文件系统——遍历会把 `.gitignore` 掉的构建产物算进受保护集合，而一个安静给出错误文件集合的检查器比没有检查器更糟。
+同域的另外两份资产是 checker 的输入而不是 residual 账本：`exp/prose-wrap/scope.json` 划定受检语料，`exp/prose-wrap/immutable-baseline.json` 冻结不可变数据文件——账本自身也在其中，按 hash 钉住。
 
-路径重命名时，必须在同一 staged transaction 更新 residual entry 内的 `file` 及正文中的文档路径、`exp/prose-wrap/scope.json` 和 `exp/prose-wrap/immutable-baseline.json`。
+受检文件名册**不是维护物**，因此不在这个列表里：它由抽取方在抽取时用 `git ls-tree -r --name-only HEAD` 现算，经 `UNBUN_PROSE_TRACKED_FILES` 传给 checker（见 `scripts/clean-checkout-gate.sh`），用完即弃；本仓工作树里退回 `git ls-files`。两者都拿不到时大声失败，绝不退回遍历文件系统——遍历会把 `.gitignore` 掉的构建产物算进受保护集合，而一个安静给出错误文件集合的检查器比没有检查器更糟。
+
+路径重命名或账本内容合法变动时，必须在同一 staged transaction 更新三处：
+
+1. Residual entry 内的 `file` 及正文中的文档路径。
+2. `exp/prose-wrap/scope.json`。
+3. `exp/prose-wrap/immutable-baseline.json` 中该账本的 hash。
+
+只改其中一两处，会分别以 stale fingerprint 或 immutable mismatch 失败。
 
 ## 文档信息架构
 

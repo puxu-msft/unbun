@@ -87,6 +87,24 @@ test('代码分割形态的入口被 split 明确拒绝，并指向 extract', ()
   expect(() => splitModules(shim)).toThrow(/unbun extract/)
 }, 120_000)
 
+// 上面那条只跑得到**宿主平台**的 fixture（Linux 上就是 ELF），而 bunfs 前缀随目标平台分化：PE 用 `B:/~BUN/`，不是 `/$bunfs/`。
+// 判据一旦写死 ELF 前缀，Windows 产物就走不到指路分支、退回泛泛的「no outer IIFE」——2026-09-02 的合并复核用真实 `bun-windows-x64 --splitting` 产物实测到过这个缺口。
+// 这里不再建 98MB 交叉编译产物：判据只吃入口源码字符串，合成 shim 就足以逐前缀钉住它，且与本机装什么、能不能交叉编译无关。
+for (const [format, prefix] of [['ELF/Mach-O', '/$bunfs/'], ['PE', 'B:/~BUN/']]) {
+  test(`代码分割入口在 ${format} 前缀（${prefix}）下同样被拒绝并指向 extract`, () => {
+    const shim = `// @bun\nimport { __require } from "${prefix}root/entry-n7hm2jbd.js";\nvar a = await import("${prefix}root/mod-a.js");\n`
+    expect(() => splitModules(shim)).toThrow(/code-splitting shim/)
+    expect(() => splitModules(shim)).toThrow(/unbun extract/)
+  })
+}
+
+// 负控：不带 `--splitting` 的**扁平** ESM bundle 是单体、自包含、没有任何 chunk。
+// 把它也判成 shim，会让使用者拿到一句「去读 <outdir>/js-modules/」而那里空无一物——指错路比不指路更糟。
+// 没有这条，上面的前缀并集可以靠「凡 ESM 皆判 shim」作弊通过。
+test('扁平 ESM bundle（无 --splitting）不被误判成代码分割 shim', () => {
+  expect(() => splitModules('// @bun\nvar a = 1;\nexport { a };\n')).toThrow(/no outer @bun-cjs/)
+})
+
 monolithicOnly('discovers exactly the two real helper families; excludes body-local lookalikes', () => {
   const { modules, helpers } = split
   // 正向：两族均识别到，且 helper 集合规模有界（不该把 45 个 memoizer 全认成 helper）

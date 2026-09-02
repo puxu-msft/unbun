@@ -75,6 +75,34 @@
 | acceptance_oracle | 新 variant 落地后，三个 build 上六个 feature 全部 clean 且每个已声明 site kind 均被观测到；两侧偏移逐字节一致；对新变体的定向 mutation 按目标归因变红；旧 build（2.1.214／2.1.217）的既有断言不回归 |
 | source_backlinks | `test/patch/cross-version-anchors.test.mjs`、`test/patch/live-site-range-overlap.test.mjs`、`lib/patch/targets/claude/` |
 
+### `rebuild-code-split-round-trip`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `code-defect` |
+| state | `open` |
+| topic | `bun-sfx-tooling` |
+| failure_scenario | 对代码分割形态（claude 2.1.247 起）的产物跑 `unbun extract` 再 `unbun rebuild`，`bun build --compile` 以 `Could not resolve: "<bunfs 前缀>root/…"` 非零退出。根因是 `rebuild` 只读 `app.js`，而该形态下 `app.js` 是个约 19KB 的 ESM shim，真正的源码在 `js-modules/` 的 chunk 里，`rebuild` 不消费它们 |
+| evidence_revision | 2026-09-02 合并复核实测。用 `bun build --compile --splitting` 自建 ELF 产物走完整 extract → rebuild 链路复现；**与容器格式正交**——不是 PE/Mach-O 特有，宿主 ELF 上同样成立。失败是 fail-loud 的：`execFileSync` 非零即抛，`rebuilt` 产物根本不生成，不存在「静默产出空壳」 |
+| 当前影响 | `rebuild` 作为 round-trip 完整性 oracle 的适用域只剩单体形态。对真机当前 build（2.1.258 即代码分割形态）这条 oracle 不可用 |
+| 临时边界 | 文档如实写明适用域（[`cli-reference.md`](cli-reference.md) 的 rebuild 段）。**不得**为了让链路「跑通」而把 shim 里的 bunfs import 改写掉或塞进桩模块——那样产出的二进制与原件不再有 round-trip 意义，oracle 会变成自证 |
+| 下一动作 | 先裁决 `rebuild` 该不该消费 `js-modules/`：把 chunk 落成真实文件并重写 shim 的 import 路径，是一次真正的重打包设计，不是补丁。裁决前不要在 `rebuild` 里加形态嗅探 |
+| acceptance_oracle | 代码分割形态产物 extract → rebuild 后产物可再次被 `unbun extract` 解出**同一份** JS blob 全集（name/length 逐项相符）；单体形态的既有 round-trip 用例不回归 |
+| source_backlinks | `cli.mjs` 的 `runRebuild`、`lib/extract.mjs` 的 `extractJsModules` |
+
+### `macho-napi-head-evidence`
+
+| 字段 | 值 |
+|---|---|
+| statement_kind | `platform-evidence` |
+| state | `blocked` |
+| topic | `bun-sfx-tooling` |
+| 当前行为 | 容器解析、bunfs 前缀与非 napi blob 已由真实交叉编译 Mach-O 产物验证；napi blob 头检查取 Mach-O magic（`\xcf\xfa\xed\xfe`／`\xfe\xed\xfa\xcf`）属推断，无携带 napi blob 的真实 Mach-O 样本 |
+| 临时边界 | 该检查按推断值实施并 fail-loud；文档明写未验证，不得表述为已证明。ELF 与 PE 两侧均有真实产物证据（PE 来自 Claude 2.1.233 `claude.exe` 的两个 `.node` blob） |
+| 下一动作 | 取得任一含内嵌 `.node` 的真实 macOS Bun SFX——真实 Claude macOS 产物，或在具备 darwin 原生模块的环境交叉编译——比对 napi blob 头字节 |
+| acceptance_oracle | 真实 Mach-O 产物的 napi blob 头与 `FORMAT_PROFILES.macho.nativeHeads` 一致；定向 mutation 能让对应用例变红 |
+| source_backlinks | `docs/bun-sfx-format.md` 的「随目标平台分化的两处格式知识」；实现见 `lib/module-graph.mjs` |
+
 ### `channels-source-exec-dependency`
 
 | 字段 | 值 |

@@ -15,7 +15,7 @@ import { dirname, join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultBinary, readBinary, bufferReader } from './lib/bun-binary.mjs'
 import { parseModuleGraph } from './lib/module-graph.mjs'
-import { extractApp, extractJsModules, versionFromBlobs } from './lib/extract.mjs'
+import { extractApp, extractJsModules, versionFromBlobs, parseVersion } from './lib/extract.mjs'
 import { outdirName, refsOutdir, uniqueAssetName } from './lib/naming.mjs'
 import { splitModules } from './lib/split.mjs'
 import { beautify } from './lib/beautify.mjs'
@@ -305,10 +305,12 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
   if (app == null) {
     input = input || defaultBinary()
     if (input.endsWith('.js')) {
-      // 已提取的 app.js：直接读文件当 app。version 从 basename 推得（无权威锚 → best-effort）。
+      // 已提取的 app.js：直接读文件当 app。version 从 **app 正文的权威锚**解析（parseVersion 的 P0-d 锚，与二进制分支同一真相源），无锚 → null 让 outdirName 回落 basename。
+      //
+      // 曾经从文件名猜（`basename` 去掉 `.js`），对最常见的 `app.js` 得到字面 `"app"`，再被 outdirName 的 semver 校验拒掉——`unbun split <dir>/app.js` 因此**必然**失败。改用正文锚顺带修好一致性：同一二进制的 `extract <bin>` 与 `split <dir>/app.js` 现在落进同一个 `claude-code-<version>/`，下游 rebuild/diff 找得到配套目录（E3 = A4 扩展到 app.js 输入分支）。
       console.error(`[split] reading app.js ${input}`)
       app = readFileSync(input, 'utf8')
-      version = version ?? basename(input).replace(/\.js$/, '')
+      version = version ?? parseVersion(app)
     } else {
       // 二进制：走 extractApp 权威切 app bundle + 版本锚。
       console.error(`[split] reading ${input}`)
@@ -317,7 +319,7 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
       version = version ?? ex.version
     }
   }
-  // E3 = A4：默认 outdir 统一走 outdirName（version || basename），不再自造字面 'app' 回落。version 已在上面从权威锚（二进制）或 basename(app.js) 推出；仍为空时 outdirName 回落 basename(input)（app.js / 二进制路径均合理），纯内存 app（无 input、无 version）才落到字面 'app'（无路径可 basename）。
+  // E3 = A4：默认 outdir 统一走 outdirName（version || basename），不再自造字面 'app' 回落。version 已在上面从权威锚解析（两个输入分支同源）；无锚时 outdirName 回落 basename(input)（app.js / 二进制路径均合理），纯内存 app（无 input、无 version）才落到字面 'app'（无路径可 basename）。
   const { modules, helpers } = splitModules(app)
   outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(input || 'app', version), 'modules')).replace(/\/$/, '')
   mkdirSync(dirname(outdir), { recursive: true })
@@ -527,12 +529,34 @@ export function runDiff({ a, b, outdir } = {}) {
   return { outdir, outPath, diff }
 }
 
-// rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损（app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打印进度，不污染 stdout。返回 { out, appJs } 便于测试断言与后续消费。
+// Bun 交叉编译目标名，形如 `bun-<os>-<arch>[-<variant>]`（bun-windows-x64、bun-darwin-arm64、bun-linux-x64-musl、bun-linux-arm64-baseline …）。在入口就校验：坏 target 直接丢给 bun 只会得到一条埋在构建输出里的错，不如在这里说清楚。
+const BUN_TARGET = /^bun-[a-z0-9]+-[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+// rebuildArgs({ appJs, out, target }) → bun build 的 argv（纯函数，便于单测命令构造本身）。
+export function rebuildArgs({ appJs, out, target = null }) {
+  const args = ['build', '--compile', appJs, '--outfile', out]
+  if (target != null) {
+    if (typeof target !== 'string' || !BUN_TARGET.test(target)) {
+      throw new Error(`rebuild: invalid --target ${JSON.stringify(target)} (expected e.g. bun-linux-x64, bun-windows-x64, bun-darwin-arm64)`)
+    }
+    args.push(`--target=${target}`)
+  }
+  return args
+}
+
+// bun 为 windows target 自动补 `.exe`：`--outfile out` 实际产出 `out.exe`。不认这条，chmod 与「产物在哪」的提示都会指向一个不存在的路径。
+export function rebuiltArtifactPath(out, exists = existsSync) {
+  if (exists(out)) return out
+  if (exists(`${out}.exe`)) return `${out}.exe`
+  return out
+}
+
+// rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损（app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打印进度，不污染 stdout。返回 { out, appJs, target } 便于测试断言与后续消费。
 //
 // 用 execFileSync 数组参数（**无 shell**）跑 bun：appJs/out 路径含 `$(...)` / 反引号 / `$VAR` 等 shell 元字符也不被求值（注入面消失；同 extract 的 strings 教训，绝不拼 shell 字符串）。
 //
 // 已知局限（原生依赖）：纯 app.js（无外部原生依赖）可无损 round-trip；`bun --compile` 会内联 `with {type:'file'}` 资产，但**不处理 app.js 直接 require 的外部 `.node` 路径**。真 claude 的 app.js 引用 2 个 napi 原生模块（image-processor.node 等），其 round-trip 需连带原生资产、属 gitignored smoke，不在本命令的纯 app.js round-trip 契约内（见 unbun docs / task 5.1 report 局限）。
-export function runRebuild({ input, out } = {}) {
+export function runRebuild({ input, out, target = null } = {}) {
   if (!input) throw new Error('rebuild: missing input (appdir or app.js path)')
   // 输入判别：以 `.js` 结尾 → 直接当 app.js；否则视作 extract 产物目录、补 `<dir>/app.js`。
   let appJs, appdir
@@ -546,12 +570,15 @@ export function runRebuild({ input, out } = {}) {
   if (!existsSync(appJs)) throw new Error(`rebuild: app.js not found: ${appJs}`)
   out = (out || join(appdir, 'rebuilt')).replace(/\/$/, '')
   mkdirSync(dirname(out), { recursive: true }) // out 父目录可能不存在（写到新位置）
-  console.error(`[rebuild] bun build --compile ${appJs} → ${out}`)
+  const args = rebuildArgs({ appJs, out, target }) // target 非法在此 fail-fast，先于建目录之外的任何副作用
+  console.error(`[rebuild] bun ${args.join(' ')}`)
   // execFileSync 数组参数、无 shell：路径不经 shell quoting（注入面消失，见函数头说明）。
-  execFileSync('bun', ['build', '--compile', appJs, '--outfile', out], { stdio: ['ignore', 'inherit', 'inherit'] })
-  chmodSync(out, 0o755) // 保执行位（round-trip 要能被 spawn 跑）
-  console.error(`[rebuild] rebuilt ${out}（提示：启动较慢；round-trip oracle：跑得起来 ⇒ 抽取无损）`)
-  return { out, appJs }
+  execFileSync('bun', args, { stdio: ['ignore', 'inherit', 'inherit'] })
+  const artifact = rebuiltArtifactPath(out)
+  chmodSync(artifact, 0o755) // 保执行位（round-trip 要能被 spawn 跑）
+  const note = target ? `（交叉编译到 ${target}，本机可能跑不起来）` : '（提示：启动较慢；round-trip oracle：跑得起来 ⇒ 抽取无损）'
+  console.error(`[rebuild] rebuilt ${artifact}${note}`)
+  return { out: artifact, appJs, target }
 }
 
 // ── cc: 运行时内省（唯一会**跑目标**的命令族；只对副本打桩+跑，对 live 二进制只读）──────────
@@ -792,16 +819,27 @@ export async function dispatch(argv) {
       // cc <patch|patch-loader-hook|run|introspect> <bin> [flags]。patch 就地改写 live；其余只对副本/只读。
       await runCc(argv.slice(3))
       return
-    case 'rebuild':
-      // rebuild <appdir|app.js> [out]。round-trip 完整性 oracle：bun build --compile 反向重打包。
-      // 缺输入 → 用法提示 + 非零退出。
-      if (!argv[3]) {
-        console.error('usage: unbun rebuild <appdir|app.js> [out]')
+    case 'rebuild': {
+      // rebuild <appdir|app.js> [out] [--target <bun-target>]。round-trip 完整性 oracle： bun build --compile 反向重打包。--target 交叉编译到别的平台（缺省仍是宿主平台，行为不变）。缺输入 → 用法提示 + 非零退出。
+      //
+      // **适用域是「单体入口」，与容器格式正交**（2026-09-02 合并复核实测）：rebuild 只吃 `app.js`，而代码分割形态（claude 2.1.247 起）的 `app.js` 是个 ~19KB 的 ESM shim，chunk 在 `js-modules/` 里、rebuild 不消费它们。
+      // 对这种输入 `bun build --compile` 会以 `Could not resolve: "<bunfs 前缀>root/…"` 非零退出，我们照抛不吞——fail-loud，不产出空壳。这条形态缺口记在 roadmap `rebuild-code-split-round-trip`。
+      const rest = argv.slice(3)
+      const targetAt = rest.findIndex((a) => a === '--target' || a.startsWith('--target='))
+      let target = null
+      if (targetAt >= 0) {
+        const raw = rest[targetAt]
+        target = raw.startsWith('--target=') ? raw.slice('--target='.length) : rest[targetAt + 1]
+        rest.splice(targetAt, raw.startsWith('--target=') ? 1 : 2)
+      }
+      if (!rest[0]) {
+        console.error('usage: unbun rebuild <appdir|app.js> [out] [--target <bun-target>]')
         process.exitCode = 1
         return
       }
-      runRebuild({ input: argv[3], out: argv[4] || undefined })
+      runRebuild({ input: rest[0], out: rest[1] || undefined, target })
       return
+    }
     default:
       if (PLACEHOLDER.has(cmd)) {
         console.error(`[unbun] '${cmd}' not yet implemented`)

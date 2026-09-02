@@ -1984,24 +1984,6 @@
     {
       "file": "cli.mjs",
       "kind": "js-line-comment-break",
-      "previous": "rebuild <appdir|app.js> [out]。round-trip 完整性 oracle：bun build --compile 反向重打包。",
-      "next": "缺输入 → 用法提示 + 非零退出。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "previous physical line ends a complete sentence"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损（app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打印进度，不污染 stdout。返回 { out, appJs } 便于测试断言与后续消费。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
       "previous": "runExtract 因此为 async，所有调用点（dispatch case 'extract' / 顶层入口链 / 测试）须 await（漏 await → strings 可能未写完就断言 strings-n6.txt = 假绿/竞态）。strings 非零退出 / spawn error → reject 传播（fail-loud，不吞）。",
       "next": "",
       "occurrence": 0,
@@ -2351,6 +2333,60 @@
       "reason": "independent complete declaration, constraint, or labeled explanation"
     },
     {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "rebuild 核心：吃 extract 产物目录（含 app.js）或直接 app.js 路径 → `bun build --compile` 反向重打包成自包含二进制。**核心价值是 round-trip 完整性 oracle**：extract→rebuild→run 若跑得起来 ⇒ 抽取无损（app bundle 切对了）。out 缺省 `<appdir>/rebuilt`（input 是 app.js 时 appdir=其所在目录）。stderr 打印进度，不污染 stdout。返回 { out, appJs, target } 便于测试断言与后续消费。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "已提取的 app.js：直接读文件当 app。version 从 **app 正文的权威锚**解析（parseVersion 的 P0-d 锚，与二进制分支同一真相源），无锚 → null 让 outdirName 回落 basename。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "曾经从文件名猜（`basename` 去掉 `.js`），对最常见的 `app.js` 得到字面 `\"app\"`，再被 outdirName 的 semver 校验拒掉——`unbun split <dir>/app.js` 因此**必然**失败。改用正文锚顺带修好一致性：同一二进制的 `extract <bin>` 与 `split <dir>/app.js` 现在落进同一个 `claude-code-<version>/`，下游 rebuild/diff 找得到配套目录（E3 = A4 扩展到 app.js 输入分支）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "rebuild <appdir|app.js> [out] [--target <bun-target>]。round-trip 完整性 oracle： bun build --compile 反向重打包。--target 交叉编译到别的平台（缺省仍是宿主平台，行为不变）。缺输入 → 用法提示 + 非零退出。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "**适用域是「单体入口」，与容器格式正交**（2026-09-02 合并复核实测）：rebuild 只吃 `app.js`，而代码分割形态（claude 2.1.247 起）的 `app.js` 是个 ~19KB 的 ESM shim，chunk 在 `js-modules/` 里、rebuild 不消费它们。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "**适用域是「单体入口」，与容器格式正交**（2026-09-02 合并复核实测）：rebuild 只吃 `app.js`，而代码分割形态（claude 2.1.247 起）的 `app.js` 是个 ~19KB 的 ESM shim，chunk 在 `js-modules/` 里、rebuild 不消费它们。",
+      "next": "对这种输入 `bun build --compile` 会以 `Could not resolve: \"<bunfs 前缀>root/…\"` 非零退出，我们照抛不吞——fail-loud，不产出空壳。这条形态缺口记在 roadmap `rebuild-code-split-round-trip`。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
       "file": "contract/golden/claude-v2/_generate.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
@@ -2468,6 +2504,78 @@
       "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
     },
     {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "exp/container-formats/probe.mjs — 只读探针：对任意可执行文件报告容器结构与 Bun 载荷定位。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "这是 2026-08-15 那次「为什么 unbun 读不了 claude.exe」调查所用探针的整理版。它**不依赖 lib/**，是独立的第二实现，因此可以用来复核 lib/containers/ 的解析结果，而不是自证。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "这是 2026-08-15 那次「为什么 unbun 读不了 claude.exe」调查所用探针的整理版。它**不依赖 lib/**，是独立的第二实现，因此可以用来复核 lib/containers/ 的解析结果，而不是自证。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "用法：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "用法：",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "bun exp/container-formats/probe.mjs <binary> [<binary> ...]",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "bun exp/container-formats/probe.mjs <binary> [<binary> ...]",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/container-formats/probe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "报告：容器格式、section/segment 表全量、Bun trailer magic 的全部出现位置，以及每处 magic 落在哪个 section 内。最后一项是关键——引擎只读数据区里有一份 HMR 常量副本，真 trailer 在载荷 section 尾部，二者必须能被区分开。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
       "file": "exp/js-tui-poc/tests/test_pty.py",
       "kind": "python-docstring-break",
       "previous": "",
@@ -2583,15 +2691,6 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
-    },
-    {
-      "file": "exp/probe-module-graph.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "",
-      "next": "结论沉淀在 docs/FINDINGS-phase0.md，本脚本是复现证据的可执行探针：",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
     },
     {
       "file": "exp/probe-module-graph.mjs",
@@ -2758,7 +2857,16 @@
     {
       "file": "exp/probe-module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "结论沉淀在 docs/FINDINGS-phase0.md，本脚本是复现证据的可执行探针：",
+      "previous": "",
+      "next": "结论沉淀在 docs/bun-sfx-format.md，本脚本是复现证据的可执行探针：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/probe-module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "结论沉淀在 docs/bun-sfx-format.md，本脚本是复现证据的可执行探针：",
       "next": "cd tools/unbun && bun exp/probe-module-graph.mjs [binary]",
       "occurrence": 0,
       "category": "structural",
@@ -3928,14 +4036,68 @@
     {
       "file": "lib/bun-binary.mjs",
       "kind": "js-line-comment-break",
-      "previous": ".shstrtab，填入 reader.sections / reader.elf。两后端共用（reader.slice 返回的都是 Buffer，方法一致）。",
-      "next": "ELF magic + ELFCLASS64 + strtab 终止守卫全部 fail-loud（never-swallow-errors）。",
+      "previous": "lib/bun-binary.mjs — 二进制读取入口：raw reader + 容器格式解析的组合层。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/bun-binary.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "格式解析本体在 lib/containers/（ELF / PE32+ / Mach-O）。本文件只做三件事：开 reader、调容器层、定位默认 binary。保持导出面稳定，使 layout / extract / module-graph / cli 与既有测试无需改 import。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/bun-binary.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "readBinary(path) —— 按 magic 自动分派 ELF / PE32+ / Mach-O。",
+      "next": "未知格式报**实际 magic** 与支持列表，不再拿 ELF 的名义拒绝一切非 ELF 输入。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
     },
     {
       "file": "lib/bun-binary.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "readElfBinary(path) —— 显式的 ELF-only 入口，非 ELF 输入报 \"not an ELF file (bad magic)\"。",
+      "next": "保留是因为它是一个**不同的断言**：调用方要的就是 ELF，而不是「任何受支持容器」。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/containers/elf.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "lib/containers/elf.mjs — ELF64 段头表解析。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/elf.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "从 lib/bun-binary.mjs 平移，逻辑与错误文案**逐字保持**：readElfBinary 仍是显式的 ELF-only 入口， test/patch/raw-reader.test.mjs 与 test/bun-binary.test.mjs 直接断言这些文案。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/elf.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "从 lib/bun-binary.mjs 平移，逻辑与错误文案**逐字保持**：readElfBinary 仍是显式的 ELF-only 入口， test/patch/raw-reader.test.mjs 与 test/bun-binary.test.mjs 直接断言这些文案。",
+      "next": "新增的只有输出契约（sectionList / roles），见 lib/containers/index.mjs。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/containers/elf.mjs",
       "kind": "js-line-comment-break",
       "previous": "ELF magic + ELFCLASS64 校验：非 ELF / ELF32 输入若不拦，下方 header 读会静默产垃圾 sections。",
       "next": "放在任何 header 字段读**之前**——短文件也先在此得清晰错。",
@@ -3944,22 +4106,184 @@
       "reason": "previous physical line ends a complete sentence"
     },
     {
-      "file": "lib/bun-binary.mjs",
+      "file": "lib/containers/index.mjs",
       "kind": "js-line-comment-break",
-      "previous": "parseElfSections(reader, path)：从**任一 reader**（mmap 或 pread 后端）读 ELF64 header + 段头表 +",
-      "next": ".shstrtab，填入 reader.sections / reader.elf。两后端共用（reader.slice 返回的都是 Buffer，方法一致）。",
+      "previous": "lib/containers/index.mjs — 容器格式分派与归一化输出契约。",
+      "next": "",
       "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     },
     {
-      "file": "lib/bun-binary.mjs",
+      "file": "lib/containers/index.mjs",
       "kind": "js-line-comment-break",
-      "previous": "名字扫描须有越界守卫（never-swallow-errors）：损坏/无终止的 strtab 会让扫描越过段末**死循环",
-      "next": "hang**。以 strtab 段长为界，越界即 fail-fast throw，别 hang、别静默截断。",
+      "previous": "",
+      "next": "这一层的**唯一**职责是回答「这个文件里的具名字节区间在哪」。它不认识 Bun 格式——不认 trailer、不认 Offsets、不认 blob（那些定居在 lib/module-graph.mjs）。这维持 docs/bun-sfx-format.md 已声明的分层，也是加两个格式只需碰这一层的原因。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/index.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "这一层的**唯一**职责是回答「这个文件里的具名字节区间在哪」。它不认识 Bun 格式——不认 trailer、不认 Offsets、不认 blob（那些定居在 lib/module-graph.mjs）。这维持 docs/bun-sfx-format.md 已声明的分层，也是加两个格式只需碰这一层的原因。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/index.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "填到 reader 上的三样东西（spec §3.2）：   reader.sections     原生名字 → section 条目的 map（richest-context：原生元数据完整透出，不预裁剪）   reader.sectionList  有序全量数组。**必需**：真实 claude.exe 有两个 section 同名 `__DATA,_`（PE 名字                      段只有 8 字节，长名被截断），纯 map 会静默丢一条   reader.container    { format, roles }，roles 是归一化角色，免得下游各自写死格式名",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/macho.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "lib/containers/macho.mjs — Mach-O 64 位 thin 二进制的 segment / section 解析。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/macho.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "事实基线（spec §2，只读实测）：Bun 1.3.14 从 Linux 交叉编译的 bun-darwin-arm64 / bun-darwin-x64 产物。Bun 载荷在 **`__BUN` segment 下的 `__bun` section**（不是 ELF/PE 那样的顶层 `.bun`）， trailer 精确结束于 section 末尾；诱饵 magic 落在 `__TEXT,__cstring`（对应 ELF `.rodata`、PE `.rdata`）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/macho.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "事实基线（spec §2，只读实测）：Bun 1.3.14 从 Linux 交叉编译的 bun-darwin-arm64 / bun-darwin-x64 产物。Bun 载荷在 **`__BUN` segment 下的 `__bun` section**（不是 ELF/PE 那样的顶层 `.bun`）， trailer 精确结束于 section 末尾；诱饵 magic 落在 `__TEXT,__cstring`（对应 ELF `.rodata`、PE `.rdata`）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/macho.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "section 名在 Mach-O 里**只有配上 segment 才唯一**（`__TEXT,__const` 与 `__DATA_CONST,__const` 是两个不同的东西），故 map 的键是 `__SEG,__sect` 复合名。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/macho.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "section 名在 Mach-O 里**只有配上 segment 才唯一**（`__TEXT,__const` 与 `__DATA_CONST,__const` 是两个不同的东西），故 map 的键是 `__SEG,__sect` 复合名。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/macho.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "与 exp/exact-replay/js/macho-normalizer.mjs 的关系：那个解析 LC_CODE_SIGNATURE 与 __LINKEDIT，服务于签名归一化，且整块读进内存；这里走 reader 的按需读、只解 segment/section 表。二者关注点不同，不合并——合并会让容器层背上签名语义。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/macho.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "roles：engine 是 __TEXT,__text + __TEXT,__cstring + __TEXT,__const。",
+      "next": "这是**有文档的近似**、不是等价：ELF 的 .rodata 在 Mach-O 分散于 __TEXT,__cstring、__TEXT,__const 和 __DATA_CONST,__const；后者留给 layout 的余项。见 docs/bun-sfx-format.md。",
       "occurrence": 0,
       "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "lib/containers/pe.mjs — PE32+（Windows）section 表解析。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "事实基线（spec §2，只读实测）：真实 claude.exe 2.1.233，320,400,544 字节，12 个 section， Bun 载荷在 `.bun`（PointerToRawData=95,164,416，SizeOfRawData=225,225,728，VirtualSize=225,225,276）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "事实基线（spec §2，只读实测）：真实 claude.exe 2.1.233，320,400,544 字节，12 个 section， Bun 载荷在 `.bun`（PointerToRawData=95,164,416，SizeOfRawData=225,225,728，VirtualSize=225,225,276）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "两个非显然的真实行为，都由实测而非推断确定：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "两个非显然的真实行为，都由实测而非推断确定：",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "① **窗口取 VirtualSize，不取 SizeOfRawData**。后者按 FileAlignment 向上填零对齐；真实 exe 里多出     452 字节零填充。Bun trailer 精确结束于 PointerToRawData + VirtualSize（真实 exe 与 tiny 交叉编译    产物两例均精确对齐），与 ELF「trailer 恒在 .bun 尾」的不变量一致。但 .data 这类 BSS 式 section     的 VirtualSize 反而**大于** SizeOfRawData（实测 2,270,072 vs 129,024），文件里并没有那么多字节，    故规则是 min(VirtualSize || SizeOfRawData, SizeOfRawData)。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "① **窗口取 VirtualSize，不取 SizeOfRawData**。后者按 FileAlignment 向上填零对齐；真实 exe 里多出     452 字节零填充。Bun trailer 精确结束于 PointerToRawData + VirtualSize（真实 exe 与 tiny 交叉编译    产物两例均精确对齐），与 ELF「trailer 恒在 .bun 尾」的不变量一致。但 .data 这类 BSS 式 section     的 VirtualSize 反而**大于** SizeOfRawData（实测 2,270,072 vs 129,024），文件里并没有那么多字节，    故规则是 min(VirtualSize || SizeOfRawData, SizeOfRawData)。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "② **section 名会撞**。PE 名字段只有 8 字节，更长的名字被截断；真实 claude.exe 的第 7、8 个 section     因此都叫 `__DATA,_`。纯 name→section 映射会静默丢掉一个 —— 与 lib/naming.mjs 里     uniqueAssetName 当年解决的「同 basename 资产静默覆盖」是同一类缺陷。故除 map 外必须给出    完整有序的 sectionList。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/containers/pe.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "PE 长名机制：名字字段写成 `/nnn`，nnn 是 COFF 字符串表内的十进制字节偏移。",
+      "next": "Bun 产物 PointerToSymbolTable=0（无符号表），实际不触发；但不能因此静默留个截断名字。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     },
     {
       "file": "lib/diff.mjs",
@@ -4244,15 +4568,6 @@
       "file": "lib/extract.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（FINDINGS-phase0.md P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
-    },
-    {
-      "file": "lib/extract.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "",
       "next": "**两种入口形态**（2026-08-30 实测，决定了本模块为什么不能只切入口）：",
       "occurrence": 0,
       "category": "structural",
@@ -4347,15 +4662,6 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "lib/extract.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "FINDINGS-phase0.md P0-d 真锚：完整 PACKAGE_URL 元数据对象里的 VERSION。minifier 内联多份、",
-      "next": "值一致，取首个即可。命中即取，否则 null（通用 SFX / 未来布局变动 → best-effort，不阻塞）。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
     },
     {
       "file": "lib/extract.mjs",
@@ -4468,15 +4774,6 @@
     {
       "file": "lib/extract.mjs",
       "kind": "js-line-comment-break",
-      "previous": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（FINDINGS-phase0.md P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
-    },
-    {
-      "file": "lib/extract.mjs",
-      "kind": "js-line-comment-break",
       "previous": "回调逐个交付、调用方写完即弃，峰值压到**单个最大 chunk**（2.1.251 实测 3.99MB）。返回值只带元数据，不带源码。",
       "next": "",
       "occurrence": 0,
@@ -4536,6 +4833,33 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "lib/extract.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（phase-0 findings P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/extract.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "只消费 module-graph 的具名 blob（精确 offset/length），**绝不启发式扫描**：入口由 Offsets.entry_point_id 权威指认（phase-0 findings P0-b），blob.isEntry 已透出； contents 按记录的权威 length 界定，`buf.toString('utf8', off, off+len)` 无损切出，不对启发式 run 做 latin1 猜边界（B1 教训）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/extract.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "phase-0 findings P0-d 真锚：完整 PACKAGE_URL 元数据对象里的 VERSION。minifier 内联多份、",
+      "next": "值一致，取首个即可。命中即取，否则 null（通用 SFX / 未来布局变动 → best-effort，不阻塞）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "independent complete declaration, constraint, or labeled explanation"
     },
     {
       "file": "lib/hook.mjs",
@@ -4703,15 +5027,6 @@
       "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "边界全来自 **module-graph 精确 blob 偏移/长度 + ELF section 元数据**——engine=`.text+.rodata`， `.bun` 内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，`.bun` 剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 exp/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
-    },
-    {
-      "file": "lib/layout.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "",
       "next": "全程静态纯读，绝不执行目标 binary。下游 cli `layout` 子命令消费 computeLayout 打表 + 写 layout.json。",
       "occurrence": 0,
       "category": "structural",
@@ -4765,24 +5080,6 @@
     {
       "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
-      "previous": "computeLayout(bin) → { fileSize, engine, sections, blobs, breakdown }",
-      "next": "engine   : .text.size + .rodata.size（引擎代码，字节）",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
-    },
-    {
-      "file": "lib/layout.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "engine   : .text.size + .rodata.size（引擎代码，字节）",
-      "next": "sections : readBinary 的全 section 元数据（richest-context：完整传下去，不预裁剪）",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
-    },
-    {
-      "file": "lib/layout.mjs",
-      "kind": "js-line-comment-break",
       "previous": "lib/layout.mjs — 二进制体积 / 布局分解：把 Bun --compile SFX（活 claude ~245MB）拆成可解释的份额。",
       "next": "",
       "occurrence": 0,
@@ -4819,29 +5116,47 @@
     {
       "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
-      "previous": "边界全来自 **module-graph 精确 blob 偏移/长度 + ELF section 元数据**——engine=`.text+.rodata`， `.bun` 内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，`.bun` 剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 exp/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
+      "previous": "",
+      "next": "边界全来自 **module-graph 精确 blob 偏移/长度 + 容器 section 元数据**——engine 与载荷窗口都取容器层归一化的角色（ELF `.text+.rodata`、PE `.text+.rdata`、Mach-O `__TEXT` 三节；载荷在 ELF/PE 是 `.bun`、Mach-O 是 `__BUN,__bun`），载荷内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，载荷剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 archive/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/layout.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "边界全来自 **module-graph 精确 blob 偏移/长度 + 容器 section 元数据**——engine 与载荷窗口都取容器层归一化的角色（ELF `.text+.rodata`、PE `.text+.rdata`、Mach-O `__TEXT` 三节；载荷在 ELF/PE 是 `.bun`、Mach-O 是 `__BUN,__bun`），载荷内的已知内容按 blob（app cli.js / 各 .node / 辅助 js / mermaid）逐块归类，载荷剩余（blob 覆盖不到的）≈ JSC 字节码 + 图元数据。**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / FINDINGS B1 教训：可打印 run 会把字节码里的 ASCII 误算进「源码」，边界不权威）—— 与 archive/analyze-binary-layout.mjs 的启发式扫描相比，本模块用 module-graph 精确边界，量级复现但更准。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
     },
     {
-      "file": "lib/module-graph.mjs",
+      "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
-      "previous": "",
-      "next": "这是 Stage 0 闸门的收口：把 bun-binary.mjs 给出的 ELF `.bun` 字节窗口，解成一组具名 blob（模块/资产）。下游 extract/assets/split/layout 只消费 `parseModuleGraph(bin) → { trailerOffset, entryPointId, blobs }`，不再碰原始字节布局。",
+      "previous": "formatLayout(layout) → 多行字符串（供 cli 打 stderr）。不含颜色 / 制表符对齐依赖，纯空格右对齐。",
+      "next": "engine 与「其它」两行的标签按容器格式渲染：写死 `.text+.rodata` / `ELF/symtab` 会在 PE 与 Mach-O 上直接说谎（PE 的只读数据段是 .rdata，尾部余量里是 Authenticode 而非 symtab）。",
       "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     },
     {
-      "file": "lib/module-graph.mjs",
+      "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
-      "previous": "",
-      "next": "字节级布局权威见 tools/unbun/docs/FINDINGS-phase0.md（Task 0.2 已逆向确证、跨 195/201/205 三版核验）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含 $bunfs + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
+      "previous": "computeLayout(bin) → { fileSize, engine, sections, blobs, breakdown }",
+      "next": "engine   : 容器层归一化的 engine 角色各节之和（ELF `.text+.rodata`、PE `.text+.rdata`、Mach-O `__TEXT` 三节；字节）",
       "occurrence": 0,
       "category": "structural",
-      "reason": "blank comment line or block boundary"
+      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
+    },
+    {
+      "file": "lib/layout.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "engine   : 容器层归一化的 engine 角色各节之和（ELF `.text+.rodata`、PE `.text+.rdata`、Mach-O `__TEXT` 三节；字节）",
+      "next": "sections : readBinary 的全 section 元数据（richest-context：完整传下去，不预裁剪）",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
     },
     {
       "file": "lib/module-graph.mjs",
@@ -4927,15 +5242,6 @@
     {
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "• napi（napi/napi.node）：头**必** `\\x7fELF`（byte0）。",
-      "next": "• file/json/css/toml/wasm/其它「任意-内容」loader（如 5=file）：**跳过** head sniff——     file-loader 资产内容任意（mermaid 头是 `\"use strict\"`、chart.umd.min.js 头是 `/*!` 法律 banner、     下个新内嵌 file 资产可能又是别的甚至非 JS 文件），用 JS/ELF 头字节 sniff 它天然脆弱、每加一个新     file 资产就误报一次。这类 blob 的正确性仍由**结构不变式**（offset 落在文件内、边界无重叠、     name 是 `$bunfs` 路径）照旧强制兜住——head sniff 对它们既无意义也不该做。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "previous physical line ends a complete sentence"
-    },
-    {
-      "file": "lib/module-graph.mjs",
-      "kind": "js-line-comment-break",
       "previous": "`recordsArrayStart < graphBase` 的死检查（learn-by-analogy：与 nameOff<0 同类死守卫）；",
       "next": "真正有风险的是上界越界。",
       "occurrence": 0,
@@ -4968,15 +5274,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
-    },
-    {
-      "file": "lib/module-graph.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "Bun Loader enum 9/10",
-      "next": "preRead（可选）：上游若已 readBinary(bin) 过，把 **reader** 透传进来复用，避免重复 openSync + 重复",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
     },
     {
       "file": "lib/module-graph.mjs",
@@ -5044,42 +5341,6 @@
     {
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "入口本体恒是 JS bundle → 无论其 loader 字节读成什么都强制此检查（多一道守卫）。",
-      "next": "• napi（napi/napi.node）：头**必** `\\x7fELF`（byte0）。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "previous physical line ends a complete sentence"
-    },
-    {
-      "file": "lib/module-graph.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "字节级布局权威见 tools/unbun/docs/FINDINGS-phase0.md（Task 0.2 已逆向确证、跨 195/201/205 三版核验）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含 $bunfs + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
-    },
-    {
-      "file": "lib/module-graph.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "按 FINDINGS-phase0.md 的实测记录布局逐条解码，返回 { entryPointId, blobs }。",
-      "next": "blob = { name, offset, length, loader, isEntry }：offset/length 是文件内绝对偏移与长度，",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "previous physical line ends a complete sentence"
-    },
-    {
-      "file": "lib/module-graph.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "无换行 14 字节（真 trailer 是 \"\\n---- Bun! ----\\n\"）",
-      "next": "实证结构常量（FINDINGS-phase0.md P0-a）——带自证，勿当作永恒真理。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "lib/module-graph.mjs",
-      "kind": "js-line-comment-break",
       "previous": "每条模块记录 13×u32",
       "next": "Bun `Loader` enum（byte[record+49]）。分类只用 byte[49]（FINDINGS 降级项 #3）。",
       "occurrence": 0,
@@ -5116,7 +5377,43 @@
     {
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "这是 Stage 0 闸门的收口：把 bun-binary.mjs 给出的 ELF `.bun` 字节窗口，解成一组具名 blob（模块/资产）。下游 extract/assets/split/layout 只消费 `parseModuleGraph(bin) → { trailerOffset, entryPointId, blobs }`，不再碰原始字节布局。",
+      "previous": "这是**冗余末端 sniff**——真正钉死切片的是下面的**结构不变式**（graph_base+cOff 的 offset 数学、",
+      "next": "边界无重叠、末 blob 贴记录数组）。head sniff 只在「头类型已知」时有附加意义，故按 loader 分类：",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "independent complete declaration, constraint, or labeled explanation"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "按 phase-0 实测的记录布局逐条解码，返回 { entryPointId, blobs }。",
+      "next": "blob = { name, offset, length, loader, isEntry }：offset/length 是文件内绝对偏移与长度，",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "无换行 14 字节（真 trailer 是 \"\\n---- Bun! ----\\n\"）",
+      "next": "实证结构常量（phase-0 findings P0-a）——带自证，勿当作永恒真理。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "这是 Stage 0 闸门的收口：把 lib/containers/ 给出的 Bun 载荷字节窗口（ELF/PE 的 `.bun`、Mach-O 的 `__BUN,__bun`），解成一组具名 blob（模块/资产）。下游 extract/assets/split/layout 只消费 `parseModuleGraph(bin) → { trailerOffset, entryPointId, blobs }`，不再碰原始字节布局。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "这是 Stage 0 闸门的收口：把 lib/containers/ 给出的 Bun 载荷字节窗口（ELF/PE 的 `.bun`、Mach-O 的 `__BUN,__bun`），解成一组具名 blob（模块/资产）。下游 extract/assets/split/layout 只消费 `parseModuleGraph(bin) → { trailerOffset, entryPointId, blobs }`，不再碰原始字节布局。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
@@ -5125,11 +5422,101 @@
     {
       "file": "lib/module-graph.mjs",
       "kind": "js-line-comment-break",
-      "previous": "这是**冗余末端 sniff**——真正钉死切片的是下面的**结构不变式**（graph_base+cOff 的 offset 数学、",
-      "next": "边界无重叠、末 blob 贴记录数组）。head sniff 只在「头类型已知」时有附加意义，故按 loader 分类：",
+      "previous": "",
+      "next": "字节级布局权威见 docs/bun-sfx-format.md（Task 0.2 逆向确证、跨 195/201/205 三版核验；原始逆向记录 FINDINGS-phase0.md 属开发过程材料，按 docs/README.md 的分类政策不再入库，下文的 P0-x 与「降级项 #N」是那份记录里的历史编号）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含该容器格式的 bunfs 前缀 + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "字节级布局权威见 docs/bun-sfx-format.md（Task 0.2 逆向确证、跨 195/201/205 三版核验；原始逆向记录 FINDINGS-phase0.md 属开发过程材料，按 docs/README.md 的分类政策不再入库，下文的 P0-x 与「降级项 #N」是那份记录里的历史编号）。此处只固化两个实证结构常量：sizeof(Offsets)=32、记录 =52 字节。二者未来 Bun 版本可能变，故解码后 **fail-loud 自证**（名含该容器格式的 bunfs 前缀 + contents 头字节按 loader 分类 sniff + 边界不变式），自证失败即显式 throw，绝不静默产坏切片。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "入口本体恒是 JS bundle → 无论其 loader 字节读成什么都强制此检查（多一道守卫）。",
+      "next": "• napi（napi/napi.node）：头**必**是目标平台的原生动态库 magic（ELF→`\\x7fELF`、PE→`MZ`、     Mach-O→`\\xcf\\xfa\\xed\\xfe`）。内嵌原生模块是**目标平台**的产物，故按容器格式取值，见 FORMAT_PROFILES。",
       "occurrence": 0,
       "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "• napi（napi/napi.node）：头**必**是目标平台的原生动态库 magic（ELF→`\\x7fELF`、PE→`MZ`、     Mach-O→`\\xcf\\xfa\\xed\\xfe`）。内嵌原生模块是**目标平台**的产物，故按容器格式取值，见 FORMAT_PROFILES。",
+      "next": "• file/json/css/toml/wasm/其它「任意-内容」loader（如 5=file）：**跳过** head sniff——     file-loader 资产内容任意（mermaid 头是 `\"use strict\"`、chart.umd.min.js 头是 `/*!` 法律 banner、     下个新内嵌 file 资产可能又是别的甚至非 JS 文件），用 JS/原生头字节 sniff 它天然脆弱、每加一个新     file 资产就误报一次。这类 blob 的正确性仍由**结构不变式**（offset 落在文件内、边界无重叠、     name 是 bunfs 路径）照旧强制兜住——head sniff 对它们既无意义也不该做。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "Bun Loader enum 9/10 ── 按容器格式取值的格式知识（spec §2.4 / §2.5，实测非推断，唯一例外已标注）────────",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "两处特征随**目标平台**分化，不随构建主机、也不是 Bun 版本漂移——在 Linux 主机上交叉编译的 Windows 产物同样是 `B:/~BUN/`，且与真实 claude.exe 2.1.233 一致。故按容器格式索引是可靠映射。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "两处特征随**目标平台**分化，不随构建主机、也不是 Bun 版本漂移——在 Linux 主机上交叉编译的 Windows 产物同样是 `B:/~BUN/`，且与真实 claude.exe 2.1.233 一致。故按容器格式索引是可靠映射。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "取**严格**映射而非三格式并集：本项目对格式漂移的既定态度是「显式拒绝而非放宽到模糊扫描」（docs/bun-sfx-format.md）。并集会让 PE 产物里冒出 ELF 前缀时静默通过，白丢一次真实漂移信号。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "Mach-O 的 napi 头是**推断**：手上无 darwin .node，造不出带 napi blob 的 Mach-O SFX。",
+      "next": "见 docs/roadmap.md 的 `macho-napi-head-evidence`。容器解析与非 napi blob 均已由真实产物验证。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "三格式的 bunfs 前缀全集。**只给「拿不到 container 的纯文本判据」用**（split 的 shim 判据只拿到 app 字符串，没有 reader）。",
+      "next": "解析路径一律走 profileFor 的严格映射，不许用这个并集：那条严格性是为了让 PE 产物里冒出 ELF 前缀时**显式失败**、不白丢漂移信号。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "解析路径一律走 profileFor 的严格映射，不许用这个并集：那条严格性是为了让 PE 产物里冒出 ELF 前缀时**显式失败**、不白丢漂移信号。",
+      "next": "两者不矛盾，因为它们守的东西不同——解析要的是「认准这一种」，指路启发式要的是「别把人丢在原地」，后者误判的方向只是从「指路」退回「泛泛报错」，不会产出坏切片。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
     },
     {
       "file": "lib/naming.mjs",
@@ -7376,15 +7763,6 @@
       "file": "lib/split.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
-      "next": "判据是「它 import 了别的 `$bunfs` blob」，两种形式任一命中即算：",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "lib/split.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "",
       "next": "**不能只问「是不是 ESM」**（复核指出，2026-08-31）：`bun build --compile` 不带 `--splitting` 产出的是**扁平 ESM bundle**，它是单体、自包含、没有任何 chunk。",
       "occurrence": 0,
       "category": "structural",
@@ -7443,33 +7821,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
-    },
-    {
-      "file": "lib/split.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "① 顶层静态 import，且 source 是 `/$bunfs/...` —— 当前真机形态（2.1.251 实测）就是这样。",
-      "next": "② 源码里出现对 `$bunfs` 路径的**动态** import —— 兜住没有任何静态 import/export 的 shim。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "lib/split.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "② 源码里出现对 `$bunfs` 路径的**动态** import —— 兜住没有任何静态 import/export 的 shim。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "lib/split.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "Bun `--compile` 的入口 bundle 是一个 `@bun-cjs` 外层 IIFE，体内顶层用两族 minify 后的 helper",
-      "next": "把每个原始模块包成懒初始化 wrapper（FINDINGS-phase0.md P0-c）：",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
     },
     {
       "file": "lib/split.mjs",
@@ -7582,15 +7933,6 @@
     {
       "file": "lib/split.mjs",
       "kind": "js-line-comment-break",
-      "previous": "判据是「它 import 了别的 `$bunfs` blob」，两种形式任一命中即算：",
-      "next": "① 顶层静态 import，且 source 是 `/$bunfs/...` —— 当前真机形态（2.1.251 实测）就是这样。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "引导句与其后解释、步骤或示例的结构边界。"
-    },
-    {
-      "file": "lib/split.mjs",
-      "kind": "js-line-comment-break",
       "previous": "单个 declarator；切片是 `X=<helper>(…)`（不含前导 `var`、声明符间 `,`、末尾 `;`）。",
       "next": "hash 排除 declarator handle，只覆盖初始化表达式。这样 minifier 仅改 `a=...`→`x=...` 时内容身份稳定，",
       "occurrence": 0,
@@ -7632,24 +7974,6 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "lib/split.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "把它也判成 shim，会让使用者拿到一句「去读 <outdir>/js-modules/」，而那里根本没有它要找的 chunk —— 指错路比不指路更糟。",
-      "next": "`$bunfs/root` 是 bun 的运行时路径常量，不是 minifier 产生的名字，所以这条锚跨版本稳定，不违反「锚点绝不含 minified 局部名」。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "lib/split.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "把每个原始模块包成懒初始化 wrapper（FINDINGS-phase0.md P0-c）：",
-      "next": "- `__esm`（ESM 懒初始化，零参 thunk）：`var X=<esmHelper>(()=>…)`",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "list, tag, code, CLI usage, or labeled constraint"
     },
     {
       "file": "lib/split.mjs",
@@ -7713,6 +8037,105 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "Bun `--compile` 的入口 bundle 是一个 `@bun-cjs` 外层 IIFE，体内顶层用两族 minify 后的 helper",
+      "next": "把每个原始模块包成懒初始化 wrapper（phase-0 findings P0-c）：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "把每个原始模块包成懒初始化 wrapper（phase-0 findings P0-c）：",
+      "next": "- `__esm`（ESM 懒初始化，零参 thunk）：`var X=<esmHelper>(()=>…)`",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "list, tag, code, CLI usage, or labeled constraint"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "判据是「它 import 了别的 bunfs blob」，两种形式任一命中即算：",
+      "next": "① 顶层静态 import，且 source 落在某个 bunfs 前缀下 —— 当前真机形态（2.1.251 实测）就是这样。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "引导句与其后解释、步骤或示例的结构边界。"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "判据是「它 import 了别的 bunfs blob」，两种形式任一命中即算：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "① 顶层静态 import，且 source 落在某个 bunfs 前缀下 —— 当前真机形态（2.1.251 实测）就是这样。",
+      "next": "② 源码里出现对 bunfs 路径的**动态** import —— 兜住没有任何静态 import/export 的 shim。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "② 源码里出现对 bunfs 路径的**动态** import —— 兜住没有任何静态 import/export 的 shim。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "**前缀随目标平台分化，不能写死 `/$bunfs/`**（2026-09-02 合并复核）：PE 产物用的是 `B:/~BUN/`，实测真实 claude.exe 2.1.233 与交叉编译产物均如此。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "**前缀随目标平台分化，不能写死 `/$bunfs/`**（2026-09-02 合并复核）：PE 产物用的是 `B:/~BUN/`，实测真实 claude.exe 2.1.233 与交叉编译产物均如此。",
+      "next": "写死 ELF/Mach-O 的前缀会让 Windows 产物走不到这条指路分支、退回一句「no outer IIFE」——恰好等于把这次改动想解决的问题在 PE 上原样留着。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "写死 ELF/Mach-O 的前缀会让 Windows 产物走不到这条指路分支、退回一句「no outer IIFE」——恰好等于把这次改动想解决的问题在 PE 上原样留着。",
+      "next": "前缀全集取自 module-graph 的 FORMAT_PROFILES（`BUNFS_PREFIXES`），不在此处复制字面量；为什么这里用并集而解析路径用严格映射，见该导出处的说明。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "前缀全集取自 module-graph 的 FORMAT_PROFILES（`BUNFS_PREFIXES`），不在此处复制字面量；为什么这里用并集而解析路径用严格映射，见该导出处的说明。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/split.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "把它也判成 shim，会让使用者拿到一句「去读 <outdir>/js-modules/」，而那里根本没有它要找的 chunk —— 指错路比不指路更糟。",
+      "next": "bunfs 路径是 bun 的运行时路径常量，不是 minifier 产生的名字，所以这条锚跨版本稳定，不违反「锚点绝不含 minified 局部名」。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
     },
     {
       "file": "python/cc-patch/src/cc_patch/binaries.py",
@@ -9299,6 +9722,24 @@
       "reason": "previous physical line ends a complete sentence"
     },
     {
+      "file": "test/bun-binary.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "A2 守卫①：无法识别的容器输入 fail-loud（never-swallow-errors），不静默产垃圾 sections。",
+      "next": "readBinary 现在分派 ELF / PE32+ / Mach-O，故对纯文本报的是「认不出容器格式」并附上实际 magic，而不再拿 ELF 的名义拒绝一切非 ELF 输入——后者对着一个合法 PE32+ 是误导（这正是本次改动的起因）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/bun-binary.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "readBinary 现在分派 ELF / PE32+ / Mach-O，故对纯文本报的是「认不出容器格式」并附上实际 magic，而不再拿 ELF 的名义拒绝一切非 ELF 输入——后者对着一个合法 PE32+ 是误导（这正是本次改动的起因）。",
+      "next": "断言 ELF-only 拒绝语义的是 test/patch/raw-reader.test.mjs 里的 readElfBinary。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "test/cc-introspect.test.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
@@ -9830,6 +10271,60 @@
       "reason": "前一行以完整句结束，保留句末边界。"
     },
     {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/cli-split-naming.test.mjs — split 对「已提取 app.js」输入的默认 outdir 命名。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "回归缺陷：`unbun split <dir>/app.js` 必然抛 `outdirName: Claude version must be a safe semver filename segment: \"app\"`。成因是 app.js 分支把 version 从**文件名**猜（`basename` 去掉 `.js`，对 `app.js` 即字面 `\"app\"`），而 `outdirName` 见 version 非空就按 semver 校验。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "回归缺陷：`unbun split <dir>/app.js` 必然抛 `outdirName: Claude version must be a safe semver filename segment: \"app\"`。成因是 app.js 分支把 version 从**文件名**猜（`basename` 去掉 `.js`，对 `app.js` 即字面 `\"app\"`），而 `outdirName` 见 version 非空就按 semver 校验。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "它躲过既有测试是因为 `test/cli-split.test.mjs` 总是显式传 `outdir`——传了就绕过 `outdirName`，而缺陷只在**默认 outdir**（真实 CLI 用法）这条路上触发。故此处刻意不传 outdir，并自清理产物。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "它躲过既有测试是因为 `test/cli-split.test.mjs` 总是显式传 `outdir`——传了就绕过 `outdirName`，而缺陷只在**默认 outdir**（真实 CLI 用法）这条路上触发。故此处刻意不传 outdir，并自清理产物。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cli-split-naming.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "修法是让 app.js 分支和二进制分支用**同一个真相源**：从 app 正文的 P0-d 锚（`parseVersion`）解析，而不是从文件名猜。副产品是 `split <dir>/app.js` 与 `extract <bin>` 现在落进同一个 `claude-code-<version>/` 目录，下游 rebuild/diff 找得到配套产物。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
@@ -9850,17 +10345,17 @@
     {
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "split 到自建临时 outdir。断言结构 / 行为（index.count 自洽、落盘文件数 === count、每条记录字段",
-      "next": "合理、抽样模块可被独立 oracle acorn 重解析、esm+cjs 两 kind 皆有），**绝不 byte-pin 专有文案**。",
+      "previous": "读 257MB binary + 权威切 ~19MB 一次，缓存 app 供各例复用（split 内部仍解析一次 ~19MB，可接受）。",
+      "next": "",
       "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
     },
     {
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "test/cli-split.test.mjs — split 子命令：把 app bundle 切成 per-module 文件 + index.json。",
-      "next": "真 claude 二进制纯读一次（beforeAll 缓存 app），写进临时 app.js 走「已提取 app.js 输入」分支，",
+      "previous": "app.js 输入 → version 从 **app 正文的权威锚**解析，与 extract 对同一二进制解出的值一致。",
+      "next": "这条断言曾写作 `toBe('app')`——把「从文件名 basename 推 version」这个缺陷固化成了预期：对 `app.js` 推出字面 'app'，再被 outdirName 的 semver 校验拒掉，使 `unbun split <dir>/app.js`必然失败（本用例传了显式 outdir，绕过 outdirName，故当时没暴露）。回归见 test/cli-split-naming.test.mjs。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
@@ -9868,17 +10363,17 @@
     {
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "合理、抽样模块可被独立 oracle acorn 重解析、esm+cjs 两 kind 皆有），**绝不 byte-pin 专有文案**。",
-      "next": "临时目录用 mkdtempSync，afterAll 只清自己建的。",
+      "previous": "test/cli-split.test.mjs — split 子命令：把 app bundle 切成 per-module 文件 + index.json。",
+      "next": "真 claude 二进制纯读一次（顶层缓存 app），写进临时 app.js 走「已提取 app.js 输入」分支，split 到自建临时 outdir。断言结构 / 行为（index.count 自洽、落盘文件数 === count、每条记录字段合理、抽样模块可被独立 oracle acorn 重解析、esm+cjs 两 kind 皆有），**绝不 byte-pin 专有文案**。",
       "occurrence": 0,
       "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
+      "reason": "前一行以完整句结束，保留句末边界。"
     },
     {
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次。",
-      "next": "跳过的理由要说出来（同 test/split.test.mjs 的说明）：空 catch 会把真实回归吞成 skip。",
+      "previous": "真 claude 二进制纯读一次（顶层缓存 app），写进临时 app.js 走「已提取 app.js 输入」分支，split 到自建临时 outdir。断言结构 / 行为（index.count 自洽、落盘文件数 === count、每条记录字段合理、抽样模块可被独立 oracle acorn 重解析、esm+cjs 两 kind 皆有），**绝不 byte-pin 专有文案**。",
+      "next": "临时目录用 mkdtempSync，afterAll 只清自己建的。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
@@ -9887,7 +10382,7 @@
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
       "previous": "故下面走真机 app bundle 的用例按实际形态条件跳过；上面两个用合成 bundle 的用例与形态无关、恒可跑。",
-      "next": "形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次。",
+      "next": "形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次（不再用 beforeAll）。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
@@ -9895,20 +10390,83 @@
     {
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "真 claude 二进制纯读一次（beforeAll 缓存 app），写进临时 app.js 走「已提取 app.js 输入」分支，",
-      "next": "split 到自建临时 outdir。断言结构 / 行为（index.count 自洽、落盘文件数 === count、每条记录字段",
+      "previous": "形态判定必须在**注册期**完成（`test.skipIf` 注册时求值），故在顶层同步取一次（不再用 beforeAll）。",
+      "next": "跳过的理由要说出来（同 test/split.test.mjs 的说明）：空 catch 会把真实回归吞成 skip。",
       "occurrence": 0,
       "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
+      "reason": "前一行以完整句结束，保留句末边界。"
     },
     {
       "file": "test/cli-split.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "读 257MB binary + 权威切 ~19MB 一次，缓存 app 供各例复用（split 内部仍解析一次 ~19MB，可接受）。",
+      "previous": "跳过的理由要说出来（同 test/split.test.mjs 的说明）：空 catch 会把真实回归吞成 skip。",
+      "next": "同一次提取顺带留下 version：它是文末那条「version 取自 app 正文而非文件名」断言的独立 oracle，与 split 自己的解析互不借力。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "test/containers.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/containers.test.mjs — 容器层（ELF / PE32+ / Mach-O）解析与角色映射。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/containers.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "分层判据（spec §3.1）：容器层只回答「这个文件里的具名字节区间在哪」，**不认识 Bun 格式**——不认 trailer、不认 Offsets、不认 blob。所以这里全部用内存态合成容器（test/fixtures/containers.mjs），每条不变量配一个「只改一个字段」的定向 mutation 打红（正样本对照，防同源绿）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/containers.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "分层判据（spec §3.1）：容器层只回答「这个文件里的具名字节区间在哪」，**不认识 Bun 格式**——不认 trailer、不认 Offsets、不认 blob。所以这里全部用内存态合成容器（test/fixtures/containers.mjs），每条不变量配一个「只改一个字段」的定向 mutation 打红（正样本对照，防同源绿）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/containers.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "事实基线来自 spec §2 的只读实测：真实 claude.exe 2.1.233（PE32+，12 sections，两个同名 `__DATA,_`）与 Bun 1.3.14 从 Linux 交叉编译的四目标产物。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/containers.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "spec §2.2：SizeOfRawData 含 FileAlignment 零填充，VirtualSize 才是真载荷长度。",
+      "next": "真实 claude.exe 与 tiny 产物上 trailer 都精确结束于 rawPtr + VirtualSize。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/containers.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "spec §2.3：真实 claude.exe 的第 7、8 个 section 都叫 `__DATA,_`（8 字节截断撞名）。",
+      "next": "纯 map 会静默丢一个 —— 与 uniqueAssetName 当年那条「绝不静默覆盖」同类。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/containers.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "__bss / __common 是零填充：size 非零但文件里没有对应字节，offset 为 0。",
+      "next": "不标出来，下游会把它们当成文件区间去 slice。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     },
     {
       "file": "test/contract/schema.test.mjs",
@@ -9981,6 +10539,87 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/cross-format-e2e.test.mjs — 对**真实** Bun 交叉编译产物跑完整静态链路（opt-in）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "存在理由是防一类特定的假绿：test/containers.test.mjs 与 test/layout-formats.test.mjs 用的合成容器/合成 SFX 都由本仓库构造，与解析器同源——两边可能对同一个误解一起错、一起绿。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "存在理由是防一类特定的假绿：test/containers.test.mjs 与 test/layout-formats.test.mjs 用的合成容器/合成 SFX 都由本仓库构造，与解析器同源——两边可能对同一个误解一起错、一起绿。",
+      "next": "这里的输入由 Bun 自己产出，是独立的真相源。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "这里的输入由 Bun 自己产出，是独立的真相源。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "默认不跑：每个目标 60–100MB，且首次需联网拉对应目标的 Bun 运行时（约 20–40MB）。开启方式：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "默认不跑：每个目标 60–100MB，且首次需联网拉对应目标的 Bun 运行时（约 20–40MB）。开启方式：",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "UNBUN_CROSS_FIXTURES=1 bun test test/cross-format-e2e.test.mjs",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "UNBUN_CROSS_FIXTURES=1 bun test test/cross-format-e2e.test.mjs",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/cross-format-e2e.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "未开启时显式 skip（bun test 会如实列为 skipped），不假装绿。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     },
     {
       "file": "test/diff.test.mjs",
@@ -10395,6 +11034,15 @@
       "occurrence": 0,
       "category": "suppression",
       "reason": "adjacent code and comment occupy different syntactic lines; not a prose continuation"
+    },
+    {
+      "file": "test/extract.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "超时随目标体量走，不是随本机手感走：本用例要切入口 blob 再用真 esbuild 反 minify，而 live 二进制在 2.1.222→2.1.233 之间从 289MB 涨到 324MB。默认 5s 因此在干净检出上失效（单跑约 4.6s 本就勉强，全量并发下实测 5003ms / 5186ms 两次打红，体量涨上来后更是直接 8994ms），而它失败时报的是超时，看不出根因是体量增长。",
+      "next": "取 120s 而非刚好够用的值，与 split / cli-extract 这些同样「读整个二进制再跑 esbuild」的用例一致：这类用例的耗时由目标体量决定，不该每涨一次就回来改一次数字。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
     },
     {
       "file": "test/fixture-cache-evict.test.mjs",
@@ -11441,6 +12089,258 @@
       "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
     },
     {
+      "file": "test/fixtures/build-fixture.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "── 交叉编译 fixture（opt-in）──────────────────────────────────────────────────",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/build-fixture.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "Bun 能从任一主机为三种容器格式产出**真实** SFX（`--target=bun-{linux,windows,darwin}-…`）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/build-fixture.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "Bun 能从任一主机为三种容器格式产出**真实** SFX（`--target=bun-{linux,windows,darwin}-…`）。",
+      "next": "这是对「合成 fixture 与解析器同源、可能一起错、一起绿」的独立对冲：合成件由本仓库构造，真实产物由 Bun 构造，两者对不上就是真信号。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/fixtures/build-fixture.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "这是对「合成 fixture 与解析器同源、可能一起错、一起绿」的独立对冲：合成件由本仓库构造，真实产物由 Bun 构造，两者对不上就是真信号。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/build-fixture.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "代价：每个目标 60–100MB，且**首次**需联网拉对应目标的 Bun 运行时（约 20–40MB）。故默认不跑，由 UNBUN_CROSS_FIXTURES=1 显式开启（见 test/cross-format-e2e.test.mjs）。产物走与 mini 相同的内容寻址缓存，键含 target，跨 test-run 复用。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/build-fixture.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "代价：每个目标 60–100MB，且**首次**需联网拉对应目标的 Bun 运行时（约 20–40MB）。故默认不跑，由 UNBUN_CROSS_FIXTURES=1 显式开启（见 test/cross-format-e2e.test.mjs）。产物走与 mini 相同的内容寻址缓存，键含 target，跨 test-run 复用。",
+      "next": "bun 为 windows target 自动补 `.exe`；缓存的 binName 必须与实际产物名一致，否则每次都判未命中。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/fixtures/containers.mjs — 内存态合成 PE32+ / Mach-O 容器构造器。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "与 test/bun-binary.test.mjs 里的 `elfWithSections()` 同一路数：**在内存里现造**结构可控的容器 buffer，而不是往库里塞二进制 fixture。好处是每条不变量都能配一个「只改一个字段」的定向 mutation （正样本对照：先证明测试能打红，再信它的绿），且零仓库体积。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "与 test/bun-binary.test.mjs 里的 `elfWithSections()` 同一路数：**在内存里现造**结构可控的容器 buffer，而不是往库里塞二进制 fixture。好处是每条不变量都能配一个「只改一个字段」的定向 mutation （正样本对照：先证明测试能打红，再信它的绿），且零仓库体积。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "这里只造**容器外壳**——section 表、段头、名字。壳里装什么由调用方给（payload），容器层本来就不该认识 Bun 格式（spec §3.1）。需要真 `.bun` 载荷做端到端集成的，用本文件下方的 syntheticSfx（壳里装一个结构合法的 Bun module graph）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "── PE32+ ────────────────────────────────────────────────────────────────────",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "peWithSections({ sections, ... }) → Buffer",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "peWithSections({ sections, ... }) → Buffer",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "sections: [{ name, virtualSize, rawSize, rawPtr, virtualAddress, characteristics, body }]",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "sections: [{ name, virtualSize, rawSize, rawPtr, virtualAddress, characteristics, body }]",
+      "next": "name 超过 8 字节会被截断（**这是真实行为**：真实 claude.exe 里两个 section 都叫 `__DATA,_`，  正是 8 字节截断撞名；见 spec §2.3）。body 给了就写进 rawPtr 处。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "signature or code-shaped line precedes its prose explanation"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "name 超过 8 字节会被截断（**这是真实行为**：真实 claude.exe 里两个 section 都叫 `__DATA,_`，  正是 8 字节截断撞名；见 spec §2.3）。body 给了就写进 rawPtr 处。",
+      "next": "virtualSize 省略 → 等于 rawSize；显式给 0 → 落 0（用于验证「VirtualSize=0 时回落 SizeOfRawData」）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "── Mach-O 64 ────────────────────────────────────────────────────────────────",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "machoWithSegments({ segments, ... }) → Buffer",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "machoWithSegments({ segments, ... }) → Buffer",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "segments: [{ name, fileoff, filesize, sections: [{ name, offset, size, flags }] }]",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "segments: [{ name, fileoff, filesize, sections: [{ name, offset, size, flags }] }]",
+      "next": "section 的 segment 名自动取所属 segment 名（真实 Mach-O 里两者都存，且一致）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "signature or code-shaped line precedes its prose explanation"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "── 完整合成 SFX ─────────────────────────────────────────────────────────────",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "上面的构造器只造容器外壳。这里再往壳里装一个**结构合法的 Bun module graph**，产出可直接落盘、走完 readBinary → parseModuleGraph → extract/layout 全链路的合成 SFX。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "上面的构造器只造容器外壳。这里再往壳里装一个**结构合法的 Bun module graph**，产出可直接落盘、走完 readBinary → parseModuleGraph → extract/layout 全链路的合成 SFX。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "为什么值得造：真实交叉编译产物每个 60–100MB 且首次需联网下载目标运行时（见 P5 的 opt-in 路径）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "为什么值得造：真实交叉编译产物每个 60–100MB 且首次需联网下载目标运行时（见 P5 的 opt-in 路径）。",
+      "next": "合成 SFX 只有几 KB、离线、确定性，足以覆盖「三格式的 layout 分账与入口提取」这类集成不变量。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "合成 SFX 只有几 KB、离线、确定性，足以覆盖「三格式的 layout 分账与入口提取」这类集成不变量。",
+      "next": "它**不能**替代真实产物——合成件与解析器同源，故 P5 的真实交叉编译端到端是必要的独立对冲。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/fixtures/containers.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "组装 graph 区（记录/Offsets/trailer 全部相对区首，区首即 graph_base）。",
+      "next": "返回 { bytes, blobs }，blobs 是相对区首的偏移，调用方加上 section 起点即得绝对偏移。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "test/hook.test.mjs",
       "kind": "js-line-comment-break",
       "previous": "test/hook.test.mjs — 等长 loader-hook 打桩器（纯字节）正确性 + 守卫。",
@@ -11945,6 +12845,42 @@
       "reason": "previous physical line ends a complete sentence"
     },
     {
+      "file": "test/layout-formats.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/layout-formats.test.mjs — layout 分账在三种容器格式下的角色映射与恒等式。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/layout-formats.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "engine 的构成按格式不同（spec §3.3）：ELF 是 .text+.rodata，PE 是 .text+.rdata（**不是** .rodata）， Mach-O 是 __TEXT 下的 __text+__cstring+__const。写死 ELF 名字会让 PE 的 engine 一栏少算整个只读数据段。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/layout-formats.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "核心不变量：breakdown 各项之和**精确**等于文件大小。它在三格式下都必须成立，因为 otherSections 是余项（PE 尾部的 Authenticode/调试数据、Mach-O 的 __LINKEDIT 与签名都被它自然吸收）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/layout-formats.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "核心不变量：breakdown 各项之和**精确**等于文件大小。它在三格式下都必须成立，因为 otherSections 是余项（PE 尾部的 Authenticode/调试数据、Mach-O 的 __LINKEDIT 与签名都被它自然吸收）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
       "file": "test/layout.test.mjs",
       "kind": "js-line-comment-break",
       "previous": ".text+.rodata 引擎，exp ~77MB 级",
@@ -12381,6 +13317,78 @@
       "kind": "js-line-comment-break",
       "previous": "逐一致——mmap 与 pread 后端对下游是**可互换**的（下游零改动的前提）。",
       "next": "④ close() 丢弃映射引用：close 后 slice 抛「used after close」（映射页可被 GC 回收，Bun.mmap 无显式",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/module-graph-format-profile.test.mjs — 模块图自证的**按容器格式**取值。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "spec §2.4 / §2.5 的实测事实：Bun 内嵌资源的两处特征随**目标平台**分化，不随构建主机、也不是版本漂移。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "spec §2.4 / §2.5 的实测事实：Bun 内嵌资源的两处特征随**目标平台**分化，不随构建主机、也不是版本漂移。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "容器格式   bunfs 前缀        napi blob 头   elf        /$bunfs/          \\x7fELF   pe         B:/~BUN/          MZ                （真实 claude.exe 2.1.233 实测）   macho      /$bunfs/          \\xcf\\xfa\\xed\\xfe  （推断，无真实样本——见 roadmap macho-napi-head-evidence）",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "容器格式   bunfs 前缀        napi blob 头   elf        /$bunfs/          \\x7fELF   pe         B:/~BUN/          MZ                （真实 claude.exe 2.1.233 实测）   macho      /$bunfs/          \\xcf\\xfa\\xed\\xfe  （推断，无真实样本——见 roadmap macho-napi-head-evidence）",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "取**严格**映射而非三格式并集：docs/bun-sfx-format.md 已立的规矩是「显式拒绝而非放宽到模糊扫描」。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "取**严格**映射而非三格式并集：docs/bun-sfx-format.md 已立的规矩是「显式拒绝而非放宽到模糊扫描」。",
+      "next": "并集会让 PE 产物里冒出 ELF 前缀时静默通过，丢掉一次真实的格式漂移信号。下面每条都配反向用例。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/module-graph-format-profile.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "两条记录的合成模块图：#0 是入口（JS），#1 是非入口（loader 可指定）。",
+      "next": "必须两条——入口 blob 无论 loader 字节如何都强制走 JS 头检查，单条记录测不到 napi 分支。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
@@ -13835,6 +14843,51 @@
       "reason": "independent complete declaration, constraint, or labeled explanation"
     },
     {
+      "file": "test/rebuild-target.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "test/rebuild-target.test.mjs — rebuild 的 --target 透传（spec §3.7）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/rebuild-target.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "为什么需要：rebuild 现在无条件为**宿主平台**重打包。从 claude.exe 提取出 app 再 rebuild，在 Linux 上会静默产出一个 ELF——round-trip 语义断裂而没有任何提示。透传 --target 把这条故事补完整。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/rebuild-target.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "为什么需要：rebuild 现在无条件为**宿主平台**重打包。从 claude.exe 提取出 app 再 rebuild，在 Linux 上会静默产出一个 ELF——round-trip 语义断裂而没有任何提示。透传 --target 把这条故事补完整。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/rebuild-target.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "这里只测**命令构造与产物路径推断**（纯函数，离线、毫秒级）。真实交叉编译端到端属 opt-in 路径（首次需联网拉目标运行时），见 test/cross-format-e2e.test.mjs。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/rebuild-target.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "bun 对 windows target 会自动补 .exe：--outfile out 实际产出 out.exe。",
+      "next": "不认这条，chmod 与「产物在哪」的提示都会指向一个不存在的路径。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "test/rebuild.test.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
@@ -14274,6 +15327,42 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "上面那条只跑得到**宿主平台**的 fixture（Linux 上就是 ELF），而 bunfs 前缀随目标平台分化：PE 用 `B:/~BUN/`，不是 `/$bunfs/`。",
+      "next": "判据一旦写死 ELF 前缀，Windows 产物就走不到指路分支、退回泛泛的「no outer IIFE」——2026-09-02 的合并复核用真实 `bun-windows-x64 --splitting` 产物实测到过这个缺口。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "判据一旦写死 ELF 前缀，Windows 产物就走不到指路分支、退回泛泛的「no outer IIFE」——2026-09-02 的合并复核用真实 `bun-windows-x64 --splitting` 产物实测到过这个缺口。",
+      "next": "这里不再建 98MB 交叉编译产物：判据只吃入口源码字符串，合成 shim 就足以逐前缀钉住它，且与本机装什么、能不能交叉编译无关。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "负控：不带 `--splitting` 的**扁平** ESM bundle 是单体、自包含、没有任何 chunk。",
+      "next": "把它也判成 shim，会让使用者拿到一句「去读 <outdir>/js-modules/」而那里空无一物——指错路比不指路更糟。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "test/split.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "把它也判成 shim，会让使用者拿到一句「去读 <outdir>/js-modules/」而那里空无一物——指错路比不指路更糟。",
+      "next": "没有这条，上面的前缀并集可以靠「凡 ESM 皆判 shim」作弊通过。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "前一行以完整句结束，保留句末边界。"
     }
   ]
 }

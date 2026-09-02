@@ -5,8 +5,16 @@
 | 本文回答 | 各平台分别证明了什么，哪些 target mutation 被允许 |
 | 权威范围 | `contract/vectors/platform-writes-v1.json` 的当前能力投影 |
 | 不负责 | Store wire 细节、feature 站点文法、未来承诺 |
-| 最近核对 | 2026-08-06 |
+| 最近核对 | 2026-08-15 |
 | 核对依据 | 平台 vector、双侧 platform gate、contract tests |
+
+## 静态工具链与 write gate 是两件事
+
+本文全篇讲的是**补丁管理器的 production write gate**，即什么情况下允许修改一个 target binary。它与静态工具链的容器格式支持无关，两者不可互相推导。
+
+通用 Bun SFX 静态命令（`extract`、`assets`、`split`、`layout`、`diff`、`rebuild`）读取 ELF、PE32+ 和 Mach-O 三种容器格式，在任意宿主平台上都只读取目标文件、不执行它，因此不受本文的 gate 管理。在 Linux 上解析一个 Windows `claude.exe` 是纯读取操作，与「是否允许在 Windows 上写入 target」是完全不同的断言。
+
+反过来同样成立：静态工具链能读某个格式，**不构成**该平台 write gate 可以放开的证据。下表的 Windows 与 macOS 状态不因容器解析能力而改变。
 
 ## Gate 聚合规则
 
@@ -28,7 +36,7 @@ Gate fail closed，并在取 lock、建 baseline 或写 target 之前执行。�
 | Windows | Synthetic PE32+ structure/replay proven | 实现存在，平台 runtime 未验证 | Real Windows runtime not run | `disabled-pending-runtime` |
 | macOS | Thin Mach-O parser 和 synthetic signature normalization proven；真实 codesign equivalence not proven | 实现存在，平台 runtime 未验证 | Real macOS runtime not run | `disabled-not-proven` |
 
-“代码存在”与“平台启用”是不同断言。Windows/macOS 不能因为合成格式测试通过就开放真实写入。
+“代码存在”与“平台启用”是不同断言。Windows/macOS 不能因为合成格式测试通过就开放真实写入，也不能因为静态工具链可以读取该平台的容器格式就开放真实写入。
 
 ## Linux 边界
 

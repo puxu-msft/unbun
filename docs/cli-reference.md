@@ -28,9 +28,15 @@ uv run --directory python/cc-patch ccpatch <command>
 | `split [bin\|app.js] [outdir]` | 单体形态的二进制或 app 源 | `modules/*.js`、`index.json` | 否 |
 | `layout [bin] [outdir]` | Bun SFX | 人类表格、`layout.json` | 否 |
 | `diff <A> <B> [outdir]` | 两份 **split** index／目录 | `diff.json` | 否 |
-| `rebuild <appdir\|app.js> [out]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
+| `rebuild <appdir\|app.js> [out] [--target T]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
 
 未显式传 `bin` 时，Claude 专属工作流可回落到当前 `claude` 安装；自动化和安全审计应显式传入路径。
+
+静态命令接受 ELF、PE32+ 和 Mach-O 三种容器格式的 Bun SFX，按 magic 自动分派；三者均不匹配时报出实际 magic 与支持列表。Mach-O fat/universal 与 32 位输入被显式拒绝并提示先 `lipo -thin`。
+
+`rebuild` 缺省为宿主平台重打包。`--target <bun-target>`（如 `bun-windows-x64`、`bun-darwin-arm64`）透传给 `bun build --compile`，用于从 PE 或 Mach-O 产物提取后重打包回原平台；Bun 会为 windows target 自动补 `.exe`，命令输出报告的是实际产物路径。
+
+**`rebuild` 的适用域是「单体入口」，与容器格式正交。** 它只读 `app.js`，不消费 `js-modules/`；而下一节说的代码分割形态里 `app.js` 只是个 ESM shim，源码都在 chunk 里。所以「提取后重打包回原平台」这条链路目前只对单体形态成立，对代码分割形态会在 `bun build` 阶段以 `Could not resolve` 失败（fail-loud，不产出空壳）。稳定入口是 [`rebuild-code-split-round-trip`](roadmap.md#rebuild-code-split-round-trip)。
 
 ### 两种入口形态，决定了 extract 与 split 的分工
 

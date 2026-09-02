@@ -6,7 +6,7 @@
 
 ## 能力概览
 
-- 通用 Bun SFX：提取入口 bundle 和内嵌资产、按模块拆分、布局分账、结构 diff 和 rebuild。
+- 通用 Bun SFX：提取全部 JS 源码 blob（入口加所有代码分割 chunk）和内嵌资产、按模块拆分、布局分账、结构 diff 和 rebuild。读 ELF、PE32+ 和 Mach-O 三种容器格式，在任意宿主平台上均为只读解析。
 - Claude 只读内省：在临时副本上打等长 loader-hook 并运行受控 probe；live binary 保持只读。
 - 双实现补丁管理器：JavaScript/Bun `unbun cc` 与 Python `ccpatch` 独立实现同一 feature、shared store、transaction、CLI 和 TUI 契约。
 
