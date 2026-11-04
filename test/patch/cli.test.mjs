@@ -1,9 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
+
+// 本文件每个用例都起若干个 CLI 子进程（有的还在真实 PTY 里渲染 Ink），单跑 1.5–3s；干净 checkout 闸门的全量负载下先后有两个用例恰好在 5000ms 撞上默认超时，断言本身都没有失败。超时因此按整类给，而不是逐个追着补。
+setDefaultTimeout(30_000)
 
 const repositoryRoot = path.resolve(import.meta.dir, '../..')
 const cli = path.join(repositoryRoot, 'cli.mjs')

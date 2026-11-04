@@ -205,7 +205,8 @@ describe('Claude windowed probe', () => {
       expect(result.features['source-exec'], testCase.id).toEqual(fullStatus(claudeFeatureRegistry.get('source-exec'), full))
       expect(reader.closes, testCase.id).toBe(1)
     }
-  })
+  // 超时按工作量给：四个虚拟二进制合计约 390MB，每个都要物化成整块再对全部 feature 跑 full detect。2026-11-04 实测单跑 5.1–6.0s，改动前的实现同样约 5.3s，默认 5s 等于掷硬币，失败时只报超时、看不出根因。
+  }, 60_000)
 
   test('opens once, merges overlapping ranges globally, and exposes deterministic profile timing', () => {
     const bytes = Buffer.from('0123456789abcdefghijklmnopqrstuvwxyz', 'latin1')
