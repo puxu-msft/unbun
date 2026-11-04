@@ -184,11 +184,11 @@ def test_each_actual_site_declaration_is_bound_to_unsupported_detection():
             for entry in matching:
                 without_site[entry.offset : entry.offset + entry.length] = b"x" * entry.length
             unsupported = feature.detect(bytes(without_site)).state == "unsupported"
-            # Git 的 source-only anchor 位于可写 core 之后；破坏 core 会留下 anchor，代表“文法损坏”而非 optional absence，必须 fail closed。
+            # 锚点位于可写 core 之外时，破坏 core 会留下 anchor，代表「文法损坏」而非 optional absence，必须 fail closed。Git 的 source-only anchor 与 channels 的能力剥离条件都是这个形态。
             malformed_anchor_remains = (
                 feature.name == "worktree-admission"
                 and kind == "git-explicit-target"
-            )
+            ) or (feature.name == "channels" and kind == "cap-strip")
             assert unsupported is (essential or malformed_anchor_remains), (
                 f"{feature.name}:{kind}"
             )

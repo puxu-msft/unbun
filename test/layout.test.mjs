@@ -1,8 +1,6 @@
-// test/layout.test.mjs — layout 分解正确性：用 module-graph 精确 blob 边界 + ELF section 元数据把
-// 245MB 二进制拆成 { engine, bunAppJs, bunAssets, bunBytecodeAndMeta, otherSections }，各项字节+占比。
-// 全程静态纯读、不执行目标 binary；边界全来自 module-graph + ELF，**绝不对启发式可打印 run 做 latin1
-// 扫描**（Global Constraints / B1 教训）。断言结构 / 量级，不 byte-pin：复现 exp 结论量级（engine 大、
-// .bun 是大头、cli.js ~18MB、字节码是最大单块）。独立 oracle 复核 sum ≈ fileSize（不靠被测 breakdown 自证）。
+// test/layout.test.mjs — layout 分解正确性：用 module-graph 精确 blob 边界 + ELF section 元数据把 200MB+ 二进制拆成 { engine, bunAppJs, bunJsChunks, bunAssets, bunBytecodeAndMeta, otherSections }，各项字节加占比。
+// 全程静态纯读、不执行目标 binary；边界全来自 module-graph + ELF，**绝不对启发式可打印 run 做 latin1 扫描**（Global Constraints / B1 教训）。
+// 断言结构与量级，不 byte-pin：复现 exp 结论量级（engine 大、.bun 是大头、JS 源码总量可观、字节码是最大单块）。独立 oracle 复核 sum ≈ fileSize（不靠被测 breakdown 自证）。
 import { test, expect } from 'bun:test'
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -40,12 +38,15 @@ test('computeLayout：module-graph 精确边界分解 .bun + ELF section，各�
   expect(entry).toBeTruthy()
   const blobSum = blobs.reduce((a, b) => a + b.length, 0)
   const bytecodeOracle = sections['.bun'].size - blobSum
-  const assetsOracle = blobSum - entry.length
+  // js chunk oracle：**独立复刻**判据（非入口 + loader 属 JS 族），不 import lib 的 isJsModuleBlob —— 拿被测代码当 oracle 会让「判据本身写错」这一类回归静默通过。
+  const JS_LOADERS = ['js', 'jsx', 'ts', 'tsx']
+  const jsChunksOracle = blobs.reduce((a, b) => a + (!b.isEntry && JS_LOADERS.includes(b.loader) ? b.length : 0), 0)
+  const assetsOracle = blobSum - entry.length - jsChunksOracle
   const otherOracle = buf.length - engineOracle - sections['.bun'].size
 
-  // ── breakdown 五项 ─────────────────────────────────────────────────────────
+  // ── breakdown 六项 ─────────────────────────────────────────────────────────
   const bd = layout.breakdown
-  for (const k of ['engine', 'bunAppJs', 'bunAssets', 'bunBytecodeAndMeta', 'otherSections']) {
+  for (const k of ['engine', 'bunAppJs', 'bunJsChunks', 'bunAssets', 'bunBytecodeAndMeta', 'otherSections']) {
     expect(bd[k]).toBeTruthy()
     expect(typeof bd[k].bytes).toBe('number')
     expect(typeof bd[k].pct).toBe('number')
@@ -54,14 +55,18 @@ test('computeLayout：module-graph 精确边界分解 .bun + ELF section，各�
   // 各项字节 = 独立 oracle 值（module-graph 精确边界，非启发式）
   expect(bd.engine.bytes).toBe(engineOracle)
   expect(bd.bunAppJs.bytes).toBe(entry.length)
+  expect(bd.bunJsChunks.bytes).toBe(jsChunksOracle)
   expect(bd.bunAssets.bytes).toBe(assetsOracle)
   expect(bd.bunBytecodeAndMeta.bytes).toBe(bytecodeOracle)
   expect(bd.otherSections.bytes).toBe(otherOracle)
 
   // ── 契约核心断言：各项 >0、复现 exp 量级 ───────────────────────────────────
   expect(bd.engine.bytes).toBeGreaterThan(40 * MB)          // .text+.rodata 引擎，exp ~77MB 级
-  expect(bd.bunAppJs.bytes).toBeGreaterThan(5 * MB)         // app cli.js ~18MB（entry blob）
-  expect(bd.bunAssets.bytes).toBeGreaterThan(0)             // .node + mermaid + 辅助 js
+  // **JS 源码总量**（入口 + 代码分割 chunk）才是形态无关的那个量：单体形态下几乎全在 bunAppJs（2.1.214 约 18MB），代码分割形态下几乎全在 bunJsChunks（2.1.251 实测入口仅 19KB、chunk 合计 31.84MB）。
+  // 只断言 bunAppJs 会把「入口塌成 shim」误判成回归，只断言 bunJsChunks 又对旧版恒假。
+  expect(bd.bunAppJs.bytes + bd.bunJsChunks.bytes).toBeGreaterThan(5 * MB)
+  expect(bd.bunAppJs.bytes).toBeGreaterThan(0)              // 入口 blob 恒非空
+  expect(bd.bunAssets.bytes).toBeGreaterThan(0)             // .node + mermaid + md/txt 数据
   expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(0)    // JSC 字节码 + 元数据
   expect(bd.otherSections.bytes).toBeGreaterThanOrEqual(0)  // ELF 头 / 符号表 / 其余段（余量）
 
@@ -102,7 +107,7 @@ test('runLayout：写 layout.json 到 outdir、可解析、含关键字段、bre
     expect(typeof onDisk.engine).toBe('number')
     expect(onDisk.engine).toBeGreaterThan(0)
     expect(onDisk.breakdown).toBeTruthy()
-    for (const k of ['engine', 'bunAppJs', 'bunAssets', 'bunBytecodeAndMeta', 'otherSections']) {
+    for (const k of ['engine', 'bunAppJs', 'bunJsChunks', 'bunAssets', 'bunBytecodeAndMeta', 'otherSections']) {
       expect(typeof onDisk.breakdown[k].bytes).toBe('number')
       expect(typeof onDisk.breakdown[k].pct).toBe('number')
     }

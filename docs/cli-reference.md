@@ -23,14 +23,47 @@ uv run --directory python/cc-patch ccpatch <command>
 
 | 命令 | 输入 | 主要输出 | 执行目标二进制 |
 |---|---|---|---:|
-| `extract [bin] [outdir]` | Bun SFX | `app.js`、`app.pretty.js`、strings、manifest | 否 |
+| `extract [bin] [outdir] [--pretty]` | Bun SFX | `js-modules/`（全部 JS 源码）、`app.js`、`app.pretty.js`、strings、manifest | 否 |
 | `assets [bin] [outdir]` | Bun SFX | 非入口 blob | 否 |
-| `split [bin\|app.js] [outdir]` | 二进制或 app 源 | `modules/*.js`、`index.json` | 否 |
+| `split [bin\|app.js] [outdir]` | 单体形态的二进制或 app 源 | `modules/*.js`、`index.json` | 否 |
 | `layout [bin] [outdir]` | Bun SFX | 人类表格、`layout.json` | 否 |
-| `diff <A> <B> [outdir]` | 两份 split index／目录 | `diff.json` | 否 |
-| `rebuild <appdir\|app.js> [out]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
+| `diff <A> <B> [outdir]` | 两份 **split** index／目录 | `diff.json` | 否 |
+| `rebuild <appdir\|app.js> [out] [--target T]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
 
 未显式传 `bin` 时，Claude 专属工作流可回落到当前 `claude` 安装；自动化和安全审计应显式传入路径。
+
+静态命令接受 ELF、PE32+ 和 Mach-O 三种容器格式的 Bun SFX，按 magic 自动分派；三者均不匹配时报出实际 magic 与支持列表。Mach-O fat/universal 与 32 位输入被显式拒绝并提示先 `lipo -thin`。
+
+`rebuild` 缺省为宿主平台重打包。`--target <bun-target>`（如 `bun-windows-x64`、`bun-darwin-arm64`）透传给 `bun build --compile`，用于从 PE 或 Mach-O 产物提取后重打包回原平台；Bun 会为 windows target 自动补 `.exe`，命令输出报告的是实际产物路径。
+
+**`rebuild` 的适用域是「单体入口」，与容器格式正交。** 它只读 `app.js`，不消费 `js-modules/`；而下一节说的代码分割形态里 `app.js` 只是个 ESM shim，源码都在 chunk 里。所以「提取后重打包回原平台」这条链路目前只对单体形态成立，对代码分割形态会在 `bun build` 阶段以 `Could not resolve` 失败（fail-loud，不产出空壳）。稳定入口是 [`rebuild-code-split-round-trip`](roadmap.md#rebuild-code-split-round-trip)。
+
+### 两种入口形态，决定了 extract 与 split 的分工
+
+Bun SFX 的入口 blob 有两种形态，`unbun` 对二者的处理方式不同：
+
+- **单体形态**：入口 blob 自身就是整个应用（一个 `@bun-cjs` 外层 IIFE，claude ≤2.1.217 约 18MB）。模块边界藏在 bundle 内部的 wrapper 里，靠 `split` 做 AST 切分才能取出。
+- **代码分割形态**：入口 blob 塌成一个约 19KB 的 ESM shim，只做 `import("/$bunfs/root/chunk-<hash>.js")`；应用源码摊在上千个独立 chunk blob 里（claude 2.1.247 起，2.1.251 实测 1795 个、合计 31.86MB）。模块边界就是 blob 边界，无需也无法再做 AST 切分。
+
+`extract` 覆盖**两种形态**：它取出全部 JS 源码 blob（入口加所有 chunk）写进 `<outdir>/js-modules/`，并附一份 `index.json` 记录每个模块的 `$bunfs` 名、权威 offset/length 与内容哈希。`app.js` 与 `app.pretty.js` 保留为入口视图。
+
+`split` 只对**单体形态**有意义。对代码分割形态的入口，它会明确拒绝并把你指向 `extract`，而不是产出一份空结果。
+
+`--pretty` 会额外把每个模块反 minify 到 `<outdir>/js-modules-pretty/`。默认关闭：真机 31.86MB 源码全量美化既慢又让产物翻倍，而定位和 grep 并不需要它。
+
+### 两种 index.json 不可互换
+
+`extract` 与 `split` 都会产出 `index.json`，但记录的东西不同，**不能互相替代**：
+
+| | `split` 的 `modules/index.json` | `extract` 的 `js-modules/index.json` |
+|---|---|---|
+| `kind` | `split-ast` | `js-blobs` |
+| 一条记录 = | bundle 内的一个 AST wrapper | 一个 module-graph blob |
+| 身份字段 | `handle` / `hash` | `name` / `sha256` |
+
+`diff` 只消费 `split-ast`（它按 AST handle 配对模块）。喂进 `js-blobs` 的 index 会被**明确拒绝**并提示原因，而不是产出一份看起来正常的空 diff。缺 `kind` 字段的旧 split 产物按 `split-ast` 处理。
+
+两条命令的产物目录也刻意不同名（`modules/` 与 `js-modules/`），否则对同一个二进制的默认落点会逐字相同、互相覆盖。
 
 ## Claude 只读内省命令
 

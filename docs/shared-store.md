@@ -85,6 +85,8 @@ ELF 与 PE v1 不做签名归一化。Mach-O 解析 `LC_CODE_SIGNATURE` 和 `__L
 
 若当前 variant 无法完整观察或重放任一 substate，lineage 不可证明，写路径拒绝。
 
+这条约束落在**生产前置**上，不是要求每个底层 `replay_substates` 各自重复一遍 detect。承担它的是两处：baseline 建立与读取时逐 feature 要求 clean（JS `manifests.mjs` 的 `statesEqual(manifest.states, cleanStates())`、Python `_validate_clean_baseline()`），因此一个任意 feature 报 unsupported 的 build 进不了 lineage；写路径逐 feature 走 `apply`，它在修改任何字节前拒绝。底层 replay 自己只负责站点身份绑定：desired 与 current 的 `<feature>:<kind>:<index>` 与 absent 占位必须逐项对齐，对不齐即 `substate_unreplayable`。
+
 ## Named Snapshot
 
 ```text
@@ -114,6 +116,14 @@ Manifest 是激活点。普通 save no-clobber；`--force` 先写新 blob，再�
 9. 失败时原子恢复 entry bytes；rollback 失败返回 `rollback_failed`，不能报告成功。
 
 平台 gate 在取 lock、建 baseline 和写 target 之前执行。它只保护 target binary mutation；store-only 操作不在其范围。
+
+### 已知边界：第 7 步不是 compare-and-swap
+
+第 7 步重读 binary 并与 entry 字节比对，只把 TOCTOU 窗口缩到最小，**并没有把它关上**：比对与第 8 步的 `os.replace`／`rename` 之间仍有窗口，外部 writer 在这个窗口里换入的新 build 会被本次结果静默覆盖，而且不会留下任何副本——rollback 只能用内存里的 entry bytes 复原，那是被换掉之前的那一份。
+
+cooperative lock 不缩小这个窗口：它串行化的是本工具自身的进程，不约束 Claude Code 的自动 updater。
+
+这是**本机单用户、协作式**威胁模型下已被接受的残余风险，不是尚未发现的缺陷。要关上它需要目标保留式原子安装（Linux `renameat2(RENAME_EXCHANGE)`、macOS `renamex_np`、Windows `ReplaceFileW` backup name），该方案连同 durable transaction journal 一并未采纳，理由与观察终点见 [`write-transaction-heavy-robustness`](roadmap.md#write-transaction-heavy-robustness)。
 
 ## Temp 与 Quarantine
 

@@ -1,6 +1,6 @@
 // exp/probe-module-graph.mjs — 逆 Bun StandaloneModuleGraph（仅投研 / provenance）。
 //
-// 结论沉淀在 docs/FINDINGS-phase0.md，本脚本是复现证据的可执行探针：
+// 结论沉淀在 docs/bun-sfx-format.md，本脚本是复现证据的可执行探针：
 //   cd tools/unbun && bun exp/probe-module-graph.mjs [binary]
 //   bun exp/probe-module-graph.mjs /home/xp/.local/share/claude/versions/2.1.201  # 跨版本核验
 //

@@ -12,6 +12,8 @@ def find_matching_brace(text: str, open_idx: int) -> int | None:
     """从 open_idx 处的 ``{`` 出发做花括号配对，跳过字符串 / 模板串 / 注释。
 
     返回匹配 ``}`` 的索引；找不到返回 None。
+
+    **只用于花括号**。它不认识正则字面量，因此对圆括号不可靠——`/[))x]/` 里的 `)` 会被当成真闭合。cap-strip 条件的配对另有 ``channels._condition_close``，靠把 ``/`` 逐出字母表来消除这一整类歧义。
     """
     if open_idx < 0 or open_idx >= len(text) or text[open_idx] != "{":
         return None

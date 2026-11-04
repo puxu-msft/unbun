@@ -205,3 +205,77 @@ test('runDiff：直接给 index.json 路径也可（不止目录）', () => {
   expect(diff.summary.renamed).toBe(1)
   expect(diff.summary.changed).toBe(1)
 })
+
+// 拿错 index 必须**大声拒绝**，不能给出沉默的错误答案（2026-08-31 评审 F1）。
+// 这条不变式的由来：extract 也产 index.json，字段是 name/sha256/length。
+// 没有这道门时，`allHaveHash()` 找不到 `hash` 就回落 (kind,bytes) 指纹，而这两个字段在 extract 的记录里都不存在，于是每条记录的指纹都是字符串 "undefined:undefined"，全部配成 unchanged —— 两个内容完全不同的二进制被报成「全都没变」，退出码 0。
+// 非空自证：删掉 runDiff 里的 assertSplitIndex，下面第一条断言立刻转红（它会变成一次成功的、全 unchanged 的 diff）。
+test('runDiff：喂进 extract 的 js-blobs index → fail-loud，并指出该拿什么', () => {
+  const jsBlobsIndex = {
+    kind: 'js-blobs',
+    version: '1.0.0',
+    count: 2,
+    totalBytes: 20,
+    modules: [
+      { index: 0, name: '/$bunfs/root/cli.js', file: 'cli.js', offset: 0, length: 10, loader: 'js', isEntry: true, sha256: 'aaaaaaaaaaaaaaaa' },
+      { index: 1, name: '/$bunfs/root/chunk-x.js', file: 'chunk-x.js', offset: 10, length: 10, loader: 'js', isEntry: false, sha256: 'bbbbbbbbbbbbbbbb' },
+    ],
+  }
+  const dirA = writeSplitDir('unbun-diffkindA-', jsBlobsIndex)
+  const dirB = writeSplitDir('unbun-diffkindB-', jsBlobsIndex)
+  const out = mkdtempSync(join(tmpdir(), 'unbun-diffkindout-'))
+  created.push(out)
+
+  expect(() => runDiff({ a: dirA, b: dirB, outdir: out })).toThrow(/js-blobs index/)
+  expect(() => runDiff({ a: dirA, b: dirB, outdir: out })).toThrow(/not a split index/)
+  // 拒绝要发生在写盘之前：不能留下一份内容错误的 diff.json。
+  expect(existsSync(join(out, 'diff.json'))).toBe(false)
+})
+
+test('runDiff：未知 kind 也拒绝；缺 kind 的老 split 产物照旧放行（向后兼容）', () => {
+  const out = mkdtempSync(join(tmpdir(), 'unbun-diffkind2-'))
+  created.push(out)
+
+  const weird = writeSplitDir('unbun-diffweird-', { ...indexA, kind: 'something-else' })
+  expect(() => runDiff({ a: weird, b: weird, outdir: out })).toThrow(/unknown index kind/)
+
+  // indexA / indexB 是本文件里既有的 fixture，都不带 kind 字段 —— 代表 2026-08-31 之前的 split 产物。
+  const dirA = writeSplitDir('unbun-diffcompatA-', indexA)
+  const dirB = writeSplitDir('unbun-diffcompatB-', indexB)
+  const { diff } = runDiff({ a: dirA, b: dirB, outdir: out })
+  expect(diff.summary.renamed).toBe(1)
+})
+
+// 复核（2026-08-31）指出的默认升级路径：`kind` 是后加的字段，而在它之前有一版 extract 恰好把**无 kind 的 js-blobs index** 写在 `<outdir>/modules/index.json` —— 正是 resolveIndexPath 补出来的那个路径。
+// 只按「缺 kind 就当 split-ast」放行，那一版留在磁盘上的产物会原样复现「全都没变、exit 0」。
+// 非空自证：把 assertSplitIndex 的结构判据退回 `?? INDEX_KIND_SPLIT_AST`，本用例立刻转红。
+test('runDiff：无 kind 但记录没有 handle（旧版 extract 产物）→ 仍然 fail-loud', () => {
+  const legacyJsBlobs = {
+    // 没有 kind 字段，正是改名与 kind 落地之前那一版 extract 写出来的形状。
+    version: '2.1.251',
+    count: 2,
+    totalBytes: 20,
+    modules: [
+      { index: 0, name: '/$bunfs/root/cli', file: 'cli', offset: 0, length: 10, loader: 'js', isEntry: true, sha256: 'aaaaaaaaaaaaaaaa' },
+      { index: 1, name: '/$bunfs/root/chunk-x.js', file: 'chunk-x.js', offset: 10, length: 10, loader: 'js', isEntry: false, sha256: 'bbbbbbbbbbbbbbbb' },
+    ],
+  }
+  const dirA = writeSplitDir('unbun-difflegacyA-', legacyJsBlobs)
+  const dirB = writeSplitDir('unbun-difflegacyB-', legacyJsBlobs)
+  const out = mkdtempSync(join(tmpdir(), 'unbun-difflegacyout-'))
+  created.push(out)
+
+  expect(() => runDiff({ a: dirA, b: dirB, outdir: out })).toThrow(/no index kind/)
+  expect(() => runDiff({ a: dirA, b: dirB, outdir: out })).toThrow(/'handle'/)
+  expect(existsSync(join(out, 'diff.json'))).toBe(false)
+})
+
+// R4（复核第二轮，既有缺口）：`modules` 不是数组时，diff 会拿到空集、给出一份「全零」的 diff 并退出 0。
+// 与 js-blobs 那条同类（沉默的错误答案），一并堵住。
+test('runDiff：index 没有 modules 数组 → fail-loud，而不是给出全零 diff', () => {
+  const broken = writeSplitDir('unbun-diffbroken-', { kind: 'split-ast', version: 'x', count: 0 })
+  const out = mkdtempSync(join(tmpdir(), 'unbun-diffbrokenout-'))
+  created.push(out)
+  expect(() => runDiff({ a: broken, b: broken, outdir: out })).toThrow(/no 'modules' array/)
+  expect(existsSync(join(out, 'diff.json'))).toBe(false)
+})

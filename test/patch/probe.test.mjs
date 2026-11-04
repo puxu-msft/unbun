@@ -355,6 +355,31 @@ describe('Claude windowed probe', () => {
     expect(windowed).not.toBeNull()
   })
 
+  // 候选窗是从**已成功解析的站点**生成的，而「锚点在而条件读不懂」不产生站点。于是一个离其余站点足够远的 malformed 锚点连同它的 unsupported 信号一起被投影掉：full detect 报 unsupported，走候选窗的生产路径报 clean——生产 status 的 fail-closed 声称因此不成立，而 Python 侧（把该锚点列进了 discovery anchors）报 unsupported，两个实现在同一份合法输入上直接分歧。
+  test('reports the same unsupported grammar drift as full detection when the bad anchor is far from every site', () => {
+    const compact = channelsCase(channelsInput.decision_clean)
+    const malformed = Buffer.from(`;${channelsInput.cap_strip_unparsable.regex_char_class}`, 'latin1')
+    // 间距必须大于候选半径，否则真实站点的候选窗会顺带盖住它，这条就退化成一次普通探测。
+    const gap = Buffer.alloc(30_000, 0x78)
+    const bytes = Buffer.concat([compact, gap, malformed])
+    const channels = claudeFeatureRegistry.get('channels')
+
+    const full = fullStatus(channels, bytes)
+    // 鉴别力正控：full detect 必须真的看到这次漂移，否则「两者相等」只是两个 clean 相等。
+    expect(full.state).toBe('unsupported')
+    expect(full.detail_codes).toEqual(['channels_cap_strip_unparsable'])
+
+    const result = probeClaudeBinary('/virtual/far-malformed-anchor', {
+      features: [channels],
+      openReader: () => spyReader(bytes),
+      now: fixedClock([0, 1, 2, 3]),
+    })
+    expect(result.features.channels).toEqual(full)
+    // 诊断哨兵只用于把候选窗拉到那个锚点上，不得泄漏成对外 substate。
+    expect(result.features.channels.substates.map((substate) => substate.id))
+      .toEqual(['channels:decision:0', 'channels:feature-flag:0', 'channels:permissions:0', 'channels:cap-strip:0'])
+  })
+
   test('falls back when candidates are incomplete and shares one full read across features', () => {
     const bytes = Buffer.from('0123456789abcdefghijklmnopqrstuvwxyz', 'latin1')
     const reader = spyReader(bytes)
