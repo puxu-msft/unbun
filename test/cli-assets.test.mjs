@@ -65,10 +65,11 @@ test('assets：切非入口 blob 落盘（≥2 文件、≥2 ELF、字节自证�
   // ≥2 个资产以 ELF magic 开头（那俩 .node）——资产 blob 用 magic 头自证
   expect(elfCount).toBeGreaterThanOrEqual(2)
 
-  // 具名 basename 命中：活二进制含 image-processor.node / audio-capture.node
+  // 具名 basename 命中：每个 napi 原生模块都以其内联名落盘。名单取自独立 oracle，不写死某一版的模块名——2.1.314 起活二进制已不再内嵌 image-processor.node，写死的名字只会让这条断言随上游增删模块变红，而它要守的「按 basename 命名」与此无关。
   const names = assets.map((a) => a.file)
-  expect(names).toContain('image-processor.node')
-  expect(names).toContain('audio-capture.node')
+  const napiNames = nonEntry.filter((b) => String(b.loader).startsWith('napi') && b.name).map((b) => basename(b.name))
+  expect(napiNames.length).toBeGreaterThanOrEqual(2)
+  for (const name of napiNames) expect(names).toContain(name)
 
   // FINDINGS P0-e：无内嵌 sourcemap → 资产集不含 sourcemap.json（反向断言，防未来误造）
   expect(names).not.toContain('sourcemap.json')

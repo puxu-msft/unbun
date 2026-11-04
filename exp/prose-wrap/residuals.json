@@ -12928,15 +12928,6 @@
     {
       "file": "test/layout.test.mjs",
       "kind": "js-line-comment-break",
-      "previous": "ELF 头 / 符号表 / 其余段（余量）",
-      "next": ".bun 是大头：字节码块是最大单项，且 .bun 派生总量 > 引擎",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
-    },
-    {
-      "file": "test/layout.test.mjs",
-      "kind": "js-line-comment-break",
       "previous": "outdirName 命名 + 写盘 layout.json），无烟测则「computeLayout 对但 runLayout 接线/写盘坏了」不被发现。",
       "next": "跑 runLayout 到临时 outdir（mkdtempSync），断言 layout.json 写出、可解析、含 breakdown/engine/fileSize",
       "occurrence": 0,
@@ -12978,6 +12969,24 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
+    },
+    {
+      "file": "test/layout.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": ".bun 是大头：.bun 派生总量 > 引擎，字节码块是 .bun 内的最大单项。",
+      "next": "不再断言「字节码 > 引擎」：2.1.318 实测字节码 124.85MB、引擎 137.27MB，二者谁大随上游版本浮动，不是结构事实。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/layout.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "ELF 头 / 符号表 / 其余段（余量）",
+      "next": ".bun 是大头：.bun 派生总量 > 引擎，字节码块是 .bun 内的最大单项。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
     },
     {
       "file": "test/loader-aware-headsniff.test.mjs",

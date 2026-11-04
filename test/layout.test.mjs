@@ -70,9 +70,10 @@ test('computeLayout：module-graph 精确边界分解 .bun + ELF section，各�
   expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(0)    // JSC 字节码 + 元数据
   expect(bd.otherSections.bytes).toBeGreaterThanOrEqual(0)  // ELF 头 / 符号表 / 其余段（余量）
 
-  // .bun 是大头：字节码块是最大单项，且 .bun 派生总量 > 引擎
-  expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(bd.engine.bytes)
-  expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(bd.bunAppJs.bytes)
+  // .bun 是大头：.bun 派生总量 > 引擎，字节码块是 .bun 内的最大单项。
+  // 不再断言「字节码 > 引擎」：2.1.318 实测字节码 124.85MB、引擎 137.27MB，二者谁大随上游版本浮动，不是结构事实。
+  expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(bd.bunAppJs.bytes + bd.bunJsChunks.bytes)
+  expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(bd.bunAssets.bytes)
   expect(sections['.bun'].size).toBeGreaterThan(engineOracle)
 
   // ── 和 ≈ fileSize（±段对齐 / 未归类余量，容 5%）──────────────────────────────
