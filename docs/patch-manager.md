@@ -5,7 +5,7 @@
 | 本文回答 | JavaScript 与 Python 补丁器如何独立实现同一产品行为 |
 | 权威范围 | Feature、probe、依赖、transaction、CLI/TUI 边界和互操作不变量 |
 | 不负责 | Shared store 字段定义、平台证据细节、历史实施流水 |
-| 最近核对 | 2026-08-08 |
+| 最近核对 | 2026-11-04 |
 | 核对依据 | `lib/patch/`、`python/cc-patch/src/cc_patch/`、`contract/`、`test/interop/` |
 
 ## 两套第一等实现
@@ -21,18 +21,24 @@
 
 | Feature | 作用 | 依赖 | 可逆性 |
 |---|---|---|---:|
-| `source-exec` | 等长切换 Bun source marker | 无 | 是 |
+| `source-exec` | 把模块记录的 bytecode length 置 0，让 Bun 执行内嵌源码；同时翻转 `@bytecode` 标记 | 无 | 是 |
 | `agent-model` | 把受审计 model enum core 等长替换为 `string()` | 无 | 是 |
 | `channels` | 保留 capability check，解除后续注册门禁 | `source-exec` | 否 |
 | `session-gc` | 停止 retention cutoff 和其它会话 image-cache 清理 | 无 | 是 |
 | `draft-retention` | 停止草稿 sweep 并解除读取 TTL | 无 | 是 |
 | `worktree-admission` | 允许进入同仓库Git登记worktree、规范化空可选name，并中和worktree隔离会话对Bash内git命令的拒绝闸门 | `source-exec` | 是 |
 
-`source-exec` 翻的是 bundle 头部注释里的 `@bytecode` ↔ `@source__` 标记（两者等长），它决定 Bun 执行的是内嵌字节码还是内嵌源码。**任何依赖源码级改写的 feature 都必须先把它翻过来**——默认走字节码时，对源码的修改根本不参与执行，于是补丁「打上了却不生效」。机制与三条实证见 [Bun SFX 格式](bun-sfx-format.md#源码与字节码标记)。
+`source-exec`（semantics v2）有两类站点：`tag` 是 bundle 头部注释里的 `@bytecode` ↔ `@source__`（essential），`bytecode` 是每条带 bytecode origin path 的模块记录里的 u32 length 字段。Bun v1.4.x 起决定执行源码还是 bytecode 的是后者：length 为 0 时不加载 bytecode。只翻 tag 在当前 build 上没有任何运行时效果，2.1.318 临时副本对照见 [Bun SFX 格式](bun-sfx-format.md#源码与字节码谁决定执行哪一份)。**在 Bun v1.4.x build 上，任何源码级改写都只有在 source-exec 打上之后才生效**——否则字节写入成功，运行时照旧执行原 bytecode。
+
+`bytecode` 站点的 clean 值是 `payload_end - offset`：linked bytecode payload 布局下 Bun 正是这样序列化记录的，所以置 0 能逐字节还原，feature 仍可逆。没有 linked payload 的布局里 length 是各自的精确长度，置 0 会丢信息，这种布局报 `source_exec_bytecode_layout_unaudited` 并拒绝写入；trailer 在而结构读不懂报 `source_exec_module_graph_unparsable`；记录值既不是 clean 值也不是 0 报 `source_exec_bytecode_record_unaudited`。完全没有 Bun trailer 的输入（合成语料、非 SFX）没有 bytecode 站点，该 kind 因此声明为非 essential；只要 trailer 在，上述三种情形一律 fail closed，不会退化成「只剩 tag」。v1 留下的补丁（tag 已翻、记录未动）在当前 build 上报 `mixed`，这是如实的观测。
+
+bytecode 站点只有在同一个窗里同时看到记录表、可选记录链与 trailer 时才能判定，而按 ±8,000 切出的候选窗会把它们拆散。JS 侧 `observe_raw_sites` 因此发出一条从记录表起点覆盖到 trailer 末尾的 graph 哨兵，使候选窗必然装下整个结构，哨兵不进入对外 substate；Python 侧不重建候选窗，直接给整段结构开一个 discovery 窗。2.1.318 上这段结构约 187KB。
+
+打上 source-exec 后全部模块改由运行期解析，2.1.318 的 `--help` 启动从约 0.2s 变为约 0.9s。
 
 `worktree-admission`当前有6个essential sites与1个optional `git-explicit-target` site。Claude 2.1.214不存在该Git guard，因此合法状态为optional absent；2.1.217及之后各版本present。
 
-> **当前限制（2026-08-31 实测）**：在 2.1.247 起的已装 build（2.1.247／2.1.250／2.1.251）上，`draft-retention` 与 `worktree-admission` 双双探测为 `unsupported`，`worktree-admission` 的站点普查为空；`channels:cap-strip` 这个 best-effort 站点也已消失，因此 `channels` 仍报 clean。上表描述的是这些 feature 的**设计形态**，不是它们在最新 build 上的当前可用性——在这三个 build 上它们无法应用。JS 与 Python 两侧的跨版本 gate 因此各自持续变红（JS 三条、Python 两条），那是它们在正常工作。稳定入口是 [`upstream-2-1-247-feature-regrammar`](roadmap.md#upstream-2-1-247-feature-regrammar)。
+> **当前限制（2026-11-04 实测）**：在已装 2.1.314／2.1.316／2.1.318 上，`source-exec`、`channels` 与 `session-gc` 为 clean，`agent-model`、`draft-retention` 与 `worktree-admission` 为 `unsupported`。后两者自 2.1.247 起如此，`worktree-admission` 的站点普查为空，`channels:cap-strip` 这个 best-effort 站点同期消失而 `channels` 仍报 clean，稳定入口是 [`upstream-2-1-247-feature-regrammar`](roadmap.md#upstream-2-1-247-feature-regrammar)。`agent-model` 是 2.1.314 起的新回归：上游把 enum 数组提升成另一个 chunk 里的常量，schema 变为 `model:B(cFi).optional()`，入口是 [`agent-model-hoisted-enum`](roadmap.md#agent-model-hoisted-enum)。上表描述的是这些 feature 的**设计形态**，不是它们在最新 build 上的当前可用性。JS 与 Python 两侧的跨版本 gate 因此各自持续变红（JS 三条、Python 两条），那是它们在正常工作。
 
 `channels`有2个essential sites（`decision`、`feature-flag`）与2个best-effort sites（`permissions`、`cap-strip`）。`cap-strip`把能力剥离条件里的第一个析取分隔符等长翻成`&&`：因为`&&`优先级高于`||`，且`feature-flag`已被翻开，该条件塌缩为只剩era子句。也就是说它解除的是pluginSource门，而era门按与决策函数一致的设计**保留**——决策侧同样把capability与era当作受审计硬前置，不予移除。
 
@@ -87,7 +93,7 @@ Windowed probe 是性能路径，不是近似语义：
 
 Apply 自动加入依赖并按 registry 的确定性拓扑顺序 replay。移除仍被启用 feature 依赖的基础 feature 时拒绝，不隐式级联。TUI 和 CLI 只提交最终 target set；transaction 层统一解析依赖、baseline 和写入。
 
-`agent-model -> source-exec` 已被真实临时副本 runtime oracle 证伪。`channels -> source-exec` 仍按保守 contract 保留，必要性尚未获得同等级独立行为证据。
+`agent-model -> source-exec` 曾被真实临时副本 runtime oracle 证伪，但那是旧 Bun 的事实：彼时改源码会让 bytecode 失效、自然回落到源码。Bun v1.4.x build 上任何源码改写都要靠 source-exec 才生效，因此 `agent-model`、`session-gc` 与 `draft-retention` 的「无依赖」声明对当前 build 不成立：单独打上它们时字节写入成功、运行时行为不变。是否把依赖改成静态必需见 [`bun-1-4-source-dependency`](roadmap.md#bun-1-4-source-dependency)。`channels -> source-exec` 与 `worktree-admission -> source-exec` 照旧保留，在当前 build 上它们是必要的。
 
 ## Transaction 边界
 
@@ -157,12 +163,14 @@ CLI/TUI 不直接操作 store 或 binary bytes。
 
 ## 待改进事项
 
-- `channels -> source-exec` 的必要性需要独立 channel 行为 oracle。
+- `agent-model` 在 2.1.314 起的 build 上不受支持：enum 提升为跨 chunk 常量后，6 字节的 clean core 容不下一个能自证还原的等长 patched 形态。
+- Bun v1.4.x build 上 `agent-model`、`session-gc` 与 `draft-retention` 单独打上不生效，静态依赖图未表达这一点。
+- 旧 Bun build 上 `channels -> source-exec` 的必要性仍缺独立 channel 行为 oracle；当前 build 上它是必要的。
 - Windows 和 macOS production write gate 等待平台证据。
 - 完整真实大小 clean build 的双实现交替 smoke 尚未成为常规 deterministic gate。
 - 尾窗假设的余量正在收窄，见上文 [Probe 不变量](#probe-不变量)。
 
-稳定入口分别为 [`channels-source-exec-dependency`](roadmap.md#channels-source-exec-dependency)、[`platform-windows-runtime`](roadmap.md#platform-windows-runtime)、[`platform-macos-codesign`](roadmap.md#platform-macos-codesign)、[`real-size-alternating-smoke`](roadmap.md#real-size-alternating-smoke) 和 [`probe-tail-window-margin`](roadmap.md#probe-tail-window-margin)。
+稳定入口分别为 [`agent-model-hoisted-enum`](roadmap.md#agent-model-hoisted-enum)、[`bun-1-4-source-dependency`](roadmap.md#bun-1-4-source-dependency)、[`channels-source-exec-dependency`](roadmap.md#channels-source-exec-dependency)、[`platform-windows-runtime`](roadmap.md#platform-windows-runtime)、[`platform-macos-codesign`](roadmap.md#platform-macos-codesign)、[`real-size-alternating-smoke`](roadmap.md#real-size-alternating-smoke) 和 [`probe-tail-window-margin`](roadmap.md#probe-tail-window-margin)。
 
 ## 相关文档
 

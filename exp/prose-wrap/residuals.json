@@ -15696,6 +15696,105 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "Runtime oracle: does a source edit take effect in a temporary Claude copy, with and without source-exec?",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Each variant is a temporary copy of the target binary with two equal-length source edits: the `--version` suffix in the entry module and the `--help` description in a code-split chunk. The copies run inside the bubblewrap barrier from `exp/session-gc-runtime/sandbox.py`; the real binary is only read.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "Each variant is a temporary copy of the target binary with two equal-length source edits: the `--version` suffix in the entry module and the `--help` description in a code-split chunk. The copies run inside the bubblewrap barrier from `exp/session-gc-runtime/sandbox.py`; the real binary is only read.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Variants:",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "Variants:",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "- `edit-only`: source edits, bytecode untouched.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "- `edit-only`: source edits, bytecode untouched.",
+      "next": "- `edit+tags`: source edits plus every `// @bun @bytecode` flipped to `@source__` (source-exec semantics v1).",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "- `edit+tags`: source edits plus every `// @bun @bytecode` flipped to `@source__` (source-exec semantics v1).",
+      "next": "- `edit+apply`: source edits plus the repository's own Python source-exec apply (semantics v2: record lengths zeroed).",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "- `edit+apply`: source edits plus the repository's own Python source-exec apply (semantics v2: record lengths zeroed).",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Usage: UNBUN_CC_ALLOW_BINARY_EXECUTION=1 python3 -I exp/source-exec-runtime/run_oracle.py <claude-binary> [<tmproot under /tmp>]",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/source-exec-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "Usage: UNBUN_CC_ALLOW_BINARY_EXECUTION=1 python3 -I exp/source-exec-runtime/run_oracle.py <claude-binary> [<tmproot under /tmp>]",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     }
   ]
 }

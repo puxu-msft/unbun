@@ -5,8 +5,8 @@
 | 本文回答 | Bun `build --compile` 单文件产物中的模块图如何定位和解码 |
 | 权威范围 | 当前 `lib/containers/` 与 `lib/module-graph.mjs` 消费的格式事实和 fail-loud 不变量 |
 | 不负责 | CLI 用法、Claude feature 语义、shared store 协议 |
-| 最近核对 | 2026-08-15 |
-| 核对依据 | `lib/containers/`、`lib/module-graph.mjs`、`test/containers.test.mjs`、`test/module-graph-format-profile.test.mjs`、`test/cross-format-e2e.test.mjs` |
+| 最近核对 | 2026-11-04 |
+| 核对依据 | `lib/containers/`、`lib/module-graph.mjs`、`test/containers.test.mjs`、`test/module-graph-format-profile.test.mjs`、`test/cross-format-e2e.test.mjs`、`lib/patch/targets/claude/source-exec.mjs`、Bun `StandaloneModuleGraph.rs` |
 
 ## 容器格式
 
@@ -80,24 +80,59 @@ Mach-O 的 napi blob 头是**推断，未经真实产物验证**：当前无可�
 
 Claude 版本号解析是产品专属能力。它从入口 bundle 中的 `@anthropic-ai/claude-code` 元数据提取版本；普通 Bun SFX 没有该锚时只提供 best-effort 结果。
 
-## 源码与字节码标记
+## 模块记录与可选记录链
 
-Bun SFX 里**同时**存在应用的 JS 源码和 JSC 字节码缓存。哪一份被实际执行，由 bundle 头部注释里的标记决定：
+记录 52 字节，由 6 个 `StringPointer`（各 8 字节：u32 offset 加 u32 length，均相对 `graph_base`）和 4 个单字节枚举组成：
 
-```text
-// @bun @bytecode @bun-cjs    ← 走字节码
-// @bun @source__ @bun-cjs    ← 走源码
-```
+| 偏移 | 字段 |
+|---:|---|
+| 0 | `name` |
+| 8 | `contents` |
+| 16 | `sourcemap` |
+| 24 | `bytecode` |
+| 32 | `module_info` |
+| 40 | `bytecode_origin_path` |
+| 48／49／50／51 | `encoding`／`loader`／`module_format`／`side` |
 
-两个标记**等长**（各 10 字节），因此可以原地互换而不动任何偏移。这正是 `source-exec` feature 做的事，也是**改了内嵌 JS 源码却不生效**这一现象的唯一解释：默认走字节码时，你对源码的修改根本不参与执行。任何依赖源码级改写的 feature，都必须先把这个标记翻过来。
+`Offsets` 头依次是 `byte_count`（u64）、`modules_ptr`、`entry_point_id`（u32）、`compile_exec_argv_ptr` 与 `flags`（u32，头内偏移 28）。`flags` 的若干位声明紧跟在模块表之后的可选记录，它们按位序链式排列：
 
-三条实测确定了源码与字节码的关系：
+| 位 | 记录 | 字节数 |
+|---:|---|---|
+| 5 | 每个模块源码的 WTF hash（`HAS_SOURCE_HASHES`） | 模块数 × 4 |
+| 6 | 内部模块的预编译 bytecode 表 | 4 + 条数 × 12 |
+| 7 | 共享 bytecode string table 指针 | 8 |
+| 8 | 启动模块数 | 4 |
+| 9 | module info string table 指针 | 8 |
+| 11 | 预链接模块图指针、条数与下标表 | 12 + 条数 × 4 |
+| 12 | runtime options | 8 |
+| 13 | linked bytecode payload：指针加 6 个 u32 region end（`HAS_LINKED_BYTECODE_PAYLOAD`） | 32 |
 
-1. `--bytecode` 产物里源码**仍然明文内嵌**，可以被提取出来直接跑。
-2. 只改源码、不动字节码，程序输出**跟着源码变**——说明该路径上运行的是源码。
-3. 把源码改成等长的**非法 JS**、字节码保持完好，二进制**直接启动失败**（`Expected CommonJS module to have a function wrapper`）——说明源码不可剥离。
+linked payload 布局下全部模块共用一段 bytecode，记录里的 `bytecode` 写成 `offset = payload.offset + entry`、`length = payload.length - entry`，每条都延伸到 payload 末尾。Bun 只在 region end 单调且末项等于 payload 长度时承认这段 payload。Claude 2.1.314／2.1.316／2.1.318 的 `flags` 均为 `0x3BFF`，三者的 payload 都通过这条校验，且每条带 bytecode 的记录都恰好结束于 payload 末尾。
 
-根因是 JSC 惰性编译：`--bytecode` 只缓存顶层与急切编译的代码，**嵌套函数体要到首次调用时才从源码解析**。所以字节码无法独立站立，bun 必须保留源码。由此，`--bytecode` 是把解析从运行期挪到构建期的**启动缓存**，不是源码保护——`--minify` 只改名不改逻辑，同样不是。
+静态工具链（`lib/module-graph.mjs`）只读 `name`、`contents` 与 `loader`。bytecode 记录与可选记录链只由 `source-exec` 消费，两侧实现各自解析，共享的 oracle 是 `contract/vectors/feature-claude-v1/_generate_source_exec_graph.py` 按此布局生成的合成产物。
+
+## 源码与字节码：谁决定执行哪一份
+
+Bun SFX 里**同时**存在应用的 JS 源码和 JSC 字节码。哪一份被执行，答案随 Bun 版本变过一次，而且变化的方向恰好让旧结论失效。
+
+当前（Bun v1.4.x）由**模块记录**决定：`StandaloneModuleGraph::from_bytes` 只在 `record.bytecode.length > 0` 时把 bytecode 交给 JSC，否则从源码解析。头部注释里的 `// @bun @bytecode` 不再参与决定，翻成 `@source__` 没有任何运行时效果。
+
+2026-11-04 用 Claude 2.1.318 临时副本在 bwrap 沙箱内对照，改动是入口里的 `--version` 文本和某个 chunk 里的 `--help` 文本，均为等长替换：
+
+| 副本 | 入口源码改动 | chunk 源码改动 |
+|---|---|---|
+| 只改源码 | 不生效 | 不生效 |
+| 改源码，并翻转全部 2859 处 tag | 不生效 | 不生效 |
+| 改源码，只把入口那一条记录的 bytecode length 置 0 | 生效 | 不生效 |
+| 改源码，把全部 2855 条记录的 bytecode length 置 0 | 生效 | 生效 |
+
+同一实验还有一条反向证据：`--help` 文本在 bytecode payload 的常量区里也有一份，改那一份只在 bytecode 被执行时可见，记录置 0 后即不可见。代价是启动变慢，`--help` 从约 0.2s 变为约 0.9s，因为全部模块改由运行期解析。复现脚本见 [`exp/source-exec-runtime/`](../exp/source-exec-runtime/README.md)。
+
+改源码不再使 bytecode 失效，是因为 `HAS_SOURCE_HASHES`：编译期把每个模块源码的 hash 预算进表，从 bytecode 启动时直接用表里的值，不再读源码计算。旧 Bun 没有这张表，源码一改 bytecode 就随之失效、自然回落到源码。早期「只改源码、不动字节码，程序输出跟着源码变」的实测是那个时代的事实，对当前 build 已不成立。
+
+早期另外两条实测：`--bytecode` 产物里源码仍明文内嵌、可直接提取，这条在当前 build 上依然成立；把源码改成等长的非法 JS 会让二进制启动失败，因为 JSC 惰性编译只缓存顶层与急切编译的代码、嵌套函数体要到首次调用时才从源码解析，这条在当前 build 上未重新验证。无论哪个时代，`--bytecode` 都是把解析从运行期挪到构建期的**启动缓存**，不是源码保护；`--minify` 只改名不改逻辑，同样不是。
+
+`test/contract/exact-replay-elf.test.mjs` 用本机 `bun build --compile --bytecode` 现编 fixture 复现这组对照，并按 fixture 自己的 `HAS_SOURCE_HASHES` 标志分支期望，而不是按 Bun 版本号。
 
 ## 不再采用的模型
 

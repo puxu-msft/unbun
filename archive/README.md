@@ -19,7 +19,7 @@
 
 - Bun SFX 的真实字节布局，以及「尾部 48 字节是 ELF section header table 而非 Bun footer」这一订正 → [`docs/bun-sfx-format.md`](../docs/bun-sfx-format.md)
 - 等长 loader-hook 注入、临时副本执行边界 → [`docs/architecture.md`](../docs/architecture.md)、[`docs/cli-reference.md`](../docs/cli-reference.md)
-- `--bytecode` 不保护源码、源码不可剥离（JSC 惰性编译，嵌套函数体首次调用时才从源码解析）→ [`docs/bun-sfx-format.md`](../docs/bun-sfx-format.md#源码与字节码标记)，那里也解释了 `source-exec` feature 为什么必须存在
+- `--bytecode` 不保护源码、源码不可剥离（JSC 惰性编译，嵌套函数体首次调用时才从源码解析）→ [`docs/bun-sfx-format.md`](../docs/bun-sfx-format.md#源码与字节码谁决定执行哪一份)，那里也解释了 `source-exec` feature 为什么必须存在
 - 第一代实现的四条已冻结缺陷 → `contract/vectors/known-bad-v1/`
 
 ## 入库约束
