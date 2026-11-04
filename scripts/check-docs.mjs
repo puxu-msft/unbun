@@ -64,7 +64,8 @@ function linkErrors({root, documents, retiredPaths}) {
 
 export function runLongTermChecks({root = ROOT, mode = 'worktree', retiredPaths = [], rosterPath} = {}) {
   // 导出的名册描述的是**本仓**这个 revision。测试用别处的临时 root 调进来时不能读它，否则闸门检的是这棵树而报的是那棵树的文件名。
-  const roster = rosterPath ?? (path.resolve(root) === ROOT ? process.env.UNBUN_PROSE_TRACKED_FILES : undefined)
+  // 别处的 root 必须传 `null` 而不是 `undefined`：`exportedRoster` 的 `rosterPath` 带默认值，显式传入的 `undefined` 会触发默认值，又把这份名册读回来。
+  const roster = rosterPath ?? (path.resolve(root) === ROOT ? process.env.UNBUN_PROSE_TRACKED_FILES : null)
   const files = trackedMarkdown(root, roster)
   const documents = linksAndHeadings(root, files)
   const rules = [

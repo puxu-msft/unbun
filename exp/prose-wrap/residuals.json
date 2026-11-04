@@ -9371,6 +9371,15 @@
       "reason": "本轮历史策展新增说明；空行或结构标记形成的段落分隔，非句内硬换行。"
     },
     {
+      "file": "scripts/check-docs.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "导出的名册描述的是**本仓**这个 revision。测试用别处的临时 root 调进来时不能读它，否则闸门检的是这棵树而报的是那棵树的文件名。",
+      "next": "别处的 root 必须传 `null` 而不是 `undefined`：`exportedRoster` 的 `rosterPath` 带默认值，显式传入的 `undefined` 会触发默认值，又把这份名册读回来。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "scripts/clean-checkout-gate.sh",
       "kind": "shell-comment-break",
       "previous": "",

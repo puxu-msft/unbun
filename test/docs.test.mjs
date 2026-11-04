@@ -49,6 +49,23 @@ test('DOC-LINK-001 passes a fixture that actually contains resolvable links and 
   expect(result.ok).toBe(true)
 })
 
+// 验收闸门在整个 `bun test` 期间导出 `UNBUN_PROSE_TRACKED_FILES`（本仓 revision 的名册）。临时 root 必须对它免疫，否则这里读的是本仓的文件名、找的却是 fixture 里的文件——曾经只在干净 checkout 闸门里转红的正是这一类。
+test('DOC-LINK-001 on a foreign root ignores the roster exported for this repository', () => {
+  const root = fixture()
+  const exported = path.join(root, 'exported-roster.txt')
+  writeFileSync(exported, 'README.md\n.claude/memory/MEMORY.md\n')
+  const previous = process.env.UNBUN_PROSE_TRACKED_FILES
+  process.env.UNBUN_PROSE_TRACKED_FILES = exported
+  try {
+    const result = runLongTermChecks({root, mode: 'worktree', retiredPaths: []})
+    expect(result.rules.find((entry) => entry.rule_id === 'DOC-LINK-001').hits).toBeGreaterThan(0)
+    expect(result.ok).toBe(true)
+  } finally {
+    if (previous === undefined) delete process.env.UNBUN_PROSE_TRACKED_FILES
+    else process.env.UNBUN_PROSE_TRACKED_FILES = previous
+  }
+})
+
 test('DOC-LINK-001 rejects a destination that does not exist', () => {
   const root = fixture()
   writeFileSync(path.join(root, 'docs', 'README.md'), '# Docs\n\n[Gone](gone.md)\n')
