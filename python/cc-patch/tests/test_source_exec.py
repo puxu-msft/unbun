@@ -15,6 +15,11 @@ def test_registered_with_expected_metadata():
     assert feature is source_exec.FEATURE
     assert feature.requires == []
     assert feature.reversible is True
+    assert feature.semantics_version == 2
+    assert feature.sites == (
+        {"kind": "tag", "essential": True},
+        {"kind": "bytecode", "essential": False},
+    )
 
 
 def test_apply_matches_frozen_golden_source_exec_region():
@@ -55,8 +60,9 @@ def test_reverse_apply_round_trip():
     original = bytes(make_bundle())
     data = bytearray(original)
 
-    assert source_exec.FEATURE.apply(data) == 1
-    assert source_exec.FEATURE.reverse(data) == 1
+    # 1 个文本 tag，加追加模块图里的 2 个 tag 与 2 条 bytecode 记录。
+    assert source_exec.FEATURE.apply(data) == 5
+    assert source_exec.FEATURE.reverse(data) == 5
 
     assert bytes(data) == original
 

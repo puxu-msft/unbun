@@ -150,7 +150,10 @@ def test_revert_channels_uses_clean_baseline_instead_of_in_place_reverse(binary,
     expected = replay(clean, ["source-exec", "agent-model"])
     assert path.read_bytes() == expected
     decision_start = clean.find(b"function x7$")
-    assert path.read_bytes()[decision_start:] == clean[decision_start:]
+    # 只比到追加的模块图之前：那一段里的 source-exec 站点本场景保持 patched，与 channels 的 clean 恢复无关。
+    graph_start = clean.find(b"\x7fELF-synthetic-unbun-source-exec-graph")
+    assert decision_start < graph_start
+    assert path.read_bytes()[decision_start:graph_start] == clean[decision_start:graph_start]
     assert REGISTRY["channels"].detect(path.read_bytes()).state == "clean"
 
 

@@ -84,7 +84,7 @@ describe('alternating public CLIs on one shared store', () => {
       expectWrite(channels, {
         action: 'patch',
         applied: ['source-exec', 'channels'],
-        edits: 5,
+        edits: 9,
       })
       await expectStatus(second, context, statesWith({
         'source-exec': 'patched',
@@ -110,7 +110,7 @@ describe('alternating public CLIs on one shared store', () => {
       expectWrite(agentOnly, {
         action: 'revert',
         applied: ['agent-model'],
-        edits: 16,
+        edits: 20,
       })
       await expectStatus(second, context, statesWith({ 'agent-model': 'patched' }))
       expect((await readFile(context.binary)).toString('latin1')).toContain('@bytecode')

@@ -4,7 +4,7 @@
   "feature_contract": "claude-v1",
   "provenance": {
     "source": "dual-implementation-spec.md sections 5-6 and dual-implementation-plan.md Task 0.3",
-    "audit_basis": "Small synthetic ASCII/virtual-offset fixtures are manually derived from the frozen contract; historical golden bytes are copied byte-for-byte and independently checksummed. The agent-model helper-factory variant is derived from installed Claude Code 2.1.226 and verified by a real binary byte-exact round trip.",
+    "audit_basis": "Small synthetic ASCII/virtual-offset fixtures are manually derived from the frozen contract; historical golden bytes are copied byte-for-byte and independently checksummed. The agent-model helper-factory variant is derived from installed Claude Code 2.1.226 and verified by a real binary byte-exact round trip. The source-exec module-graph vectors (semantics v2) are emitted by a standalone generator from the Bun record layout and were cross-checked against the installed Claude 2.1.314-2.1.318 binaries.",
     "frozen_at": "2026-08-08"
   },
   "vectors": [
@@ -62,6 +62,86 @@
           "path": "fixtures/source-exec-expected.json",
           "size": 917,
           "sha256": "c991a356c88d775c2a7a9a73d44111ddde53f60bcbdc736dafb2693b8237520e"
+        }
+      ]
+    },
+    {
+      "id": "source-exec-module-graph",
+      "source": {
+        "description": "Synthetic Bun executables whose module graph uses the linked bytecode payload layout of Claude 2.1.314-2.1.318 (Bun v1.4.4), plus one malformed variant per fail-closed code.",
+        "audit_basis": "Built by the standalone generator _generate_source_exec_graph.py, which imports neither implementation; record layout, optional-record chain order and the linked-payload validity rule follow Bun StandaloneModuleGraph.rs, and the same parser independently classifies every bytecode record of the installed 2.1.314, 2.1.316 and 2.1.318 binaries as clean. Expected sites are emitted by construction."
+      },
+      "input_state": "mixed",
+      "expected_substates": {
+        "graph-clean": "clean",
+        "graph-patched": "patched",
+        "graph-tags-only": "mixed",
+        "graph-one-record": "mixed",
+        "graph-non-linked": "unsupported",
+        "graph-payload-invalid": "unsupported",
+        "graph-record-unaudited": "unsupported",
+        "graph-unparsable": "unsupported"
+      },
+      "expected_output_sha256": "5a011bf8ff8fcdfe52229f5dc1f6213a94aa2fef335555a95b33ef3baabff2c5",
+      "expected_code": null,
+      "expected_exit": 0,
+      "coverage": [
+        "source-exec:graph-clean",
+        "source-exec:graph-patched",
+        "source-exec:graph-tags-only",
+        "source-exec:graph-one-record",
+        "source-exec:graph-non-linked",
+        "source-exec:graph-payload-invalid",
+        "source-exec:graph-record-unaudited",
+        "source-exec:graph-unparsable",
+        "source-exec:graph-apply",
+        "source-exec:graph-reverse"
+      ],
+      "files": [
+        {
+          "path": "fixtures/source-exec-graph-clean.bin",
+          "size": 752,
+          "sha256": "fde85e29beefbe342c36ae9cd5ac8f63c1bcece52159a0cf32bc06b4fe7ef2dd"
+        },
+        {
+          "path": "fixtures/source-exec-graph-patched.bin",
+          "size": 752,
+          "sha256": "751c8752bd498fd12a7436e248964c6e81b15246359ed913e3ec2959f8a1fd55"
+        },
+        {
+          "path": "fixtures/source-exec-graph-tags-only.bin",
+          "size": 752,
+          "sha256": "d7cb333cde7adc0a316f336f980571ff3d1df714667e701f0f8be94c9c4f32d7"
+        },
+        {
+          "path": "fixtures/source-exec-graph-one-record.bin",
+          "size": 752,
+          "sha256": "f40ed28f24dc77e74ba6ac3327daa4b5fbd3515ab4dc42a24d6a5689aea8f543"
+        },
+        {
+          "path": "fixtures/source-exec-graph-non-linked.bin",
+          "size": 720,
+          "sha256": "a59edde1c21b37f492682e2b0d62c7a2d8492fb8ee6c2b9a693a5ddcd9c69dbf"
+        },
+        {
+          "path": "fixtures/source-exec-graph-payload-invalid.bin",
+          "size": 752,
+          "sha256": "a0a1d3e61c4fc651253ae0c4eef239b3047d39ce4dc587242e1c54751b0f8f11"
+        },
+        {
+          "path": "fixtures/source-exec-graph-record-unaudited.bin",
+          "size": 752,
+          "sha256": "105a2383da4c1f00277a1c31a17d6876f422c7d94be2e083ff8e47cf0edea039"
+        },
+        {
+          "path": "fixtures/source-exec-graph-unparsable.bin",
+          "size": 752,
+          "sha256": "c16bfc6b577536a59b92ca9076d56ac9e698bebec0c5271fea1b902d1147826a"
+        },
+        {
+          "path": "fixtures/source-exec-graph-expected.json",
+          "size": 6546,
+          "sha256": "5a011bf8ff8fcdfe52229f5dc1f6213a94aa2fef335555a95b33ef3baabff2c5"
         }
       ]
     },

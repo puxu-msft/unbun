@@ -2,6 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { createHash } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+
+import { probeClaudeBinary } from '../../lib/patch/targets/claude/probe.mjs'
 import { sourceExecFeature } from '../../lib/patch/targets/claude/source-exec.mjs'
 
 const ROOT = path.resolve(import.meta.dir, '../..')
@@ -10,6 +15,9 @@ const FIXTURE_ROOT = path.join(ROOT, 'exp', 'exact-replay', 'fixtures')
 const input = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'source-exec-input.json'), 'utf8'))
 const expected = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'source-exec-expected.json'), 'utf8'))
 const cleanGolden = readFileSync(path.join(ROOT, 'contract', 'golden', 'claude-v1', 'synthetic-2.1.175-clean.bin'))
+const graphExpected = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'source-exec-graph-expected.json'), 'utf8'))
+const graphBytes = (name) => readFileSync(path.join(VECTOR_ROOT, graphExpected.cases[name].file))
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 function bytes(parts) {
   return Buffer.from(parts.join('|'), 'latin1')
@@ -83,5 +91,70 @@ describe('source-exec feature', () => {
     const actual = sourceExecFeature.apply(cleanGolden).bytes
     expect(actual).toEqual(pinned)
     expect(sourceExecFeature.reverse(actual).bytes).toEqual(cleanGolden)
+  })
+})
+
+// semantics v2：Bun 1.4.x 的 linked bytecode payload 下，tag 翻转没有运行时效果，真正的开关是模块记录的 bytecode length。
+// 这组用例的 expected 来自独立生成器（不 import 任何一侧实现），Python 侧消费同一份文件。
+describe('source-exec module-graph records', () => {
+  for (const [name, expectedCase] of Object.entries(graphExpected.cases)) {
+    test(`${name}: detect, substates and whole-file windows agree with the generator`, () => {
+      const bytes = graphBytes(name)
+      expect(sha256(bytes)).toBe(expectedCase.sha256)
+      const status = { state: expectedCase.state, sites: expectedCase.sites }
+      if (expectedCase.code) status.code = expectedCase.code
+      expect(sourceExecFeature.detect(bytes)).toEqual(status)
+      expect(sourceExecFeature.observe_substates(bytes)).toEqual(expectedCase.substates)
+      const windowed = sourceExecFeature.detect_windows([{ offset: 0, bytes }])
+      expect(windowed.state).toBe(expectedCase.state)
+      expect(windowed.code).toBe(expectedCase.code ?? undefined)
+    })
+  }
+
+  test('apply and reverse reproduce the generator transforms byte for byte', () => {
+    for (const [from, to] of Object.entries(graphExpected.transforms.apply)) {
+      expect(sha256(sourceExecFeature.apply(graphBytes(from)).bytes), `apply ${from}`).toBe(graphExpected.cases[to].sha256)
+    }
+    for (const [from, to] of Object.entries(graphExpected.transforms.reverse)) {
+      expect(sha256(sourceExecFeature.reverse(graphBytes(from)).bytes), `reverse ${from}`).toBe(graphExpected.cases[to].sha256)
+    }
+  })
+
+  test('replays a single bytecode record without touching the others', () => {
+    const clean = graphBytes('graph-clean')
+    const desired = sourceExecFeature.observe_substates(graphBytes('graph-one-record'))
+    const replayed = sourceExecFeature.replay_substates(clean, desired)
+    expect(sha256(replayed.bytes)).toBe(graphExpected.cases['graph-one-record'].sha256)
+    expect(replayed.edits).toBe(1)
+  })
+
+  test('refuses to write when the module graph is not auditable', () => {
+    for (const name of ['graph-non-linked', 'graph-payload-invalid', 'graph-record-unaudited', 'graph-unparsable']) {
+      const bytes = graphBytes(name)
+      expect(() => sourceExecFeature.apply(bytes), name).toThrow('substate_unreplayable')
+      expect(() => sourceExecFeature.replay_substates(bytes, sourceExecFeature.observe_substates(bytes)), name).toThrow('substate_unreplayable')
+    }
+  })
+
+  test('windowed probing keeps the whole structure in one window even far from any tag', () => {
+    // 把模块图推到离文件头 40MB 的地方，并在中间留一大段空白：graph 站点只有在记录表、可选记录链与 trailer 落在同一个窗里时才能判定。
+    const graph = graphBytes('graph-one-record')
+    const filler = Buffer.alloc(40_000_000)
+    const bytes = Buffer.concat([filler, graph])
+    const reader = { size: bytes.length, slice: (offset, length) => bytes.subarray(offset, offset + length) }
+    const windows = sourceExecFeature.probe_windows(reader)
+    const recordsStart = filler.length + graphExpected.cases['graph-one-record'].substates.find((site) => site.id === 'source-exec:bytecode:0').offset
+    expect(windows.some(([start, end]) => start <= recordsStart && end >= bytes.length - 40)).toBe(true)
+
+    const root = mkdtempSync(path.join(tmpdir(), 'unbun-source-exec-graph-'))
+    try {
+      const file = path.join(root, 'claude')
+      writeFileSync(file, bytes)
+      const probed = probeClaudeBinary(file, { features: [sourceExecFeature] }).features['source-exec']
+      expect(probed.state).toBe('mixed')
+      expect(probed.substates).toEqual(sourceExecFeature.observe_substates(bytes))
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

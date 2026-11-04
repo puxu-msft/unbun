@@ -1,0 +1,240 @@
+{
+  "schema_version": 1,
+  "semantics_version": 2,
+  "cases": {
+    "graph-clean": {
+      "file": "source-exec-graph-clean.bin",
+      "sha256": "fde85e29beefbe342c36ae9cd5ac8f63c1bcece52159a0cf32bc06b4fe7ef2dd",
+      "state": "clean",
+      "code": null,
+      "sites": 4,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:bytecode:0",
+          "offset": 436,
+          "length": 4,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:bytecode:1",
+          "offset": 488,
+          "length": 4,
+          "state": "clean"
+        }
+      ],
+      "note": "Linked payload layout as in Claude 2.1.314-2.1.318: every bytecode record ends at the payload end."
+    },
+    "graph-patched": {
+      "file": "source-exec-graph-patched.bin",
+      "sha256": "751c8752bd498fd12a7436e248964c6e81b15246359ed913e3ec2959f8a1fd55",
+      "state": "patched",
+      "code": null,
+      "sites": 4,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "patched"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "patched"
+        },
+        {
+          "id": "source-exec:bytecode:0",
+          "offset": 436,
+          "length": 4,
+          "state": "patched"
+        },
+        {
+          "id": "source-exec:bytecode:1",
+          "offset": 488,
+          "length": 4,
+          "state": "patched"
+        }
+      ],
+      "note": "source-exec v2 applied: tags flipped and both bytecode lengths zeroed."
+    },
+    "graph-tags-only": {
+      "file": "source-exec-graph-tags-only.bin",
+      "sha256": "d7cb333cde7adc0a316f336f980571ff3d1df714667e701f0f8be94c9c4f32d7",
+      "state": "mixed",
+      "code": null,
+      "sites": 4,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "patched"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "patched"
+        },
+        {
+          "id": "source-exec:bytecode:0",
+          "offset": 436,
+          "length": 4,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:bytecode:1",
+          "offset": 488,
+          "length": 4,
+          "state": "clean"
+        }
+      ],
+      "note": "What source-exec v1 left behind: tags flipped, bytecode still live. Mixed, because the runtime still executes bytecode."
+    },
+    "graph-one-record": {
+      "file": "source-exec-graph-one-record.bin",
+      "sha256": "f40ed28f24dc77e74ba6ac3327daa4b5fbd3515ab4dc42a24d6a5689aea8f543",
+      "state": "mixed",
+      "code": null,
+      "sites": 4,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:bytecode:0",
+          "offset": 436,
+          "length": 4,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:bytecode:1",
+          "offset": 488,
+          "length": 4,
+          "state": "patched"
+        }
+      ],
+      "note": "Only the second module's bytecode is disabled."
+    },
+    "graph-non-linked": {
+      "file": "source-exec-graph-non-linked.bin",
+      "sha256": "a59edde1c21b37f492682e2b0d62c7a2d8492fb8ee6c2b9a693a5ddcd9c69dbf",
+      "state": "unsupported",
+      "code": "source_exec_bytecode_layout_unaudited",
+      "sites": 2,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "clean"
+        }
+      ],
+      "note": "Bytecode lengths are exact (no linked payload), so a zeroed length could not be restored."
+    },
+    "graph-payload-invalid": {
+      "file": "source-exec-graph-payload-invalid.bin",
+      "sha256": "a0a1d3e61c4fc651253ae0c4eef239b3047d39ce4dc587242e1c54751b0f8f11",
+      "state": "unsupported",
+      "code": "source_exec_bytecode_layout_unaudited",
+      "sites": 2,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "clean"
+        }
+      ],
+      "note": "Linked payload record fails Bun's own check (region ends not sorted)."
+    },
+    "graph-record-unaudited": {
+      "file": "source-exec-graph-record-unaudited.bin",
+      "sha256": "105a2383da4c1f00277a1c31a17d6876f422c7d94be2e083ff8e47cf0edea039",
+      "state": "unsupported",
+      "code": "source_exec_bytecode_record_unaudited",
+      "sites": 2,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "clean"
+        }
+      ],
+      "note": "A bytecode length that is neither the clean payload-end distance nor zero."
+    },
+    "graph-unparsable": {
+      "file": "source-exec-graph-unparsable.bin",
+      "sha256": "c16bfc6b577536a59b92ca9076d56ac9e698bebec0c5271fea1b902d1147826a",
+      "state": "unsupported",
+      "code": "source_exec_module_graph_unparsable",
+      "sites": 2,
+      "substates": [
+        {
+          "id": "source-exec:tag:0",
+          "offset": 175,
+          "length": 10,
+          "state": "clean"
+        },
+        {
+          "id": "source-exec:tag:1",
+          "offset": 240,
+          "length": 10,
+          "state": "clean"
+        }
+      ],
+      "note": "Offsets.byte_count points before the start of the file."
+    }
+  },
+  "transforms": {
+    "apply": {
+      "graph-clean": "graph-patched",
+      "graph-tags-only": "graph-patched",
+      "graph-one-record": "graph-patched"
+    },
+    "reverse": {
+      "graph-patched": "graph-clean"
+    }
+  }
+}

@@ -7195,15 +7195,6 @@
     {
       "file": "lib/patch/targets/claude/source-exec.mjs",
       "kind": "js-line-comment-break",
-      "previous": "全文件锚点 census：对每个 `// @bun` 命中开一个 ±8,000 的小窗。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "blank comment line or block boundary"
-    },
-    {
-      "file": "lib/patch/targets/claude/source-exec.mjs",
-      "kind": "js-line-comment-break",
       "previous": "旧实现只扫首尾各 32,000,000 bytes，中段的标记会被**静默漏掉**——而 candidatesComplete 只检查",
       "next": "候选是否跨越 discovery 边界、不检查「有没有从未扫过的区域」，所以连 fail-closed 回落都不会",
       "occurrence": 0,
@@ -7236,6 +7227,96 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "── Module-graph bytecode records ────────────────────────────────────────────────────────────",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "为什么 tag 翻转不够（2026-11-04 实测，Claude 2.1.314–2.1.318，内嵌 Bun v1.4.4）：Bun 编译期把每个模块源码的 WTF hash 预算进表（`HAS_SOURCE_HASHES`），从 bytecode 启动时不再读源码算 hash，所以改源码不会让 bytecode 失效；`// @bun @bytecode` → `@source__` 的翻转同样没有任何运行时效果。临时副本 oracle：只改源码、改源码加翻 2859 处 tag，`--version` 与 `--help` 都仍输出原文；把记录的 bytecode length 置 0 后改动立即生效。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "为什么 tag 翻转不够（2026-11-04 实测，Claude 2.1.314–2.1.318，内嵌 Bun v1.4.4）：Bun 编译期把每个模块源码的 WTF hash 预算进表（`HAS_SOURCE_HASHES`），从 bytecode 启动时不再读源码算 hash，所以改源码不会让 bytecode 失效；`// @bun @bytecode` → `@source__` 的翻转同样没有任何运行时效果。临时副本 oracle：只改源码、改源码加翻 2859 处 tag，`--version` 与 `--help` 都仍输出原文；把记录的 bytecode length 置 0 后改动立即生效。",
+      "next": "Bun 只在 `record.bytecode.length > 0` 时使用 bytecode（`StandaloneModuleGraph::from_bytes`），所以 v2 的开关就是这个 u32 字段。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "Bun 只在 `record.bytecode.length > 0` 时使用 bytecode（`StandaloneModuleGraph::from_bytes`），所以 v2 的开关就是这个 u32 字段。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "可逆性来自 linked payload 的序列化规则（`HAS_LINKED_BYTECODE_PAYLOAD`）：所有模块共用一段 payload，记录写成 `offset = payload.offset + entry`、`length = payload.length - entry`，因此 clean length 恒等于 `payload_end - offset`，置 0 后可以精确算回。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "可逆性来自 linked payload 的序列化规则（`HAS_LINKED_BYTECODE_PAYLOAD`）：所有模块共用一段 payload，记录写成 `offset = payload.offset + entry`、`length = payload.length - entry`，因此 clean length 恒等于 `payload_end - offset`，置 0 后可以精确算回。",
+      "next": "没有 linked payload 的布局里 length 是各自的精确长度，置 0 即丢失信息——这种布局按未审计处理，绝不写入。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "在一段字节里解析最后一个 trailer 之前的模块图。返回 null 表示这段字节里没有 trailer。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "`incomplete` 只在窗口视角下出现：结构的一部分落在窗口起点之前。它不是格式错误，聚合时若别的窗口完整看到了同一个 trailer 就以那份为准；整个文件视角下不可能出现（起点在 0 之前即 graph base 越界，报 unparsable）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "逐窗原始观测：tag、bytecode 站点，外加一条 graph 哨兵。哨兵从记录表起点覆盖到 trailer 末尾，让候选窗必然把整个结构装进同一个窗里——bytecode 站点只有在同一窗里看得到 Offsets 头与可选记录链时才能判定，按 ±8,000 切出来的候选窗会把它们拆散。",
+      "next": "哨兵不会成为对外 substate：`aggregateRawSites` 只投影 tag 与 bytecode 两类。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/source-exec.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "全文件锚点 census：对每个 `// @bun` 命中开一个 ±8,000 的小窗，同一趟顺带找最后一个 Bun trailer，再给整段模块图结构开一个窗。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     },
     {
       "file": "lib/patch/targets/claude/variants.mjs",
@@ -8509,20 +8590,83 @@
     {
       "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
       "kind": "python-docstring-break",
-      "previous": "全文件锚点 census：对每个有效 `// @bun` 命中开一个 ±8,000 的小窗。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "空行形成 prose 段落或结构分隔。"
-    },
-    {
-      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
-      "kind": "python-docstring-break",
       "previous": "旧实现只扫首尾各 32,000,000 bytes，中段的标记会被**静默漏掉**——而 ``candidates_complete`` 只检查候选是否跨越 discovery 边界、不检查「有没有从未扫过的区域」，所以连 fail-closed 回落都不会触发，直接违反「不允许返回较少站点的快速近似」。改为全文件反查：``find`` 走 mmap 只触及页缓存，比回落整读再逐字节解码便宜得多。",
       "next": "",
       "occurrence": 0,
       "category": "structural",
       "reason": "docstring delimiter 的语法边界。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-line-comment-break",
+      "previous": "── Module-graph bytecode records ────────────────────────────────────────────────────────────",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-line-comment-break",
+      "previous": "",
+      "next": "为什么 tag 翻转不够（2026-11-04 实测，Claude 2.1.314–2.1.318，内嵌 Bun v1.4.4）：Bun 编译期把每个模块源码的 hash 预算进表（`HAS_SOURCE_HASHES`），从 bytecode 启动时不再读源码，所以改源码不会让 bytecode 失效，`@bytecode` → `@source__` 的翻转也没有运行时效果。Bun 只在 `record.bytecode.length > 0` 时使用 bytecode，v2 的开关就是这个 u32 字段。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-line-comment-break",
+      "previous": "为什么 tag 翻转不够（2026-11-04 实测，Claude 2.1.314–2.1.318，内嵌 Bun v1.4.4）：Bun 编译期把每个模块源码的 hash 预算进表（`HAS_SOURCE_HASHES`），从 bytecode 启动时不再读源码，所以改源码不会让 bytecode 失效，`@bytecode` → `@source__` 的翻转也没有运行时效果。Bun 只在 `record.bytecode.length > 0` 时使用 bytecode，v2 的开关就是这个 u32 字段。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-line-comment-break",
+      "previous": "",
+      "next": "可逆性来自 linked payload 的序列化规则（`HAS_LINKED_BYTECODE_PAYLOAD`）：记录写成 `offset = payload.offset + entry`、`length = payload.length - entry`，clean length 恒等于 `payload_end - offset`，置 0 后能精确算回。没有 linked payload 的布局里 length 是各自的精确长度，置 0 即丢失信息，按未审计处理、绝不写入。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-docstring-break",
+      "previous": "解析最后一个 trailer 之前的模块图；没有 trailer 返回 None。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "``incomplete`` 只出现在窗口视角：结构的一部分落在窗口起点之前。它不是格式错误；聚合时若别的窗口完整看到同一个 trailer 就以那份为准。整个文件视角下它不可能出现（起点在 0 之前即 graph base 越界，报 unparsable）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-docstring-break",
+      "previous": "``incomplete`` 只出现在窗口视角：结构的一部分落在窗口起点之前。它不是格式错误；聚合时若别的窗口完整看到同一个 trailer 就以那份为准。整个文件视角下它不可能出现（起点在 0 之前即 graph base 越界，报 unparsable）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/source_exec.py",
+      "kind": "python-docstring-break",
+      "previous": "全文件锚点 census：对每个有效 `// @bun` 命中开一个 ±8,000 的小窗，另给最后一个 Bun trailer 的整段模块图结构开一个窗。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "空行形成 prose 段落或结构分隔。"
     },
     {
       "file": "python/cc-patch/src/cc_patch/interactive.py",
@@ -14465,6 +14609,15 @@
       "reason": "previous physical line ends a complete sentence"
     },
     {
+      "file": "test/patch/source-exec.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "semantics v2：Bun 1.4.x 的 linked bytecode payload 下，tag 翻转没有运行时效果，真正的开关是模块记录的 bytecode length。",
+      "next": "这组用例的 expected 来自独立生成器（不 import 任何一侧实现），Python 侧消费同一份文件。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "test/patch/store/feature-set.test.mjs",
       "kind": "js-line-comment-break",
       "previous": "",
@@ -14571,6 +14724,15 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
+    },
+    {
+      "file": "test/patch/store/feature-set.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "锚点位于可写 core 之外时，破坏 core 会留下 anchor，代表“文法损坏”而非 optional absence，必须 fail closed。Git 的 source-only anchor 与 channels 的能力剥离条件都是这个形态。",
+      "next": "source-exec 的 bytecode 站点同理：抹掉 length 字段后 Bun trailer 与记录表仍在，那是一条读不懂的记录，不是「没有模块图」。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     },
     {
       "file": "test/patch/symlink-target.test.mjs",
@@ -15381,6 +15543,159 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "Generate the source-exec module-graph golden fixtures.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Why these exist: from Bun 1.4.x on, a `--compile --bytecode` executable precomputes every module's source hash (`HAS_SOURCE_HASHES`) and points all modules into one linked bytecode payload (`HAS_LINKED_BYTECODE_PAYLOAD`). Editing the embedded source no longer invalidates the bytecode, and flipping `// @bun @bytecode` to `@source__` has no runtime effect either. The only switch Bun honours is the module record itself: it uses bytecode only when `record.bytecode.length > 0`. source-exec semantics v2 therefore zeroes that length field and restores it as `payload_end - record.bytecode.offset`, which is exactly how Bun's serializer wrote it in linked mode.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "Why these exist: from Bun 1.4.x on, a `--compile --bytecode` executable precomputes every module's source hash (`HAS_SOURCE_HASHES`) and points all modules into one linked bytecode payload (`HAS_LINKED_BYTECODE_PAYLOAD`). Editing the embedded source no longer invalidates the bytecode, and flipping `// @bun @bytecode` to `@source__` has no runtime effect either. The only switch Bun honours is the module record itself: it uses bytecode only when `record.bytecode.length > 0`. source-exec semantics v2 therefore zeroes that length field and restores it as `payload_end - record.bytecode.offset`, which is exactly how Bun's serializer wrote it in linked mode.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "The fixtures are tiny synthetic executables laid out the way Bun lays out the real section (records, then the optional records chained in Flags bit order, then the 32-byte Offsets header, then the trailer). The expected sites are emitted by construction, not by running either implementation, so they can serve as the shared oracle for the JavaScript and Python sides.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "The fixtures are tiny synthetic executables laid out the way Bun lays out the real section (records, then the optional records chained in Flags bit order, then the 32-byte Offsets header, then the trailer). The expected sites are emitted by construction, not by running either implementation, so they can serve as the shared oracle for the JavaScript and Python sides.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "This generator is deliberately standalone: it imports neither `lib/patch` nor `cc_patch`.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "This generator is deliberately standalone: it imports neither `lib/patch` nor `cc_patch`.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Usage: `python3 contract/vectors/feature-claude-v1/_generate_source_exec_graph.py [--check]`",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "contract/vectors/feature-claude-v1/_generate_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "Usage: `python3 contract/vectors/feature-claude-v1/_generate_source_exec_graph.py [--check]`",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/tests/test_feature_set.py",
+      "kind": "python-line-comment-break",
+      "previous": "锚点位于可写 core 之外时，破坏 core 会留下 anchor，代表「文法损坏」而非 optional absence，必须 fail closed。Git 的 source-only anchor 与 channels 的能力剥离条件都是这个形态。",
+      "next": "source-exec 的 bytecode 同理：trailer 与记录表还在，长度字段被写坏就是未审计的记录，而不是「没有模块图」。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "python/cc-patch/tests/test_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "source-exec semantics v2：Bun 模块图记录级 bytecode 开关。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/tests/test_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Oracle 是独立生成器 ``contract/vectors/feature-claude-v1/_generate_source_exec_graph.py`` 按构造写出的期望，不由本实现产出。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/tests/test_source_exec_graph.py",
+      "kind": "python-docstring-break",
+      "previous": "Oracle 是独立生成器 ``contract/vectors/feature-claude-v1/_generate_source_exec_graph.py`` 按构造写出的期望，不由本实现产出。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/contract/exact-replay-elf.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "模块图里第一条记录的 bytecode length 字段（记录 +28）。fixture 只有一个模块，所以它就是唯一一条。",
+      "next": "布局与 lib/patch/targets/claude/source-exec.mjs 的 locateGraph 同源（Bun StandaloneModuleGraph），这里独立重写一份最小读法，避免拿被测代码当 oracle。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/contract/exact-replay-elf.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "「标记翻转是让源码补丁生效的必要且充分条件」在任何 Bun 版本上都没被证明，gate 恒为 not-proven；但两个时代失败的方式相反。",
+      "next": "旧 Bun 没有源码 hash 表，JSC 用源码 hash 校验 bytecode，改了源码就自然回落到源码：不翻标记也生效（翻转不必要）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/contract/exact-replay-elf.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "旧 Bun 没有源码 hash 表，JSC 用源码 hash 校验 bytecode，改了源码就自然回落到源码：不翻标记也生效（翻转不必要）。",
+      "next": "Bun 1.4.x 起编译期把 hash 预算进表（`HAS_SOURCE_HASHES`），改源码不再使 bytecode 失效，翻标记也没用（翻转不充分）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "test/contract/exact-replay-elf.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "Bun 1.4.x 起编译期把 hash 预算进表（`HAS_SOURCE_HASHES`），改源码不再使 bytecode 失效，翻标记也没用（翻转不充分）。",
+      "next": "两个时代都成立的开关只有模块记录的 bytecode length：置 0 后 Bun 不加载 bytecode，源码改动生效。期望按 fixture 自己的 flag 分支，而不是按 Bun 版本号。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     }
   ]
 }

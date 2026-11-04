@@ -34,4 +34,5 @@ python/cc-patch/backups/
 !exp/exact-replay/fixtures/**/*.bin
 !exp/exact-replay/fixtures/**/*.exe
 !exp/exact-replay/fixtures/**/*.macho
+!contract/vectors/feature-claude-v1/fixtures/source-exec-graph-*.bin
 

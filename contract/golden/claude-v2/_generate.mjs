@@ -15,6 +15,8 @@ import { claudeFeatureRegistry } from '../../../lib/patch/targets/claude/index.m
 
 const HERE = new URL('./', import.meta.url)
 const HISTORICAL_CLEAN = new URL('../claude-v1/synthetic-2.1.175-clean.bin', import.meta.url)
+// source-exec semantics v2 的站点在 Bun 模块图记录里，不在 JS 文本里。追加一份独立生成器产出的 linked-payload 模块图（见 `contract/vectors/feature-claude-v1/_generate_source_exec_graph.py`），放在文件最末，使它的 trailer 是全文件最后一个 trailer。
+const MODULE_GRAPH = new URL('../../vectors/feature-claude-v1/fixtures/source-exec-graph-clean.bin', import.meta.url)
 
 // 逐字复刻真机 2.1.220 的 minified 形态。片段之间留填充，使锚点不落在彼此的文法窗里互相干扰。
 const FILLER = 'x'.repeat(96)
@@ -63,7 +65,7 @@ function sha256(bytes) {
 async function build() {
   const historical = await readFile(HISTORICAL_CLEAN)
   const appended = Buffer.from(SNIPPETS.map((snippet) => FILLER + snippet).join('') + FILLER, 'latin1')
-  const clean = Buffer.concat([historical, appended])
+  const clean = Buffer.concat([historical, appended, await readFile(MODULE_GRAPH)])
 
   // all-patched 由**生产实现**依拓扑序 apply 出来，而不是手写 patched 字节。手写会让 golden 与实现同源出错、一起绿；由实现生成再由**另一套实现**验证，才是有意义的 oracle。
   let patched = Buffer.from(clean)

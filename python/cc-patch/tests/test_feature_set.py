@@ -20,6 +20,7 @@ from cc_patch.feature_set import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+GRAPH_FIXTURE_DIR = REPO_ROOT / "contract" / "vectors" / "feature-claude-v1" / "fixtures"
 JS_FEATURE_SET = REPO_ROOT / "lib/patch/store/feature-set.mjs"
 
 
@@ -116,8 +117,10 @@ def test_actual_registry_description_includes_declared_site_tables():
         {"kind": "sweep", "essential": True},
         {"kind": "read-ttl", "essential": True},
     ]
+    assert by_name["source-exec"]["semantics_version"] == 2
     assert by_name["source-exec"]["sites"] == [
         {"kind": "tag", "essential": True},
+        {"kind": "bytecode", "essential": False},
     ]
     assert by_name["agent-model"]["semantics_version"] == 2
     assert by_name["agent-model"]["sites"] == [
@@ -168,12 +171,15 @@ def test_each_actual_site_declaration_is_bound_to_unsupported_detection():
     from cc_patch.features import REGISTRY
     from tests.conftest import make_bundle
 
-    clean = bytes(make_bundle())
+    bundle = bytes(make_bundle())
+    # make_bundle 没有 Bun 模块图，bytecode 站点在那里是合法的 optional absence；它的形态只能在带 trailer 的 golden 上观测。
+    graph_clean = (GRAPH_FIXTURE_DIR / "source-exec-graph-clean.bin").read_bytes()
     for feature in REGISTRY.values():
-        substates = feature.observe_substates(clean)
         for site in feature.sites:
             kind = site["kind"] if isinstance(site, dict) else site.kind
             essential = site["essential"] if isinstance(site, dict) else site.essential
+            clean = graph_clean if (feature.name, kind) == ("source-exec", "bytecode") else bundle
+            substates = feature.observe_substates(clean)
             without_site = bytearray(clean)
             matching = [
                 entry
@@ -185,10 +191,12 @@ def test_each_actual_site_declaration_is_bound_to_unsupported_detection():
                 without_site[entry.offset : entry.offset + entry.length] = b"x" * entry.length
             unsupported = feature.detect(bytes(without_site)).state == "unsupported"
             # 锚点位于可写 core 之外时，破坏 core 会留下 anchor，代表「文法损坏」而非 optional absence，必须 fail closed。Git 的 source-only anchor 与 channels 的能力剥离条件都是这个形态。
+            # source-exec 的 bytecode 同理：trailer 与记录表还在，长度字段被写坏就是未审计的记录，而不是「没有模块图」。
             malformed_anchor_remains = (
-                feature.name == "worktree-admission"
-                and kind == "git-explicit-target"
-            ) or (feature.name == "channels" and kind == "cap-strip")
+                (feature.name == "worktree-admission" and kind == "git-explicit-target")
+                or (feature.name == "channels" and kind == "cap-strip")
+                or (feature.name == "source-exec" and kind == "bytecode")
+            )
             assert unsupported is (essential or malformed_anchor_remains), (
                 f"{feature.name}:{kind}"
             )

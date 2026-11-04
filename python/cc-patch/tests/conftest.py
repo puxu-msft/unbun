@@ -1,8 +1,11 @@
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from cc_patch import atomicio, orchestrate
+
+MODULE_GRAPH = Path(__file__).resolve().parents[3] / "contract/vectors/feature-claude-v1/fixtures/source-exec-graph-clean.bin"
 
 
 DECISION_JS = (
@@ -58,7 +61,8 @@ def make_bundle() -> bytearray:
         'if(v)return note(`[worktree] blocked shell exec: command redirects git into the shared checkout: cwd=${wd} isolationRoot=${guardedDir}`,{level:"warn"})'
         + DECISION_JS
     )
-    return bytearray(text.encode("latin-1"))
+    # source-exec semantics v2 的站点在 Bun 模块图记录里。追加独立生成器产出的 linked-payload 模块图，放在最末，使它的 trailer 是全文最后一个；与 contract/golden/claude-v2 的做法一致，共享 transaction vector 的 edit 计数因此对两侧语料都成立。
+    return bytearray(text.encode("latin-1") + MODULE_GRAPH.read_bytes())
 
 
 @pytest.fixture(name="make_bundle")
