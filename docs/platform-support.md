@@ -5,7 +5,7 @@
 | 本文回答 | 各平台分别证明了什么，哪些 target mutation 被允许 |
 | 权威范围 | `contract/vectors/platform-writes-v1.json` 的当前能力投影 |
 | 不负责 | Store wire 细节、feature 站点文法、未来承诺 |
-| 最近核对 | 2026-11-04 |
+| 最近核对 | 2026-11-10 |
 | 核对依据 | 平台 vector、双侧 platform gate、contract tests |
 
 ## 静态工具链与 write gate 是两件事
@@ -32,7 +32,7 @@ Gate fail closed，并在取 lock、建 baseline 或写 target 之前执行。�
 
 | 平台 | Format | Store/transaction | Runtime | Production write gate |
 |---|---|---|---|---|
-| Linux | Synthetic ELF-like cross replay proven | JS + Python proven | 旧 Bun：agent-model temporary Claude copy proven，source-exec necessity not proven；Bun v1.4.4（Claude 2.1.318）：tag 翻转无效、记录级 source-exec 使源码改动生效，temporary copy proven | `enabled`，仅临时副本或具备 matching clean baseline 的目标 |
+| Linux | Synthetic ELF-like cross replay proven | JS + Python proven | 旧 Bun：agent-model temporary Claude copy proven，source-exec necessity not proven；Bun v1.4.4（Claude 2.1.318）：tag 翻转无效、记录级 source-exec 使源码改动生效，agent-model 需要 source-exec 才生效，temporary copy proven | `enabled`，仅临时副本或具备 matching clean baseline 的目标 |
 | Windows | Synthetic PE32+ structure/replay proven | 实现存在，平台 runtime 未验证 | Real Windows runtime not run | `disabled-pending-runtime` |
 | macOS | Thin Mach-O parser 和 synthetic signature normalization proven；真实 codesign equivalence not proven | 实现存在，平台 runtime 未验证 | Real macOS runtime not run | `disabled-not-proven` |
 
@@ -72,9 +72,9 @@ Synthetic Mach-O fixture 不足以替代上述证据。
 
 Linux Claude temporary-copy oracle 曾证明 `agent-model` 保留全部 `@bytecode` marker 时仍然生效，因此当时判定它无 `source-exec` 依赖。那是旧 Bun 的行为：改源码会让 bytecode 失效、自然回落到源码。
 
-Bun v1.4.4（Claude 2.1.318）把每个模块源码的 hash 预算进表，改源码不再使 bytecode 失效。2026-11-04 的临时副本 oracle 证实：只改源码或再翻转全部 tag，入口与 chunk 里的改动都不执行；source-exec semantics v2 把模块记录的 bytecode length 置 0 后两处都执行。所以在当前 build 上任何源码级 feature 都需要 source-exec，`channels -> source-exec` 是必要的，而静态依赖图里 `agent-model`、`session-gc`、`draft-retention` 的「无依赖」不再成立，见 [`bun-1-4-source-dependency`](roadmap.md#bun-1-4-source-dependency)。复现脚本见 [`exp/source-exec-runtime/`](../exp/source-exec-runtime/README.md)。
+Bun v1.4.4（Claude 2.1.318）把每个模块源码的 hash 预算进表，改源码不再使 bytecode 失效。2026-11-04 的临时副本 oracle 证实：只改源码或再翻转全部 tag，入口与 chunk 里的改动都不执行；source-exec semantics v2 把模块记录的 bytecode length 置 0 后两处都执行。2026-11-10 的 agent-model 对照给出同样结论：只打 `agent-model` 时 Agent 工具的 `model` 仍是 enum，同时打上 `source-exec` 后变成不受限 string，`model=gpt-5.5` 的子请求真的发出。
 
-跨平台记录中的“refuted-on-linux-claude”只指证据来源，不表示对应平台 runtime 已经运行。
+据此全部源码级 feature 都静态依赖 `source-exec`，旧 build 上 `channels -> source-exec` 是否必要的问题不再影响契约。复现脚本见 [`exp/source-exec-runtime/`](../exp/source-exec-runtime/README.md) 与 [`exp/agent-model-runtime/run_current.py`](../exp/agent-model-runtime/run_current.py)。
 
 ## 验证
 
@@ -91,7 +91,6 @@ uv run --directory python/cc-patch pytest -q tests/test_platform_gate.py
 
 - [`platform-windows-runtime`](roadmap.md#platform-windows-runtime)：Windows 真实 runtime 与 binary-in-use 写路径。
 - [`platform-macos-codesign`](roadmap.md#platform-macos-codesign)：macOS 真实 codesign equivalence。
-- [`channels-source-exec-dependency`](roadmap.md#channels-source-exec-dependency)：channels 对 source-exec 必要性的行为 oracle。
 - [`real-size-alternating-smoke`](roadmap.md#real-size-alternating-smoke)：真实大小 clean build 上的完整双实现交替 smoke。
 
 Platform gate 只能由对应 acceptance oracle 升级，不能因代码已实现或合成格式测试通过而放行。

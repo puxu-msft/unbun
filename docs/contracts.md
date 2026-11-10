@@ -5,7 +5,7 @@
 | 本文回答 | 两套实现共同消费哪些语言中立资产，它们如何演进和验证 |
 | 权威范围 | `contract/` 的职责、消费关系和更新纪律 |
 | 不负责 | Store wire 字段全文、feature 实现、某次测试计数 |
-| 最近核对 | 2026-08-06 |
+| 最近核对 | 2026-11-10 |
 | 核对依据 | `contract/README.md`、schemas、vectors、golden 和双侧消费测试 |
 
 ## 目录职责
@@ -40,7 +40,7 @@ Top-level vectors 冻结：
 子目录 vectors 使用 manifest 固定 fixtures 的 size、hash、语义角色和 provenance：
 
 - `feature-claude-v1`：feature 状态、站点、依赖闭包。
-- `known-bad-v1`：证明测试能击败旧缺陷。
+- `known-bad-v1`：证明测试能击败旧缺陷。`incorrect-agent-source-dependency` 已于 2026-11-05 退役：它把 generation one 的 `agent-model -> source-exec` 当作缺陷，而 Bun v1.4.x build 上那条依赖是必要的。一条 known-bad 只有在被它钉住的行为仍然错误时才有意义。
 - `lineage-v1`：build lineage 和 replay cases。
 - `store-v1`：manifest、lock、snapshot 和崩溃残留。
 

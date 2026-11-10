@@ -5,7 +5,7 @@
 | 本文回答 | `session-gc` 与 `draft-retention` 修改哪些 Claude Code retention 路径，证据边界是什么 |
 | 权威范围 | 当前两套实现的四个 essential sites、运行时行为和已知限制 |
 | 不负责 | Shared store 协议、完整 patch transaction、历史评审过程 |
-| 最近核对 | 2026-08-06 |
+| 最近核对 | 2026-11-10 |
 | 核对依据 | 双侧 feature 实现、2.1.214／2.1.217／2.1.220 只读语料、隔离 runtime oracle |
 
 ## Feature 边界
@@ -17,7 +17,7 @@
 | `session-gc` | `cutoff`、`image-cache` | 停止 retention cutoff 管辖的过期删除，并保留其它会话的图片缓存目录 |
 | `draft-retention` | `sweep`、`read-ttl` | 不删除异常残留草稿，并允许 UI 读回超过 24 小时的草稿 |
 
-两者当前均无 `source-exec` 依赖，且可精确逆向。该依赖结论由 retention 路径自身的 runtime oracle 证明，不只依赖“与 agent-model 位于同一 module blob”的推断。
+两者都依赖 `source-exec`，且可精确逆向。下文 retention runtime oracle 曾证明它们在旧 Bun 上不需要 `source-exec`；Bun v1.4.x 预算了模块源码 hash，任何源码改写都要靠 `source-exec` 才生效，依赖因此于 2026-11-05 改为静态必需，见 [Patch manager](patch-manager.md#依赖与目标集合)。
 
 ## `session-gc:cutoff`
 
@@ -105,7 +105,7 @@ Date.now()
 
 Clean sweep 未触发或没有删除任何受控旧 fixture 时，结果是 `inconclusive`，不是 pass。
 
-已冻结 oracle result 的结论为 pass：clean 删除、patched 保留、reverted 恢复删除，因此 `requires: []` 足以据此行动。
+已冻结 oracle result 的结论为 pass：clean 删除、patched 保留、reverted 恢复删除。它是在旧 Bun 的 build 上取得的，那时 `requires: []` 足以据此行动；当前 build 上同样的观察必须连同 `source-exec` 一起打上才成立。
 
 ## 存储增长与操作边界
 

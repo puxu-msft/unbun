@@ -5,7 +5,7 @@
 | 本文回答 | 哪些事项仍开放、证据是什么、下一动作和验收 oracle 是什么 |
 | 权威范围 | 全项目唯一 improvement registry |
 | 不负责 | 已关闭缺陷的历史、当前架构全文、一次性任务清单 |
-| 最近核对 | 2026-11-04 |
+| 最近核对 | 2026-11-10 |
 
 本文只登记**尚未办结**的事项。一个条目到达终态（做完，或明确放弃）时，它的判据沉淀搬进对应活文档，条目本身从这里消失——否则「现在还有什么没完」会退化成对每一行的重新裁定，而真正开着的项会被扫过去。
 
@@ -68,44 +68,27 @@
 | state | `open` |
 | topic | `dual-patch-manager` |
 | failure_scenario | 在 2.1.247 起的每个已装 build 上，`draft-retention` 与 `worktree-admission` 双双探测为 `unsupported`；`worktree-admission` 的站点普查为**空**（6 个 essential site 一个都没观测到），`draft-retention` 的 `sweep` 站点仍 clean 而 `read-ttl` unsupported，feature 级结论因此是 unsupported。同时 `channels:cap-strip` 这个 best-effort 站点在这三个 build 上一律 absent（sites=3），因此 `channels` 仍报 `clean`——正是本项目为之建立补集断言的那种静默失效 |
-| evidence_revision | 2026-08-31 本机 installed 2.1.247／2.1.250／2.1.251 只读实测。四个 feature（`source-exec`、`agent-model`、`channels`、`session-gc`）在三个 build 上均 clean。**两侧各自变红**——JS：`cross-version anchor stability > every declared site kind is observed on the newest installed build`、`> no audited feature degrades to unsupported on any installed version`、`live Claude feature site ownership > at least one installed binary supports every registered feature`；Python：`tests/test_cross_version_anchors.py::test_all_installed_versions_have_nonempty_supported_feature_sites`、`tests/test_site_grammar_live_windows.py::test_installed_binary_windows_match_full_detection_exactly`（后者断言为 `('2.1.247', 'draft-retention')`）。2026-11-04 在已装 2.1.314／2.1.316／2.1.318 上复核，`draft-retention` 与 `worktree-admission` 仍为 unsupported；同时 `agent-model` 也变为 unsupported，那是另一处独立的文法变化，登记为 [`agent-model-hoisted-enum`](#agent-model-hoisted-enum)，两侧红灯数不变 |
+| evidence_revision | 2026-08-31 本机 installed 2.1.247／2.1.250／2.1.251 只读实测。四个 feature（`source-exec`、`agent-model`、`channels`、`session-gc`）在三个 build 上均 clean。**两侧各自变红**——JS：`cross-version anchor stability > every declared site kind is observed on the newest installed build`、`> no audited feature degrades to unsupported on any installed version`、`live Claude feature site ownership > at least one installed binary supports every registered feature`；Python：`tests/test_cross_version_anchors.py::test_all_installed_versions_have_nonempty_supported_feature_sites`、`tests/test_site_grammar_live_windows.py::test_installed_binary_windows_match_full_detection_exactly`（后者断言为 `('2.1.247', 'draft-retention')`）。2026-11-04 在已装 2.1.314／2.1.316／2.1.318 上复核，`draft-retention` 与 `worktree-admission` 仍为 unsupported；`agent-model` 在这三个 build 上一度也是 unsupported，那是另一处独立的文法变化（enum 提升为跨 chunk 常量），已于 2026-11-05 作为 hoisted variant 接纳，两侧红灯数不变 |
 | 当前影响 | 这五条红是**闸门在正常工作**，不是测试缺陷：它们的职责就是让上游文法漂移无法被静默吸收。但它们持续红着会淹没下一次真实回归，所以不能长期搁置 |
 | 临时边界 | 在这三个 build 上不得应用或恢复 `draft-retention` 与 `worktree-admission`——`apply` 会在修改任何字节前拒绝，这是正确行为。**不得**为了让测试转绿而把 essential 站点降为 optional、扩大模糊窗口，或放宽受审计文法 |
 | 下一动作 | 对 2.1.247／2.1.250／2.1.251 重新取证：定位这两个 feature 的新文法形态，作为 audited variant 加入两侧实现；`channels:cap-strip` 同样要重新定位。取证前先确认上游是删掉了该路径还是改写了它——两者结论不同。**收口必须同时消掉两侧的红**，只跑 JS 三条会得到「已收口」的假象 |
 | acceptance_oracle | 新 variant 落地后，三个 build 上六个 feature 全部 clean 且每个已声明 site kind 均被观测到；两侧偏移逐字节一致；对新变体的定向 mutation 按目标归因变红；旧 build（2.1.214／2.1.217）的既有断言不回归 |
 | source_backlinks | `test/patch/cross-version-anchors.test.mjs`、`test/patch/live-site-range-overlap.test.mjs`、`lib/patch/targets/claude/` |
 
-### `agent-model-hoisted-enum`
+### `transaction-unclosed-target-divergence`
 
 | 字段 | 值 |
 |---|---|
 | statement_kind | `code-defect` |
-| state | `needs-decision` |
+| state | `open` |
 | topic | `dual-patch-manager` |
-| failure_scenario | 在已装 2.1.314／2.1.316／2.1.318 上 `agent-model` 报 `unsupported`（`agent_model_variant_unsupported`）。上游把 `["sonnet","opus","haiku","fable"]` 提升成另一个 chunk 导出的常量，schema 从 `model:E(["sonnet",...])` 变为 `model:B(cFi).optional().describe(...)`，两种已审计文法都匹配不上 |
-| evidence_revision | 2026-11-04 只读实测 2.1.318：常量定义在 `chunk-bdghrkgz.js`（`cFi=["sonnet","opus","haiku","fable"]`），schema 在 `chunk-tmsx2mh0.js`；`B` 是 zod 的 enum 工厂，`o` 是 string 工厂，二者都从同一个 zod chunk import。锚点距文件尾 37.3MB，仍在 64MiB 尾窗内，不是窗口问题 |
-| 当前影响 | 当前 build 上无法放开 Agent 的 model 参数。`apply` 在写任何字节前拒绝，这是正确行为 |
-| 分叉 | clean core `B(cFi)` 只有 6 字节。前两种 variant 可逆，靠的是 patched 形态在注释里保留原 helper 名（如 `$()/*$r.....*/`）；这里要同时保住 `B` 与 `cFi` 至少需要 8 字节，没有任何等长写法既能变成 string schema 又能自证还原。可选路线：A，接受该 variant 只能经 matching clean baseline 还原（例如 `o(cFi)`，要求 enum 与 string helper 名等长，且需运行时证明 zod 对数组参数无副作用），这会让 `agent-model` 的 feature 级 `reversible` 声明不再对所有 build 成立；B，扩大站点、借用相邻字节，但唯一可借的是 describe 文案，会改变模型看到的工具说明；C，维持 unsupported |
-| 临时边界 | 不得为了转绿而放宽受审计文法或把 unknown variant 降级为 optional |
-| 下一动作 | 由用户在 A／B／C 中裁决；选 A 时先补「per-variant 可逆性」的 contract 表达，再实现两侧 |
-| acceptance_oracle | 选定方案落地后：2.1.314–2.1.318 上 `agent-model` 为 clean，apply 后真实副本（同时打上 source-exec）发出的 Agent 工具 schema 中 `model` 为 string；可逆性声明与实际行为一致 |
-| source_backlinks | `lib/patch/targets/claude/agent-model.mjs`、`python/cc-patch/src/cc_patch/features/agent_model.py` |
-
-### `bun-1-4-source-dependency`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `needs-decision` |
-| state | `needs-decision` |
-| topic | `dual-patch-manager` |
-| failure_scenario | 在 Bun v1.4.x build（Claude 2.1.314 起）上单独打上 `session-gc`（或将来恢复支持的 `agent-model`、`draft-retention`）：字节写入成功、status 报 patched，但运行时照旧执行原 bytecode，补丁没有效果 |
-| evidence_revision | 2026-11-04：2.1.318 临时副本上，不带 source-exec 的源码改动在入口与 chunk 中都不执行；带 source-exec semantics v2 后都执行。静态依赖图里这三个 feature 的 `requires` 为空，依据是旧 Bun 上的 runtime oracle（`agent-model -> source-exec` 被证伪），known-bad vector `incorrect-agent-source-dependency` 也以此为前提 |
-| 当前影响 | 当前唯一受影响且可应用的是 `session-gc`；用户必须自己同时选上 `source-exec` |
-| 分叉 | A，把所有源码级 feature 改为静态依赖 `source-exec`：运行时恒正确，代价是任何补丁都带来约 0.7s 的启动开销，并需改写依赖 vector 与 known-bad vector 的前提；B，保持静态图，在 status 与 TUI 中对「源码级 feature 已 patched 而 source-exec 未 patched 且目标有 bytecode 站点」给出明确告警；C，引入按目标构建决定的依赖，需要扩展 registry 契约 |
-| 临时边界 | 文档已写明当前 build 上需要同时打上 `source-exec` |
-| 下一动作 | 由用户裁决 A／B／C |
-| acceptance_oracle | 当前 build 上任何可应用的源码级 feature 都不会在缺少 source-exec 时被报告为已生效；对旧 build 的既有证据不回归 |
-| source_backlinks | `lib/patch/targets/claude/index.mjs`、`contract/vectors/claude-feature-metadata-v1.json`、`contract/vectors/known-bad-v1/` |
+| failure_scenario | 当前已启用 `source-exec` 与 `agent-model`，直接以未闭包的目标集合 `["agent-model"]` 调用 transaction 层：JS `runPatchTransaction` 把它闭包成 `["source-exec","agent-model"]` 并执行；Python `orchestrate.write_features` 把漏掉的 `source-exec` 当作一次移除，以 `DependentFeatureStillEnabled` 拒绝。`channels` 在旧依赖图下就有同样的分歧，只是共享 vector 从未覆盖 |
+| evidence_revision | 2026-11-10 改依赖图时由 Python 侧在共享 transaction vector `idempotent-agent-model` 与 `revert-channels-preserves-agent` 上观测到；两条 vector 随后改为请求已闭包集合 |
+| 当前影响 | 公开 TUI 与 CLI 只提交已闭包的目标集合，所以两套 CLI 的可观察行为一致；分歧只在直接调用 transaction 层时出现 |
+| 临时边界 | 共享 vector 只使用已闭包的请求；不得为了让某一侧转绿而在 vector 里写入只有一侧能满足的请求 |
+| 下一动作 | 裁决 transaction 层契约：要么两侧都闭包（Python 的移除检查只对显式移除生效），要么两侧都拒绝未闭包集合；然后新增一条覆盖该情形的共享 vector |
+| acceptance_oracle | 新 vector 在两侧给出相同的 applied、code 与是否写盘 |
+| source_backlinks | `lib/patch/transaction/transaction.mjs`、`python/cc-patch/src/cc_patch/orchestrate.py`、`contract/vectors/transaction-v1.json` |
 
 ### `rebuild-code-split-round-trip`
 
@@ -134,19 +117,6 @@
 | 下一动作 | 取得任一含内嵌 `.node` 的真实 macOS Bun SFX——真实 Claude macOS 产物，或在具备 darwin 原生模块的环境交叉编译——比对 napi blob 头字节 |
 | acceptance_oracle | 真实 Mach-O 产物的 napi blob 头与 `FORMAT_PROFILES.macho.nativeHeads` 一致；定向 mutation 能让对应用例变红 |
 | source_backlinks | `docs/bun-sfx-format.md` 的「随目标平台分化的两处格式知识」；实现见 `lib/module-graph.mjs` |
-
-### `channels-source-exec-dependency`
-
-| 字段 | 值 |
-|---|---|
-| statement_kind | `needs-decision` |
-| state | `blocked` |
-| topic | `dual-patch-manager` |
-| 当前行为 | Contract 保留 `channels -> source-exec`。Bun v1.4.x build（Claude 2.1.314 起）上任何源码级改写都要靠 source-exec 才生效，2.1.318 临时副本已证实 chunk 内的源码改动在缺少它时不执行，所以当前 build 上这条依赖是必要的；旧 Bun build 上仍没有同等级 channel 注册行为证据 |
-| 临时边界 | 保守保留依赖，不据未证明观察移除 |
-| 下一动作 | 用隔离 channel endpoint 和 clean temporary Claude 比较 channels-only 与 channels+source-exec 的注册和消息流 |
-| acceptance_oracle | Capability registration 和受控消息流直接证明有／无依赖，不以 marker 状态替代 |
-| source_backlinks | `docs/platform-support.md` § Source-Exec 依赖证据 |
 
 ### `claude-2-1-222-channels-baseline-leg`
 

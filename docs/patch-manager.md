@@ -5,7 +5,7 @@
 | 本文回答 | JavaScript 与 Python 补丁器如何独立实现同一产品行为 |
 | 权威范围 | Feature、probe、依赖、transaction、CLI/TUI 边界和互操作不变量 |
 | 不负责 | Shared store 字段定义、平台证据细节、历史实施流水 |
-| 最近核对 | 2026-11-04 |
+| 最近核对 | 2026-11-10 |
 | 核对依据 | `lib/patch/`、`python/cc-patch/src/cc_patch/`、`contract/`、`test/interop/` |
 
 ## 两套第一等实现
@@ -22,13 +22,13 @@
 | Feature | 作用 | 依赖 | 可逆性 |
 |---|---|---|---:|
 | `source-exec` | 把模块记录的 bytecode length 置 0，让 Bun 执行内嵌源码；同时翻转 `@bytecode` 标记 | 无 | 是 |
-| `agent-model` | 把受审计 model enum core 等长替换为 `string()` | 无 | 是 |
+| `agent-model` | 把受审计 model enum core 等长替换为 string schema | `source-exec` | 是（2.1.314 起的形态只能经 clean baseline 还原） |
 | `channels` | 保留 capability check，解除后续注册门禁 | `source-exec` | 否 |
-| `session-gc` | 停止 retention cutoff 和其它会话 image-cache 清理 | 无 | 是 |
-| `draft-retention` | 停止草稿 sweep 并解除读取 TTL | 无 | 是 |
+| `session-gc` | 停止 retention cutoff 和其它会话 image-cache 清理 | `source-exec` | 是 |
+| `draft-retention` | 停止草稿 sweep 并解除读取 TTL | `source-exec` | 是 |
 | `worktree-admission` | 允许进入同仓库Git登记worktree、规范化空可选name，并中和worktree隔离会话对Bash内git命令的拒绝闸门 | `source-exec` | 是 |
 
-`source-exec`（semantics v2）有两类站点：`tag` 是 bundle 头部注释里的 `@bytecode` ↔ `@source__`（essential），`bytecode` 是每条带 bytecode origin path 的模块记录里的 u32 length 字段。Bun v1.4.x 起决定执行源码还是 bytecode 的是后者：length 为 0 时不加载 bytecode。只翻 tag 在当前 build 上没有任何运行时效果，2.1.318 临时副本对照见 [Bun SFX 格式](bun-sfx-format.md#源码与字节码谁决定执行哪一份)。**在 Bun v1.4.x build 上，任何源码级改写都只有在 source-exec 打上之后才生效**——否则字节写入成功，运行时照旧执行原 bytecode。
+`source-exec`（semantics v2）有两类站点：`tag` 是 bundle 头部注释里的 `@bytecode` ↔ `@source__`（essential），`bytecode` 是每条带 bytecode origin path 的模块记录里的 u32 length 字段。Bun v1.4.x 起决定执行源码还是 bytecode 的是后者：length 为 0 时不加载 bytecode。只翻 tag 在当前 build 上没有任何运行时效果，2.1.318 临时副本对照见 [Bun SFX 格式](bun-sfx-format.md#源码与字节码谁决定执行哪一份)。**在 Bun v1.4.x build 上，任何源码级改写都只有在 source-exec 打上之后才生效**——否则字节写入成功，运行时照旧执行原 bytecode。因此所有源码级 feature 都静态依赖 `source-exec`，见 [依赖与目标集合](#依赖与目标集合)。
 
 `bytecode` 站点的 clean 值是 `payload_end - offset`：linked bytecode payload 布局下 Bun 正是这样序列化记录的，所以置 0 能逐字节还原，feature 仍可逆。没有 linked payload 的布局里 length 是各自的精确长度，置 0 会丢信息，这种布局报 `source_exec_bytecode_layout_unaudited` 并拒绝写入；trailer 在而结构读不懂报 `source_exec_module_graph_unparsable`；记录值既不是 clean 值也不是 0 报 `source_exec_bytecode_record_unaudited`。完全没有 Bun trailer 的输入（合成语料、非 SFX）没有 bytecode 站点，该 kind 因此声明为非 essential；只要 trailer 在，上述三种情形一律 fail closed，不会退化成「只剩 tag」。v1 留下的补丁（tag 已翻、记录未动）在当前 build 上报 `mixed`，这是如实的观测。
 
@@ -38,7 +38,7 @@ bytecode 站点只有在同一个窗里同时看到记录表、可选记录链�
 
 `worktree-admission`当前有6个essential sites与1个optional `git-explicit-target` site。Claude 2.1.214不存在该Git guard，因此合法状态为optional absent；2.1.217及之后各版本present。
 
-> **当前限制（2026-11-04 实测）**：在已装 2.1.314／2.1.316／2.1.318 上，`source-exec`、`channels` 与 `session-gc` 为 clean，`agent-model`、`draft-retention` 与 `worktree-admission` 为 `unsupported`。后两者自 2.1.247 起如此，`worktree-admission` 的站点普查为空，`channels:cap-strip` 这个 best-effort 站点同期消失而 `channels` 仍报 clean，稳定入口是 [`upstream-2-1-247-feature-regrammar`](roadmap.md#upstream-2-1-247-feature-regrammar)。`agent-model` 是 2.1.314 起的新回归：上游把 enum 数组提升成另一个 chunk 里的常量，schema 变为 `model:B(cFi).optional()`，入口是 [`agent-model-hoisted-enum`](roadmap.md#agent-model-hoisted-enum)。上表描述的是这些 feature 的**设计形态**，不是它们在最新 build 上的当前可用性。JS 与 Python 两侧的跨版本 gate 因此各自持续变红（JS 三条、Python 两条），那是它们在正常工作。
+> **当前限制（2026-11-10 实测）**：在已装 2.1.314／2.1.316／2.1.318 上，`source-exec`、`agent-model`、`channels` 与 `session-gc` 为 clean，`draft-retention` 与 `worktree-admission` 为 `unsupported`。后两者自 2.1.247 起如此，`worktree-admission` 的站点普查为空，`channels:cap-strip` 这个 best-effort 站点同期消失而 `channels` 仍报 clean，稳定入口是 [`upstream-2-1-247-feature-regrammar`](roadmap.md#upstream-2-1-247-feature-regrammar)。上表描述的是这些 feature 的**设计形态**，不是它们在最新 build 上的当前可用性。JS 与 Python 两侧的跨版本 gate 因此各自持续变红（JS 三条、Python 两条），那是它们在正常工作。
 
 `channels`有2个essential sites（`decision`、`feature-flag`）与2个best-effort sites（`permissions`、`cap-strip`）。`cap-strip`把能力剥离条件里的第一个析取分隔符等长翻成`&&`：因为`&&`优先级高于`||`，且`feature-flag`已被翻开，该条件塌缩为只剩era子句。也就是说它解除的是pluginSource门，而era门按与决策函数一致的设计**保留**——决策侧同样把capability与era当作受审计硬前置，不予移除。
 
@@ -93,7 +93,13 @@ Windowed probe 是性能路径，不是近似语义：
 
 Apply 自动加入依赖并按 registry 的确定性拓扑顺序 replay。移除仍被启用 feature 依赖的基础 feature 时拒绝，不隐式级联。TUI 和 CLI 只提交最终 target set；transaction 层统一解析依赖、baseline 和写入。
 
-`agent-model -> source-exec` 曾被真实临时副本 runtime oracle 证伪，但那是旧 Bun 的事实：彼时改源码会让 bytecode 失效、自然回落到源码。Bun v1.4.x build 上任何源码改写都要靠 source-exec 才生效，因此 `agent-model`、`session-gc` 与 `draft-retention` 的「无依赖」声明对当前 build 不成立：单独打上它们时字节写入成功、运行时行为不变。是否把依赖改成静态必需见 [`bun-1-4-source-dependency`](roadmap.md#bun-1-4-source-dependency)。`channels -> source-exec` 与 `worktree-admission -> source-exec` 照旧保留，在当前 build 上它们是必要的。
+全部源码级 feature（`agent-model`、`channels`、`session-gc`、`draft-retention`、`worktree-admission`）都静态依赖 `source-exec`。这条边 2026-11-05 起对 `agent-model`、`session-gc` 与 `draft-retention` 生效，此前它们声明为无依赖，依据是旧 Bun 上的临时副本 runtime oracle：彼时改源码会让 bytecode 失效、自然回落到源码，只打 `agent-model` 的副本确实生效。Bun v1.4.x 预算了源码 hash，那条证据不再适用。2.1.318 临时副本上的对照（[`exp/agent-model-runtime/run_current.py`](../exp/agent-model-runtime/run_current.py)）：只打 `agent-model` 时 Agent 工具的 `model` 仍是 enum、子请求不发出；同时打上 `source-exec` 后 `model` 变成不受限 string，`model=gpt-5.5` 的子请求真的到达 mock。
+
+依赖改为静态而不按目标 build 决定，代价是旧 build 上也会多打一次 source-exec、启动多付一次源码解析。按 build 决定需要扩展 registry 契约，而只告警不阻止会留下「已 patched 却不生效」的状态——这正是本项目最不能接受的失效形态。
+
+known-bad vector `incorrect-agent-source-dependency` 随之退役：它把 generation one 的 `agent-model -> source-exec` 当作缺陷，而这条依赖现在是正确的。
+
+两侧 transaction 对「目标集合漏掉一个已启用的依赖」处理不同：JS 把目标集合闭包后执行，Python 视作移除该依赖并拒绝。公开的 TUI 与 CLI 只提交已闭包的集合，所以这一分歧不在公开边界上出现；共享 vector 也只用已闭包的请求。稳定入口是 [`transaction-unclosed-target-divergence`](roadmap.md#transaction-unclosed-target-divergence)。
 
 ## Transaction 边界
 
@@ -159,18 +165,18 @@ CLI/TUI 不直接操作 store 或 binary bytes。
 
 上游改写受审计文法时，正确处置是重新取证并新增一个 audited variant，不是放宽守卫。2.1.226 把 Agent model schema 从接收者链 `receiver.enum([...])` 改成独立 helper factory 调用，双实现因此同时支持旧 39 字节 receiver-chain 与新 37 字节 helper-factory core；新 variant 动态保留 enum／string helper 并可 byte-exact reverse，`agent-model.semantics_version` 相应升级为 2。
 
+2.1.314 起上游把 enum 数组提升成另一个 chunk 导出的常量，schema 变为 `model:B(cFi).optional()`。这个 hoisted variant 的 clean core 只有 `E(C)`，容不下前两种 variant 那样在注释里保住原 helper 名的 patched 形态，所以它写成同一对象里 `description:` 所用的 string helper 调用加 ASCII 空格补齐（`o()   `）。至少要有一个补齐空格，否则 patched 形态与上游原生的 string schema 无法区分，那种情形按未审计处理。E 与 C 都不出现在 patched 字节里，`reverse` 因此拒绝（`substate_unreplayable`），还原只能经 matching clean baseline 重放——这是用户明确接受的取舍。常量 C 的内容不在审计范围内：它定义在另一个 chunk，验证它要扫整个文件，而无论它是什么，patched 后的 schema 都是 string。`agent-model.semantics_version` 相应升级为 3。
+
 接纳过程本身有一个**字节测试全都看不见**的陷阱：等长填充必须落在注释**内部**。`string()/* any model ....*/` 合法，而把填充放到注释之后会拼出 `$()/*$r*/....optional()`——连续裸点后接标识符不是合法 JavaScript。字节 roundtrip、golden 比对与向量断言对此全部不敏感，因为它们只比字节，而两种写法字节数相同。唯一能证伪它的 oracle 是**让补丁后的源码真的被解析**，所以接纳一个新 variant 时必须同时打上 `source-exec` 并真正启动该二进制。反向 mutation 已实测：注释外填充使真实 2.1.226 启动即报 `SyntaxError: Unexpected token '...'`，注释内填充正常输出版本号。
 
 ## 待改进事项
 
-- `agent-model` 在 2.1.314 起的 build 上不受支持：enum 提升为跨 chunk 常量后，6 字节的 clean core 容不下一个能自证还原的等长 patched 形态。
-- Bun v1.4.x build 上 `agent-model`、`session-gc` 与 `draft-retention` 单独打上不生效，静态依赖图未表达这一点。
-- 旧 Bun build 上 `channels -> source-exec` 的必要性仍缺独立 channel 行为 oracle；当前 build 上它是必要的。
+- 两侧 transaction 对未闭包、且漏掉已启用依赖的目标集合处理不同。
 - Windows 和 macOS production write gate 等待平台证据。
 - 完整真实大小 clean build 的双实现交替 smoke 尚未成为常规 deterministic gate。
 - 尾窗假设的余量正在收窄，见上文 [Probe 不变量](#probe-不变量)。
 
-稳定入口分别为 [`agent-model-hoisted-enum`](roadmap.md#agent-model-hoisted-enum)、[`bun-1-4-source-dependency`](roadmap.md#bun-1-4-source-dependency)、[`channels-source-exec-dependency`](roadmap.md#channels-source-exec-dependency)、[`platform-windows-runtime`](roadmap.md#platform-windows-runtime)、[`platform-macos-codesign`](roadmap.md#platform-macos-codesign)、[`real-size-alternating-smoke`](roadmap.md#real-size-alternating-smoke) 和 [`probe-tail-window-margin`](roadmap.md#probe-tail-window-margin)。
+稳定入口分别为 [`transaction-unclosed-target-divergence`](roadmap.md#transaction-unclosed-target-divergence)、[`platform-windows-runtime`](roadmap.md#platform-windows-runtime)、[`platform-macos-codesign`](roadmap.md#platform-macos-codesign)、[`real-size-alternating-smoke`](roadmap.md#real-size-alternating-smoke) 和 [`probe-tail-window-margin`](roadmap.md#probe-tail-window-margin)。
 
 ## 相关文档
 
