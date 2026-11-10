@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { defaultBinary, readBinary, bufferReader } from './lib/bun-binary.mjs'
 import { parseModuleGraph } from './lib/module-graph.mjs'
 import { extractApp, extractJsModules, versionFromBlobs, parseVersion } from './lib/extract.mjs'
-import { outdirName, refsOutdir, uniqueAssetName } from './lib/naming.mjs'
+import { defaultRefsRoot, outdirName, refsOutdir, uniqueAssetName } from './lib/naming.mjs'
 import { splitModules } from './lib/split.mjs'
 import { beautify } from './lib/beautify.mjs'
 import { computeLayout, formatLayout } from './lib/layout.mjs'
@@ -35,6 +35,11 @@ export function repoRoot() {
     d = up
   }
   return process.cwd()
+}
+
+// 默认产物根目录：`UNBUN_REFS_ROOT`（绝对路径）优先，否则 `<repo-root>/refs/`。规则见 lib/naming.mjs 的 defaultRefsRoot。
+export function refsRoot() {
+  return defaultRefsRoot({ env: process.env, repoRoot: repoRoot() })
 }
 
 // 后续 task 认领的子命令名：命中 → 「尚未实现」提示而非崩溃。dispatch 与 cli-extract 烟测的
@@ -68,7 +73,7 @@ export async function runExtract({ bin, outdir, pretty = false } = {}) {
   // 不带回调时 extractJsModules 只读入口那一个 blob 的源码（拿 version），其余只累加权威 length，所以这一趟的额外代价就是入口被多 pread 一次。
   const census = extractJsModules(bin)
   const version = census.version
-  outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(bin, version))).replace(/\/$/, '')
+  outdir = (outdir || refsOutdir(refsRoot(), outdirName(bin, version))).replace(/\/$/, '')
   mkdirSync(outdir, { recursive: true })
 
   // strings 走无 shell 的 spawn（数组参数）+ fd 直写：不起 shell → bin 路径不经 shell quoting，含 `$(...)` / 反引号 / `$VAR` 的路径不会被求值（注入面消失，根治契约 JSON.stringify(bin) 缺陷）； stdout 直接重定向到打开的 fd，绕过 maxBuffer（strings 输出 ~34MB 本会溢出）。
@@ -330,7 +335,7 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
   }
   // E3 = A4：默认 outdir 统一走 outdirName（version || basename），不再自造字面 'app' 回落。version 已在上面从权威锚解析（两个输入分支同源）；无锚时 outdirName 回落 basename(input)（app.js / 二进制路径均合理），纯内存 app（无 input、无 version）才落到字面 'app'（无路径可 basename）。
   const { modules, helpers } = splitModules(app)
-  outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(input || 'app', version), 'modules')).replace(/\/$/, '')
+  outdir = (outdir || refsOutdir(refsRoot(), outdirName(input || 'app', version), 'modules')).replace(/\/$/, '')
   mkdirSync(dirname(outdir), { recursive: true })
   const staging = tempOutdir || mkdtempSync(join(dirname(outdir), `.${basename(outdir)}.tmp-`))
   if (tempOutdir) mkdirSync(staging, { recursive: true })
@@ -423,7 +428,7 @@ export function runAssets({ bin, outdir, blobs: injBlobs, buf: injBuf } = {}) {
     version = versionFromBlobs(reader, blobs)
   }
   try {
-    outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(bin, version), 'assets')).replace(/\/$/, '')
+    outdir = (outdir || refsOutdir(refsRoot(), outdirName(bin, version), 'assets')).replace(/\/$/, '')
     mkdirSync(outdir, { recursive: true })
 
     const used = new Set() // 已用文件名集：uniqueAssetName 用它消歧同名 basename，保每 blob 都写出、不覆盖
@@ -452,7 +457,7 @@ export function runLayout({ bin, outdir } = {}) {
   console.error(formatLayout(layout))
 
   // E3 = A4：用 computeLayout 已从入口 blob 解出的 layout.version（不重读二进制）→ outdirName 统一命名 `claude-code-<version>`（旧版只用 basename(bin)，与 extract/assets 的 version 命名在换名副本下分裂）。
-  outdir = (outdir || refsOutdir(join(repoRoot(), 'refs'), outdirName(bin, layout.version))).replace(/\/$/, '')
+  outdir = (outdir || refsOutdir(refsRoot(), outdirName(bin, layout.version))).replace(/\/$/, '')
   mkdirSync(outdir, { recursive: true })
   const layoutPath = join(outdir, 'layout.json')
   writeFileSync(layoutPath, JSON.stringify(layout, null, 2) + '\n')

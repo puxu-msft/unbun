@@ -5573,6 +5573,15 @@
       "reason": "blank comment line or block boundary"
     },
     {
+      "file": "lib/naming.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "defaultRefsRoot({ env, repoRoot }) → 4 命令默认产物的根目录。",
+      "next": "`UNBUN_REFS_ROOT` 非空时用它，否则是仓库内 gitignored 的 `refs/`。取值规则与 `UNBUN_CC_STORE` 一致：必须是已经展开的绝对路径；`~`、`$VAR`、相对路径一律报错，不替使用者猜——同一个相对值在不同 cwd 下会指向不同目录，那是一类安静的错误。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "lib/patch/cli/actions.mjs",
       "kind": "js-line-comment-break",
       "previous": "`store/v1/targets/<key>/target.json`，gate 随后在 runPatchTransaction 内才拒绝，于是未启用平台上",
@@ -15975,6 +15984,15 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "test/refs-root.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "默认产物根目录：未设置 `UNBUN_REFS_ROOT` 时是仓库内 gitignored 的 `refs/`；设置后四条命令（extract / split / assets / layout）的默认 outdir 都落在它下面。",
+      "next": "取值规则与 `UNBUN_CC_STORE` 相同：必须是已经展开的绝对路径，不展开 `~` 或 `$VAR`，也不相对 cwd 解释——同一个变量在不同 cwd 下指向不同目录，是一类安静的错误。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     }
   ]
 }

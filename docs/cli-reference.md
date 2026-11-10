@@ -5,7 +5,7 @@
 | 本文回答 | 当前公开命令是什么，输入输出边界如何区分 |
 | 权威范围 | JavaScript/Bun `unbun` 顶层命令和双实现入口映射 |
 | 不负责 | Feature 字节语义、shared store wire format、平台启用证据 |
-| 最近核对 | 2026-08-06 |
+| 最近核对 | 2026-11-10 |
 | 核对依据 | `cli.mjs`、`lib/patch/cli/`、`python/cc-patch/src/cc_patch/cli.py` |
 
 ## 调用方式
@@ -31,6 +31,8 @@ uv run --directory python/cc-patch ccpatch <command>
 | `rebuild <appdir\|app.js> [out] [--target T]` | 提取结果 | 新的 Bun SFX | 只执行 Bun 构建器，不执行输入目标 |
 
 未显式传 `bin` 时，Claude 专属工作流可回落到当前 `claude` 安装；自动化和安全审计应显式传入路径。
+
+未显式传 `outdir` 时，`extract`、`assets`、`split` 与 `layout` 写到默认产物根目录下的 `claude-code-<version>/`。默认产物根目录是 `UNBUN_REFS_ROOT`；它未设置时是仓库内 gitignored 的 `refs/`。该变量必须是已经展开的绝对路径，`~`、`$VAR` 与相对路径都会被拒绝，规则与 `UNBUN_CC_STORE` 相同。本机约定把它设为 `~/.claude/refs` 展开后的路径，使所有抽取产物集中在一处。
 
 静态命令接受 ELF、PE32+ 和 Mach-O 三种容器格式的 Bun SFX，按 magic 自动分派；三者均不匹配时报出实际 magic 与支持列表。Mach-O fat/universal 与 32 位输入被显式拒绝并提示先 `lipo -thin`。
 
