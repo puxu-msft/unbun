@@ -1,6 +1,8 @@
 from cc_patch.features import register
 from cc_patch.features.bytes_util import find_all
-from cc_patch.features.replay import validate_replay
+import re
+
+from cc_patch.features.replay import SubstateReplayError, validate_replay
 from cc_patch.models import FeatureStatus, FeatureSubstate, ProbeSlice
 
 
@@ -161,6 +163,70 @@ def _factory_variant(
     return None
 
 
+HOISTED_RECEIVER_PREFIX = "hoisted->"
+_HOISTED_CLEAN = re.compile(rb"([A-Za-z_$][A-Za-z0-9_$]*)\(([A-Za-z_$][A-Za-z0-9_$]*)\)")
+
+
+def _description_string_helper(data: bytes, model_offset: int) -> bytes | None:
+    """同一对象里 ``description:<S>()`` 的 string helper 名；回看规则与 factory variant 相同。"""
+    description_offset = data.rfind(b"description:", max(0, model_offset - 256), model_offset)
+    if description_offset == -1:
+        return None
+    call_offset = data.find(b"()", description_offset, model_offset)
+    if call_offset == -1:
+        return None
+    ident = _identifier_before(data, call_offset, description_offset + len(b"description:"))
+    return None if ident is None else ident[1]
+
+
+def _hoisted_patched_core(string_helper: bytes, length: int) -> bytes | None:
+    # 至少一个空格：没有填充的 `S()` 与上游原生的 string schema 字节相同，patched 态就无从辨认。
+    head = string_helper + b"()"
+    if len(head) >= length:
+        return None
+    return head + b" " * (length - len(head))
+
+
+def _hoisted_variant(
+    data: bytes, suffix_offset: int
+) -> tuple[int, bytes | None, bytes, str, str] | None:
+    """2.1.314 起的形态：enum 数组提升成别的 chunk 导出的常量，schema 写成 ``model:<E>(<C>)``。
+
+    clean 核心 ``E(C)`` 只有 ``len(E)+len(C)+2`` 字节，容不下一个能自证还原的等长 patched 形态，所以 patched 是 ``S()`` 加空格补齐：E 与 C 从此不可从字节恢复，返回的 clean 为 ``None``，还原只能走 clean baseline。常量 C 的内容不在审计范围内——它在另一个 chunk 里，而无论它列了哪些模型，替换后都是 string schema。
+    """
+    model_offset = data.rfind(b"model:", max(0, suffix_offset - 256), suffix_offset)
+    if model_offset == -1:
+        return None
+    core_offset = model_offset + len(b"model:")
+    core = data[core_offset:suffix_offset]
+    string_helper = _description_string_helper(data, model_offset)
+    if string_helper is None or not core:
+        return None
+    receiver = HOISTED_RECEIVER_PREFIX + string_helper.decode("latin-1")
+    match = _HOISTED_CLEAN.fullmatch(core)
+    if match is not None:
+        enum_helper, _constant = match.groups()
+        patched = _hoisted_patched_core(string_helper, len(core))
+        if enum_helper == string_helper or patched is None:
+            return None
+        return core_offset, core, patched, receiver, "clean"
+    head = string_helper + b"()"
+    if core.startswith(head) and len(core) > len(head) and core[len(head):] == b" " * (len(core) - len(head)):
+        return core_offset, None, core, receiver, "patched"
+    return None
+
+
+def _hoisted_sites(data: bytes) -> list[tuple[int, bytes | None, bytes, str, str]]:
+    found = []
+    for suffix_offset in find_all(data, DESCRIBE_SUFFIX):
+        if _factory_variant(data, suffix_offset) is not None:
+            continue
+        variant = _hoisted_variant(data, suffix_offset)
+        if variant is not None:
+            found.append(variant)
+    return found
+
+
 def _factory_sites(data: bytes) -> list[tuple[int, bytes, bytes, str, str]]:
     found = []
     for suffix_offset in find_all(data, DESCRIBE_SUFFIX):
@@ -178,6 +244,9 @@ def _locate_unknown_sites(data: bytes) -> list[tuple[int, int, str]]:
     } | {
         site + len(clean)
         for site, clean, _patched, _receiver, _state in _factory_sites(data)
+    } | {
+        site + len(patched)
+        for site, _clean, patched, _receiver, _state in _hoisted_sites(data)
     }
     sites: list[tuple[int, int, str]] = []
     for suffix_off in find_all(data, DESCRIBE_SUFFIX):
@@ -256,10 +325,10 @@ def _normalize_slices(windows: list[ProbeSlice | bytes]) -> list[ProbeSlice]:
 
 class AgentModelFeature:
     name = "agent-model"
-    semantics_version = 2
+    semantics_version = 3
     title = "Agent model name"
     description = "Open up the enum whitelist of the Agent tool model parameter."
-    requires: list[str] = []
+    requires: list[str] = ["source-exec"]
     reversible = True
     sites = SITES
 
@@ -276,6 +345,10 @@ class AgentModelFeature:
         found.extend(
             (site, len(clean), state, None, receiver)
             for site, clean, _patched, receiver, state in _factory_sites(data)
+        )
+        found.extend(
+            (site, len(patched), state, None, receiver)
+            for site, _clean, patched, receiver, state in _hoisted_sites(data)
         )
         found.extend(
             (site, length, "unsupported", UNKNOWN_VARIANT_CODE, receiver)
@@ -372,7 +445,20 @@ class AgentModelFeature:
             current = bytes(data[substate.offset : substate.offset + substate.length])
             if substate.receiver != current_substates[index].receiver:
                 raise ValueError(f"receiver mismatch: {substate.receiver}")
-            if "->" in (substate.receiver or ""):
+            if (substate.receiver or "").startswith(HOISTED_RECEIVER_PREFIX):
+                hoisted = {
+                    site: (clean, patched)
+                    for site, clean, patched, _receiver, _state in _hoisted_sites(bytes(data))
+                }
+                if substate.offset not in hoisted:
+                    raise SubstateReplayError(f"hoisted variant mismatch for {substate.identity}")
+                clean, patched = hoisted[substate.offset]
+                if clean is None and desired == "clean":
+                    raise SubstateReplayError(
+                        f"{substate.identity} uses the hoisted-constant variant; its original enum helper and constant are not in the patched bytes, so it can only be restored from a clean baseline"
+                    )
+                replacements = {"clean": clean if clean is not None else current, "patched": patched}
+            elif "->" in (substate.receiver or ""):
                 enum_helper, string_helper = substate.receiver.split("->", 1)
                 clean = enum_helper.encode("latin-1") + FACTORY_ARGS
                 patched = _factory_patched_core(
@@ -404,7 +490,9 @@ class AgentModelFeature:
         for site in status.substates:
             log(f"  OK model enum -> string() @{site.offset}")
         # 后验
-        if _locate_clean_sites(bytes(data)):
+        if _locate_clean_sites(bytes(data)) or any(
+            state == "clean" for *_rest, state in _hoisted_sites(bytes(data))
+        ):
             raise ValueError("FAIL: unreplaced enum remains after rewrite; refusing to write")
         return edits
 

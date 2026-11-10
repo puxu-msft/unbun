@@ -15,7 +15,7 @@ ALL_PATCHED_GOLDEN = GOLDEN_DIR / "synthetic-2.1.175-all-patched.bin"
 def test_registered_with_expected_metadata():
     feature = features.REGISTRY["agent-model"]
     assert feature is agent_model.FEATURE
-    assert feature.requires == []
+    assert feature.requires == ["source-exec"]
     assert feature.reversible is True
 
 

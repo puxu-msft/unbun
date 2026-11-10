@@ -100,8 +100,8 @@ describe('FeatureRegistry dependency graph', () => {
     ])
     expect(Object.fromEntries(claudeFeatureRegistry.features().map((entry) => [entry.name, entry.requires]))).toEqual({
       ...dependencyInput.requires,
-      'session-gc': [],
-      'draft-retention': [],
+      'session-gc': ['source-exec'],
+      'draft-retention': ['source-exec'],
       'worktree-admission': ['source-exec'],
     })
   })

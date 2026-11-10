@@ -177,7 +177,7 @@ async def test_dependency_closure_equal_to_current_is_not_selected_target(monkey
         assert "replay mixed" not in group_prompt
 
 
-async def test_dependency_targets_keep_agent_independent_and_expand_source_dependants(
+async def test_dependency_targets_expand_every_source_dependant(
     monkeypatch, tmp_path
 ):
     binary = tmp_path / "claude"
@@ -191,7 +191,7 @@ async def test_dependency_targets_keep_agent_independent_and_expand_source_depen
         await pilot.press("space")
         assert app._selected_targets() == {str(binary): ["agent-model"]}
         assert app._pending_action(binary, app._selected_targets()) == (
-            "patch[agent-model]"
+            "patch[source-exec,agent-model]"
         )
 
         await pilot.press("space")

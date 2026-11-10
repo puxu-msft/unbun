@@ -122,7 +122,8 @@ def test_actual_registry_description_includes_declared_site_tables():
         {"kind": "tag", "essential": True},
         {"kind": "bytecode", "essential": False},
     ]
-    assert by_name["agent-model"]["semantics_version"] == 2
+    # 3：新增 2.1.314 起的 hoisted-constant variant，其 patched 形态只能经 clean baseline 还原。
+    assert by_name["agent-model"]["semantics_version"] == 3
     assert by_name["agent-model"]["sites"] == [
         {"kind": "schema", "essential": True},
     ]

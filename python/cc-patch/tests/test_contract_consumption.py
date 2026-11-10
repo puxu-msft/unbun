@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from cc_patch.feature_set import feature_set
-from cc_patch.features import REGISTRY, agent_model, channels, resolve_closure
+from cc_patch.features import REGISTRY, agent_model, channels
 from cc_patch.locking import DirectoryLock
 from cc_patch.models import BinaryProbe, CliError, ERROR_EXIT_CODES, WriteOutcome
 from cc_patch.report import render_json, render_write_outcomes_json
@@ -191,11 +191,6 @@ def test_known_bad_corpus_does_not_recur_in_python(vector: dict, tmp_path: Path)
         status = agent_model.FEATURE.detect(data)
         assert status.state == expected["desired"]
         assert status.substates[0].receiver == "S"
-        return
-
-    if vector_id == "incorrect-agent-source-dependency":
-        fixture = _load_json(VECTOR_ROOT / "known-bad-v1/fixtures/incorrect-agent-source-dependency.json")
-        assert resolve_closure(fixture["request_set"]) == expected["desired_closed_set"]
         return
 
     if vector_id == "channels-revert-erases-agent-model":

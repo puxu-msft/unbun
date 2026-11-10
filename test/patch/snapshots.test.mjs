@@ -53,7 +53,7 @@ describe('v1 named snapshots', () => {
     const saved = await saveSnapshot({ ...input, slug: 'before-change', now: () => new Date('2026-07-23T12:34:56.000Z') })
     expect(saved.manifest).toMatchObject({
       schema: 'unbun.cc.snapshot', slug: 'before-change', embedded_version: '2.1.175', path_key: pathKey,
-      observed_states: { ...cleanStates(), 'agent-model': 'patched' },
+      observed_states: { ...cleanStates(), 'source-exec': 'patched', 'agent-model': 'patched' },
     })
     expect(input.events).toEqual(['lock', 'unlock'])
     expect((await listSnapshots({ ...input })).map((item) => item.manifest.slug)).toEqual(['before-change'])
@@ -73,6 +73,7 @@ describe('v1 named snapshots', () => {
     const saved = await saveSnapshot({ ...input, slug: 'retention' })
     expect(saved.manifest.observed_states).toEqual({
       ...cleanStates(),
+      'source-exec': 'patched',
       'session-gc': 'patched',
       'draft-retention': 'patched',
     })

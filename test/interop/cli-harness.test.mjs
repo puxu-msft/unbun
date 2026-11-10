@@ -228,7 +228,7 @@ test('JS and Python runners independently derive dependency closures', async () 
     request_set: ['agent-model', 'channels'],
     closed_set: ['source-exec', 'agent-model', 'channels'],
   })
-  expect(expected.remove_source_exec_while_agent_model_enabled).toEqual({ allowed: true, code: null, exit: 0 })
+  expect(expected.remove_source_exec_while_agent_model_enabled).toEqual({ allowed: false, code: 'feature_dependency_conflict', exit: 1 })
   expect(expected.remove_source_exec_while_channels_enabled).toEqual({ allowed: false, code: 'feature_dependency_conflict', exit: 1 })
 })
 
@@ -244,7 +244,7 @@ test('lineage targets expose request_set and fixed-graph closed_set', async () =
   expect(javascript.output.targets).toEqual([
     { request_set: [], closed_set: [] },
     { request_set: ['source-exec'], closed_set: ['source-exec'] },
-    { request_set: ['agent-model'], closed_set: ['agent-model'] },
+    { request_set: ['agent-model'], closed_set: ['source-exec', 'agent-model'] },
     { request_set: ['channels'], closed_set: ['source-exec', 'channels'] },
     { request_set: ['source-exec', 'agent-model'], closed_set: ['source-exec', 'agent-model'] },
     { request_set: ['source-exec', 'channels'], closed_set: ['source-exec', 'channels'] },

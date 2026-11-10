@@ -109,7 +109,7 @@ describe('shared-store v1 binary transaction', () => {
       entryDigest: sha256(entry),
       ...transactionOptions(root, writes),
     })
-    expect(patched).toMatchObject({ applied: ['session-gc', 'draft-retention'], edits: 4 })
+    expect(patched).toMatchObject({ applied: ['source-exec', 'session-gc', 'draft-retention'], edits: 9 })
     expect(writes).toHaveLength(1)
     expect(inspect(await readFile(binaryPath)).states).toMatchObject({
       'session-gc': 'patched',
@@ -123,7 +123,7 @@ describe('shared-store v1 binary transaction', () => {
       entryDigest: sha256(patchedBytes),
       ...transactionOptions(root, writes),
     })
-    expect(reverted).toMatchObject({ applied: [], edits: 4 })
+    expect(reverted).toMatchObject({ applied: [], edits: 9 })
     expect(writes).toHaveLength(2)
     expect(await readFile(binaryPath)).toEqual(clean)
   })
@@ -248,17 +248,17 @@ describe('transaction baseline resolver', () => {
 describe('frozen generation-one known-bad cases on the new transaction', () => {
   const byId = Object.fromEntries(knownBad.vectors.map((vector) => [vector.id, vector]))
 
-  test('covers all five frozen known-bad IDs', () => {
+  test('covers all four frozen known-bad IDs', () => {
     expect(Object.keys(byId)).toEqual([
       'hardcoded-e',
-      'incorrect-agent-source-dependency',
       'channels-revert-erases-agent-model',
       'adjacent-bak',
       'collapsed-error-exit',
     ])
   })
 
-  test('applies agent-model with the receiver preserved and without the old source dependency', async () => {
+  // agent-model 依赖 source-exec（Bun 1.4.x build 上源码改写缺了它不生效），所以闭包里带上 source-exec，tag 随之翻转。
+  test('applies agent-model with the receiver preserved and closes the request over source-exec', async () => {
     const { root, binaryPath } = await fixture([])
     const entry = Buffer.from(clean.toString('latin1').replace('model:Q.enum(', 'model:S.enum('), 'latin1')
     await writeFile(binaryPath, entry, { mode: 0o751 })
@@ -273,10 +273,10 @@ describe('frozen generation-one known-bad cases on the new transaction', () => {
         manifest: { embedded_version: '2.1.175', size: entry.length, sha256: sha256(entry) },
       },
     })
-    expect(result.applied).toEqual(byId['incorrect-agent-source-dependency'].assertion.expected)
+    expect(result.applied).toEqual(['source-exec', 'agent-model'])
     const bytes = await readFile(binaryPath)
     expect(bytes.toString('latin1')).toContain('model:S.string()')
-    expect(bytes.toString('latin1')).toContain('// @bun @bytecode')
+    expect(bytes.toString('latin1')).toContain('// @bun @source__')
     expect(claudeFeatureRegistry.get('agent-model').detect(bytes).state).toBe('patched')
   })
 
@@ -289,7 +289,7 @@ describe('frozen generation-one known-bad cases on the new transaction', () => {
       entryDigest: sha256(entry),
       ...transactionOptions(root, []),
     })
-    expect(result.applied).toEqual(['agent-model'])
+    expect(result.applied).toEqual(['source-exec', 'agent-model'])
     const bytes = await readFile(binaryPath)
     expect(bytes.toString('latin1')).toContain(byId['channels-revert-erases-agent-model'].assertion.expected.replace('E.', 'Q.'))
     expect(claudeFeatureRegistry.get('channels').detect(bytes).state).toBe('clean')

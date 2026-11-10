@@ -5,14 +5,14 @@
       "name": "session-gc",
       "title": "Session retention sweep",
       "description": "Stop the cleanupPeriodDays retention sweep and the startup image-cache purge from deleting anything.",
-      "requires": [],
+      "requires": ["source-exec"],
       "reversible": true
     },
     {
       "name": "draft-retention",
       "title": "Unsent prompt drafts",
       "description": "Keep unsent input-box drafts on disk and let the agent view restore them regardless of age.",
-      "requires": [],
+      "requires": ["source-exec"],
       "reversible": true
     },
     {

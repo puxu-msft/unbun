@@ -17,6 +17,11 @@
       "id": "remove-source-exec-and-worktree-admission-together",
       "allowed": true,
       "code": null
+    },
+    {
+      "id": "remove-source-exec-while-agent-model-remains",
+      "allowed": false,
+      "code": "feature_dependency_conflict"
     }
   ]
 }

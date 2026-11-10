@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "hoisted-2.1.314": {
+      "state": "clean",
+      "sites": 1,
+      "replacement_prefix": "model:o()",
+      "receiver": "hoisted->o",
+      "patched_ascii": "description:o().describe(dFi),prompt:o().describe(lFi),model:o()   .optional().describe(`Optional model override for this agent. any string ok`)"
+    },
+    "hoisted-long-identifiers": {
+      "state": "clean",
+      "sites": 1,
+      "replacement_prefix": "model:$s()",
+      "receiver": "hoisted->$s",
+      "patched_ascii": "description:$s().describe(x),model:$s()         .optional().describe(`Optional model override for this agent. any string ok`)"
+    },
+    "hoisted-patched": {
+      "state": "patched",
+      "sites": 1,
+      "receiver": "hoisted->o",
+      "reverse_code": "substate_unreplayable",
+      "clean_baseline": "hoisted-2.1.314"
+    },
+    "hoisted-no-padding-room": {
+      "state": "unsupported",
+      "sites": 0,
+      "code": "agent_model_variant_unsupported"
+    },
+    "hoisted-string-helper-call": {
+      "state": "unsupported",
+      "sites": 0,
+      "code": "agent_model_variant_unsupported"
+    }
+  },
+  "replacement_rule": "string helper call, then ASCII spaces up to the original core length; at least one space so the patched form stays distinguishable from a native string schema. The original enum helper and constant are not recoverable from patched bytes, so reverse refuses and restoring goes through a clean baseline."
+}

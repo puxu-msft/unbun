@@ -107,3 +107,36 @@ describe('agent-model feature', () => {
     expect(() => agentModelFeature.replay_substates(cleanGolden, agentModelFeature.observe_substates(unreplayable))).toThrow('substate_unreplayable')
   })
 })
+// 2.1.314 起 enum 数组被提升成另一个 chunk 的常量（`model:B(cFi)`）。expected 是按替换规则手写推导的，Python 侧消费同一份文件。
+describe('agent-model hoisted-constant variant', () => {
+  const hoistedInput = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'agent-model-hoisted-input.json'), 'utf8'))
+  const hoistedExpected = JSON.parse(readFileSync(path.join(VECTOR_ROOT, 'agent-model-hoisted-expected.json'), 'utf8')).variants
+  const bytesOf = (id) => Buffer.from(hoistedInput.variants.find((variant) => variant.id === id).ascii, 'latin1')
+
+  for (const { id } of hoistedInput.variants) {
+    test(`${id}: detect and observe agree with the vector`, () => {
+      const expectedCase = hoistedExpected[id]
+      const status = agentModelFeature.detect(bytesOf(id))
+      expect(status).toMatchObject({ state: expectedCase.state, sites: expectedCase.sites })
+      expect(status.code).toBe(expectedCase.code)
+      if (expectedCase.replacement_prefix) expect(status.replacement_prefix).toBe(expectedCase.replacement_prefix)
+      if (expectedCase.receiver) expect(agentModelFeature.observe_substates(bytesOf(id)).map((site) => site.receiver)).toEqual([expectedCase.receiver])
+      if (expectedCase.patched_ascii) {
+        const applied = agentModelFeature.apply(bytesOf(id)).bytes
+        expect(applied.toString('latin1')).toBe(expectedCase.patched_ascii)
+        expect(agentModelFeature.detect(applied).state).toBe('patched')
+      }
+    })
+  }
+
+  test('patched bytes cannot be reversed in place but replay from a clean baseline in both directions', () => {
+    const patched = bytesOf('hoisted-patched')
+    expect(() => agentModelFeature.reverse(patched)).toThrow('substate_unreplayable')
+    const baseline = bytesOf(hoistedExpected['hoisted-patched'].clean_baseline)
+    const toPatched = agentModelFeature.replay_substates(baseline, agentModelFeature.observe_substates(patched)).bytes
+    expect(toPatched).toEqual(patched)
+    const toClean = agentModelFeature.replay_substates(baseline, agentModelFeature.observe_substates(baseline)).bytes
+    expect(toClean).toEqual(baseline)
+    expect(() => agentModelFeature.replay_substates(patched, agentModelFeature.observe_substates(baseline))).toThrow('substate_unreplayable')
+  })
+})

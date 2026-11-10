@@ -140,7 +140,7 @@ def test_restore_uses_target_lock_and_shared_transaction(monkeypatch, binary, st
 
     assert binary.read_bytes() == bytes(patched)
     assert lock_checks == [True]
-    assert outcome.applied == ["agent-model"]
+    assert outcome.applied == ["source-exec", "agent-model"]
 
 
 def test_restore_cross_version_requires_confirmation_before_temp_write(

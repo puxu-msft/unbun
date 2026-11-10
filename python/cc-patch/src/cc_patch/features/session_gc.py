@@ -56,6 +56,6 @@ FEATURE = SiteFeature(
     title="Session retention sweep",
     description="Stop the cleanupPeriodDays retention sweep and the startup image-cache purge from deleting anything.",
     sites=SITES,
-    requires=[],
+    requires=["source-exec"],
 )
 register(FEATURE)

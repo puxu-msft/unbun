@@ -106,16 +106,16 @@
       "files": [
         {
           "path": "fixtures/dependency-input.json",
-          "size": 949,
-          "sha256": "bcda3935dbfd77e6b2780b3ce47550bb4ca8adb4413fdfe83f12a0b97f645ca7"
+          "size": 1123,
+          "sha256": "cd5ef107c9ec73d491a2b7d62a989a1f4bf2e64100a0360551ed7b98e9a3ee8e"
         },
         {
           "path": "fixtures/dependency-expected.json",
-          "size": 637,
-          "sha256": "5b9a16df488ebe5eba8fee3de08e736a1d6850dcf3638da492ca60a64c442a88"
+          "size": 778,
+          "sha256": "50192201b899c810fb48b97623d415101998df66b584bdc03d6960c0bb024dbb"
         }
       ],
-      "expected_output_sha256": "5b9a16df488ebe5eba8fee3de08e736a1d6850dcf3638da492ca60a64c442a88"
+      "expected_output_sha256": "50192201b899c810fb48b97623d415101998df66b584bdc03d6960c0bb024dbb"
     }
   ]
 }

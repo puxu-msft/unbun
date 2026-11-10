@@ -109,14 +109,15 @@ describe('alternating public CLIs on one shared store', () => {
       const agentOnly = await invoke(first, context, 'revert', ['channels', 'session-gc', 'draft-retention', 'worktree-admission'])
       expectWrite(agentOnly, {
         action: 'revert',
-        applied: ['agent-model'],
-        edits: 20,
+        applied: ['source-exec', 'agent-model'],
+        edits: 15,
       })
-      await expectStatus(second, context, statesWith({ 'agent-model': 'patched' }))
-      expect((await readFile(context.binary)).toString('latin1')).toContain('@bytecode')
+      // agent-model 依赖 source-exec，所以它留在 patched：tag 仍是 `@source__`。
+      await expectStatus(second, context, statesWith({ 'source-exec': 'patched', 'agent-model': 'patched' }))
+      expect((await readFile(context.binary)).toString('latin1')).not.toContain('@bytecode')
 
       const clean = await invoke(second, context, 'revert')
-      expectWrite(clean, { action: 'revert', applied: [], edits: 1 })
+      expectWrite(clean, { action: 'revert', applied: [], edits: 6 })
       await expectStatus(first, context, statesWith())
       expect(await readFile(context.binary)).toEqual(context.original)
     }, 30_000)

@@ -17,7 +17,7 @@ const CLAUDE_V1_GRAPH = Object.freeze({
   order: Object.freeze(['source-exec', 'agent-model', 'channels']),
   requires: Object.freeze({
     'source-exec': Object.freeze([]),
-    'agent-model': Object.freeze([]),
+    'agent-model': Object.freeze(['source-exec']),
     channels: Object.freeze(['source-exec']),
   }),
 })

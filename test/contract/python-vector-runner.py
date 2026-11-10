@@ -11,7 +11,7 @@ CLAUDE_V1_GRAPH = {
     "order": ("source-exec", "agent-model", "channels"),
     "requires": {
         "source-exec": (),
-        "agent-model": (),
+        "agent-model": ("source-exec",),
         "channels": ("source-exec",),
     },
 }

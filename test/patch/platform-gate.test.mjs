@@ -100,7 +100,7 @@ describe('runPatchTransaction fail-closed 平台 gate', () => {
   test('linux: DEFAULT matrix 下正常写入（enabled 平台不受影响）', async () => {
     const input = await transactionFixture()
     const result = await runPatchTransaction(transactionInput(input, { platform: 'linux' }))
-    expect(result).toMatchObject({ applied: ['agent-model'] })
+    expect(result).toMatchObject({ applied: ['source-exec', 'agent-model'] })
     expect(await readFile(input.binaryPath)).not.toEqual(clean)
   })
 
@@ -113,6 +113,6 @@ describe('runPatchTransaction fail-closed 平台 gate', () => {
       normalizers: { macho: (b) => b },
       codesign: async () => {},
     }))
-    expect(result).toMatchObject({ applied: ['agent-model'] })
+    expect(result).toMatchObject({ applied: ['source-exec', 'agent-model'] })
   })
 })

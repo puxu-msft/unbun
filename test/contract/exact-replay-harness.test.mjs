@@ -133,7 +133,7 @@ describe('exact replay fixture contract', () => {
     expect(manifest.target_sets).toEqual([
       { request_set: [], closed_set: [], fixture: 'clean' },
       { request_set: ['source-exec'], closed_set: ['source-exec'], fixture: 'target-source-exec' },
-      { request_set: ['agent-model'], closed_set: ['agent-model'], fixture: 'target-agent-model' },
+      { request_set: ['agent-model'], closed_set: ['source-exec', 'agent-model'], fixture: 'target-source-exec-agent-model' },
       { request_set: ['channels'], closed_set: ['source-exec', 'channels'], fixture: 'target-channels' },
       { request_set: ['source-exec', 'agent-model'], closed_set: ['source-exec', 'agent-model'], fixture: 'target-source-exec-agent-model' },
       { request_set: ['source-exec', 'channels'], closed_set: ['source-exec', 'channels'], fixture: 'target-channels' },

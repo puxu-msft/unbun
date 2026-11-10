@@ -70,11 +70,12 @@ def test_write_features_replays_effective_dependency_closure_from_clean_baseline
 
     outcome = orchestrate.write_features(path, ["agent-model"], current_data=clean)
 
+    # agent-model 依赖 source-exec（Bun 1.4.x build 上源码改写缺了它不生效），闭包因此带上它。
     expected = replay(clean, ["agent-model"])
     assert path.read_bytes() == expected
-    assert outcome.applied == ["agent-model"]
+    assert outcome.applied == ["source-exec", "agent-model"]
     assert {slug: REGISTRY[slug].detect(expected).state for slug in REGISTRY} == {
-        "source-exec": "clean",
+        "source-exec": "patched",
         "agent-model": "patched",
         "channels": "clean",
         "session-gc": "clean",
@@ -83,22 +84,30 @@ def test_write_features_replays_effective_dependency_closure_from_clean_baseline
     }
 
 
-def test_agent_model_is_allowed_without_source_but_channels_dependency_is_rejected(
+def test_agent_model_and_channels_both_refuse_to_drop_an_enabled_source_exec(
     monkeypatch, binary, shared_store
 ):
     path, clean = binary
     establish_baseline(shared_store, path, clean)
-    agent_only = replay(clean, ["agent-model"])
-    path.write_bytes(agent_only)
+    agent = replay(clean, ["agent-model"])
+    path.write_bytes(agent)
 
+    # 最终 target set 必须带上仍被依赖的 source-exec；带上时是幂等写，漏掉它就是在移除一个仍被 agent-model 依赖的基础 feature。
     outcome = orchestrate.write_features(
         path,
-        ["agent-model"],
-        current_data=agent_only,
+        ["source-exec", "agent-model"],
+        current_data=agent,
     )
 
-    assert outcome.applied == ["agent-model"]
-    assert path.read_bytes() == agent_only
+    assert outcome.applied == ["source-exec", "agent-model"]
+    assert path.read_bytes() == agent
+
+    with pytest.raises(orchestrate.DependentFeatureStillEnabled) as dropped:
+        orchestrate.write_features(path, ["agent-model"], current_data=agent)
+
+    assert dropped.value.feature == "source-exec"
+    assert dropped.value.dependants == ["agent-model"]
+    assert path.read_bytes() == agent
 
     channels = replay(clean, ["channels"])
     path.write_bytes(channels)
@@ -320,9 +329,12 @@ def test_reversible_rebuild_replays_only_patched_features_when_dependency_is_cle
     monkeypatch, binary, shared_store
 ):
     path, clean = binary
-    current = replay(clean, ["agent-model"])
+    # 依赖关闭的 replay 造不出「agent-model 已 patched、source-exec 仍 clean」这种旧工具留下的状态，只能单独打 agent-model 构造。
+    current = bytearray(clean)
+    REGISTRY["agent-model"].apply(current)
+    current = bytes(current)
+    assert REGISTRY["source-exec"].detect(current).state == "clean"
     path.write_bytes(current)
-    monkeypatch.setattr(REGISTRY["agent-model"], "requires", ["source-exec"])
 
     orchestrate.write_features(path, ["agent-model"], current_data=current)
 
@@ -480,7 +492,7 @@ def test_idempotent_target_skips_atomic_write(monkeypatch, binary, shared_store)
     monkeypatch.setattr(transaction, "commit", lambda *_args, **_kwargs: writes.append(_args))
 
     outcome = orchestrate.write_features(
-        path, ["agent-model"], current_data=current
+        path, ["source-exec", "agent-model"], current_data=current
     )
 
     assert writes == []
@@ -616,7 +628,7 @@ def test_baseline_manifest_directory_fsync_failure_leaves_no_active_and_retry_re
 
     outcome = orchestrate.write_features(path, ["agent-model"], current_data=clean)
 
-    assert outcome.applied == ["agent-model"]
+    assert outcome.applied == ["source-exec", "agent-model"]
     assert shared_store.find_active_baseline(identity.path_key, "2.1.175") is not None
     assert path.read_bytes() == replay(clean, ["agent-model"])
 
@@ -1015,7 +1027,7 @@ def test_restore_snapshot_matching_version_overwrites_binary(binary, shared_stor
     outcome = orchestrate.restore_snapshot(path, "patched")
 
     assert path.read_bytes() == snapshot
-    assert outcome.applied == ["agent-model"]
+    assert outcome.applied == ["source-exec", "agent-model"]
 
 
 def test_restore_uses_embedded_snapshot_version_for_cross_version_guard(binary, shared_store):

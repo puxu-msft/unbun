@@ -6041,6 +6041,51 @@
       "reason": "previous physical line ends a complete sentence"
     },
     {
+      "file": "lib/patch/targets/claude/agent-model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "同一个 schema 对象里 `description:` 用的是 string 工厂（`description:$().describe(...)`），它就是补丁要换上的 helper。",
+      "next": "回看规则与 Python 逐字一致：`description:` 必须整个落在 `model:` 之前 256 字节内，其后第一个 `()` 也必须在 `model:` 之前。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/agent-model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "回看规则与 Python 逐字一致：`description:` 必须整个落在 `model:` 之前 256 字节内，其后第一个 `()` 也必须在 `model:` 之前。",
+      "next": "曾写成 `indexOf('()', from, modelOffset)`，而 `Buffer#indexOf` 的第三个参数是 encoding、不是终点，上界从未生效。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/agent-model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "2.1.314 起上游把 enum 数组提升成另一个 chunk 导出的常量：`model:B(cFi).optional().describe(...)`。",
+      "next": "clean core 只有 `E(C)` 这几个字节，没有空间像前两种 variant 那样在注释里保住原 helper 名，所以 patched 形态是 string helper 调用加 ASCII 空格补齐（`o()   `），E 与 C 都不再出现在 patched 字节里：反向只能经 matching clean baseline 重放，`reverse` 遇到它会拒绝。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/agent-model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "clean core 只有 `E(C)` 这几个字节，没有空间像前两种 variant 那样在注释里保住原 helper 名，所以 patched 形态是 string helper 调用加 ASCII 空格补齐（`o()   `），E 与 C 都不再出现在 patched 字节里：反向只能经 matching clean baseline 重放，`reverse` 遇到它会拒绝。",
+      "next": "至少要留一个空格：没有补齐空格的 `S()` 与上游原生的 string schema 无法区分，那种情形按未审计处理。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/targets/claude/agent-model.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "至少要留一个空格：没有补齐空格的 `S()` 与上游原生的 string schema 无法区分，那种情形按未审计处理。",
+      "next": "常量 C 的内容不在审计范围内——它定义在另一个 chunk，验证它要扫整个文件；而无论 C 是什么，patched 后的 schema 都是 string，补丁效果不依赖它。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
       "file": "lib/patch/targets/claude/channels.mjs",
       "kind": "js-line-comment-break",
       "previous": "`unsupported` 必须带 reason code。`details` 是 `status --json` 里唯一回答「为什么」的字段，",
@@ -8469,6 +8514,33 @@
       "occurrence": 0,
       "category": "structural",
       "reason": "docstring delimiter 的语法边界。"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/agent_model.py",
+      "kind": "python-docstring-break",
+      "previous": "2.1.314 起的形态：enum 数组提升成别的 chunk 导出的常量，schema 写成 ``model:<E>(<C>)``。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/agent_model.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "clean 核心 ``E(C)`` 只有 ``len(E)+len(C)+2`` 字节，容不下一个能自证还原的等长 patched 形态，所以 patched 是 ``S()`` 加空格补齐：E 与 C 从此不可从字节恢复，返回的 clean 为 ``None``，还原只能走 clean baseline。常量 C 的内容不在审计范围内——它在另一个 chunk 里，而无论它列了哪些模型，替换后都是 string schema。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/features/agent_model.py",
+      "kind": "python-docstring-break",
+      "previous": "clean 核心 ``E(C)`` 只有 ``len(E)+len(C)+2`` 字节，容不下一个能自证还原的等长 patched 形态，所以 patched 是 ``S()`` 加空格补齐：E 与 C 从此不可从字节恢复，返回的 clean 为 ``None``，还原只能走 clean baseline。常量 C 的内容不在审计范围内——它在另一个 chunk 里，而无论它列了哪些模型，替换后都是 string schema。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
     },
     {
       "file": "python/cc-patch/src/cc_patch/features/bytes_util.py",
@@ -15800,6 +15872,105 @@
       "file": "exp/source-exec-runtime/run_oracle.py",
       "kind": "python-docstring-break",
       "previous": "Usage: UNBUN_CC_ALLOW_BINARY_EXECUTION=1 python3 -I exp/source-exec-runtime/run_oracle.py <claude-binary> [<tmproot under /tmp>]",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/agent-model-runtime/build_variants.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "Build temporary copies of a Claude binary for the current-build agent-model runtime oracle, using the repository's own feature implementations.",
+      "next": "Usage: bun exp/agent-model-runtime/build_variants.mjs <clean-binary> <output-directory>",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "numbered/list/CLI/code/generated-source/legal-anchor structure"
+    },
+    {
+      "file": "exp/agent-model-runtime/run_current.py",
+      "kind": "python-docstring-break",
+      "previous": "Current-build agent-model runtime oracle (Claude 2.1.314+, Bun 1.4.x), run inside the bubblewrap barrier.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/agent-model-runtime/run_current.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "The outer invocation builds three temporary copies with the repository's JavaScript features (`build_variants.mjs`) and then re-enters itself inside `exp/session-gc-runtime/sandbox.py`. Inside the sandbox the network namespace is private, so the mock Messages API from `runtime_probe.py` starts there too. Each copy runs one `-p` turn whose mock response asks for an Agent call with `model=gpt-5.5`.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/agent-model-runtime/run_current.py",
+      "kind": "python-docstring-break",
+      "previous": "The outer invocation builds three temporary copies with the repository's JavaScript features (`build_variants.mjs`) and then re-enters itself inside `exp/session-gc-runtime/sandbox.py`. Inside the sandbox the network namespace is private, so the mock Messages API from `runtime_probe.py` starts there too. Each copy runs one `-p` turn whose mock response asks for an Agent call with `model=gpt-5.5`.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/agent-model-runtime/run_current.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Observed facts per copy: the `model` JSON schema the first request advertises for the Agent tool, and whether a child request with `model=gpt-5.5` reached the mock.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/agent-model-runtime/run_current.py",
+      "kind": "python-docstring-break",
+      "previous": "Observed facts per copy: the `model` JSON schema the first request advertises for the Agent tool, and whether a child request with `model=gpt-5.5` reached the mock.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/agent-model-runtime/run_current.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Usage: UNBUN_CC_ALLOW_BINARY_EXECUTION=1 python3 -I exp/agent-model-runtime/run_current.py <clean-claude-binary>",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "exp/agent-model-runtime/run_current.py",
+      "kind": "python-docstring-break",
+      "previous": "Usage: UNBUN_CC_ALLOW_BINARY_EXECUTION=1 python3 -I exp/agent-model-runtime/run_current.py <clean-claude-binary>",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/tests/test_agent_model_hoisted.py",
+      "kind": "python-docstring-break",
+      "previous": "agent-model 的 hoisted-constant variant（Claude 2.1.314 起：``model:B(cFi).optional()...``）。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/tests/test_agent_model_hoisted.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Oracle 是 ``contract/vectors/feature-claude-v1/fixtures/agent-model-hoisted-{input,expected}.json``：patched 字节按替换规则手工推导，不由本实现产出。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "python/cc-patch/tests/test_agent_model_hoisted.py",
+      "kind": "python-docstring-break",
+      "previous": "Oracle 是 ``contract/vectors/feature-claude-v1/fixtures/agent-model-hoisted-{input,expected}.json``：patched 字节按替换规则手工推导，不由本实现产出。",
       "next": "",
       "occurrence": 0,
       "category": "structural",

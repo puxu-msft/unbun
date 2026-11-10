@@ -154,8 +154,8 @@ describe('public CLI cross-language baseline replay', () => {
         'draft-retention': 'patched',
       }))
 
-      expect((await invoke(first, context, 'revert', ['channels', 'session-gc', 'draft-retention'])).results[0].applied).toEqual(['agent-model'])
-      await expectStates(second, context, statesWith({ 'agent-model': 'patched' }))
+      expect((await invoke(first, context, 'revert', ['channels', 'session-gc', 'draft-retention'])).results[0].applied).toEqual(['source-exec', 'agent-model'])
+      await expectStates(second, context, statesWith({ 'source-exec': 'patched', 'agent-model': 'patched' }))
 
       expect((await invoke(second, context, 'revert')).results[0].applied).toEqual([])
       expect(await readFile(context.binary)).toEqual(context.original)

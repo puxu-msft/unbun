@@ -63,8 +63,8 @@ def test_dependency_vectors_are_consumed_directly():
         name: features.REGISTRY[name].requires
         for name in ("session-gc", "draft-retention", "worktree-admission")
     } == {
-        "session-gc": [],
-        "draft-retention": [],
+        "session-gc": ["source-exec"],
+        "draft-retention": ["source-exec"],
         "worktree-admission": ["source-exec"],
     }
 

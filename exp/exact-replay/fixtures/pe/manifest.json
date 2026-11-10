@@ -88,9 +88,10 @@
         "agent-model"
       ],
       "closed_set": [
+        "source-exec",
         "agent-model"
       ],
-      "fixture": "target-agent-model"
+      "fixture": "target-source-exec-agent-model"
     },
     {
       "request_set": [

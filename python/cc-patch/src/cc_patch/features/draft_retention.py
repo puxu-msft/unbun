@@ -53,6 +53,6 @@ FEATURE = SiteFeature(
     title="Unsent prompt drafts",
     description="Keep unsent input-box drafts on disk and let the agent view restore them regardless of age.",
     sites=SITES,
-    requires=[],
+    requires=["source-exec"],
 )
 register(FEATURE)

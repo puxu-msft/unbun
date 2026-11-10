@@ -190,6 +190,43 @@
       ]
     },
     {
+      "id": "agent-model-hoisted-corpus",
+      "source": {
+        "description": "Agent model schemas whose enum array is hoisted into a constant imported from another chunk, as in Claude 2.1.314-2.1.318 (`model:B(cFi)`), plus the patched form and two shapes that must stay unsupported.",
+        "audit_basis": "The 2.1.314 shape is copied from the installed 2.1.318 chunk with its minified names; the long-identifier case uses names no build has used, so neither spelling can be hardcoded. Patched bytes are derived by hand from the replacement rule and checked for equal length."
+      },
+      "input_state": "mixed",
+      "expected_substates": {
+        "hoisted-2.1.314": "clean",
+        "hoisted-long-identifiers": "clean",
+        "hoisted-patched": "patched",
+        "hoisted-no-padding-room": "unsupported",
+        "hoisted-string-helper-call": "unsupported"
+      },
+      "expected_output_sha256": "c53d90d61abb57aa829b33c61b4400262b0937e2e2d8f110cf578a1570e971ac",
+      "expected_code": "agent_model_variant_unsupported",
+      "expected_exit": 1,
+      "coverage": [
+        "agent-model:hoisted-constant-2.1.314",
+        "agent-model:hoisted-long-identifiers",
+        "agent-model:hoisted-patched",
+        "agent-model:hoisted-no-padding-room",
+        "agent-model:hoisted-string-helper-call"
+      ],
+      "files": [
+        {
+          "path": "fixtures/agent-model-hoisted-input.json",
+          "size": 1263,
+          "sha256": "c637184d4bf57fa8e42bbce007b563e7bd92c5b069ea4ef2e728a57515a0fd65"
+        },
+        {
+          "path": "fixtures/agent-model-hoisted-expected.json",
+          "size": 1448,
+          "sha256": "c53d90d61abb57aa829b33c61b4400262b0937e2e2d8f110cf578a1570e971ac"
+        }
+      ]
+    },
+    {
       "id": "channels-corpus",
       "source": {
         "description": "Synthetic direct and helper-based channel decisions plus support-site strings, including the 2.1.222 era hard gate, the 2.1.222 capability-strip era disjunct, a nested-call condition, conditions outside the audited grammar, register decoys, and optional-site states.",
@@ -259,16 +296,17 @@
       "id": "dependency-closure-corpus",
       "source": {
         "description": "Complete target-request closure matrix for the three-feature registry.",
-        "audit_basis": "Closures are manually derived from the pre-implementation correction: agent-model has no dependency and channels depends on source-exec."
+        "audit_basis": "Closures are manually derived from the dependency graph in which agent-model and channels both depend on source-exec. agent-model gained that edge on 2026-11-05: Bun 1.4.x builds precompute module source hashes, so no source-level patch takes effect without source-exec."
       },
       "input_state": "clean",
       "expected_substates": {
         "requests": 8,
         "reject-removal": [
+          "agent-model",
           "channels"
         ]
       },
-      "expected_output_sha256": "ff6aa44df1e69fea589e170218214d8b07a38e33e74b92c99d1d7d3324e98c53",
+      "expected_output_sha256": "c1a6b8a8c64a42eb3c55a5d82e9cefdd49d6d99088efb365e8a3df9560cb7622",
       "expected_code": "feature_dependency_conflict",
       "expected_exit": 1,
       "coverage": [
@@ -280,19 +318,19 @@
         "dependency:source-exec-channels",
         "dependency:agent-model-channels",
         "dependency:all",
-        "dependency:allow-remove-source-exec-with-agent-model",
+        "dependency:reject-remove-source-exec-with-agent-model",
         "dependency:reject-remove-source-exec"
       ],
       "files": [
         {
           "path": "fixtures/dependency-input.json",
-          "size": 353,
-          "sha256": "26334cc34e2799d84c43044ee26545673284e3553af818a04cccdac455685760"
+          "size": 366,
+          "sha256": "cf6047de561aee7e08f1ddc0b9b385ee2c7e14e1494537d78a9e5df0a1872b1d"
         },
         {
           "path": "fixtures/dependency-expected.json",
-          "size": 449,
-          "sha256": "ff6aa44df1e69fea589e170218214d8b07a38e33e74b92c99d1d7d3324e98c53"
+          "size": 490,
+          "sha256": "c1a6b8a8c64a42eb3c55a5d82e9cefdd49d6d99088efb365e8a3df9560cb7622"
         }
       ]
     },

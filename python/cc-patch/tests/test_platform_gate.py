@@ -128,7 +128,7 @@ def test_linux_write_and_snapshot_restore_remain_enabled(binary, shared_store):
 
     restored = orchestrate.restore_snapshot(path, "clean")
 
-    assert patched.applied == ["agent-model"]
+    assert patched.applied == ["source-exec", "agent-model"]
     assert restored.applied == []
     assert path.read_bytes() == clean
 

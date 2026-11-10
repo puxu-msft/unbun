@@ -38,10 +38,10 @@ describe('claude target registry', () => {
     ])
     expect(Object.fromEntries(claudeFeatureRegistry.features().map((feature) => [feature.name, feature.requires]))).toEqual({
       'source-exec': [],
-      'agent-model': [],
+      'agent-model': ['source-exec'],
       channels: ['source-exec'],
-      'session-gc': [],
-      'draft-retention': [],
+      'session-gc': ['source-exec'],
+      'draft-retention': ['source-exec'],
       'worktree-admission': ['source-exec'],
     })
   })

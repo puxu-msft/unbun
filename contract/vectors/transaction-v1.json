@@ -6,24 +6,24 @@
       "id": "apply-agent-model",
       "entry_features": [],
       "requested_features": ["agent-model"],
-      "expected_features": ["agent-model"],
-      "expected_edits": 1,
+      "expected_features": ["source-exec", "agent-model"],
+      "expected_edits": 6,
       "expected_write": true
     },
     {
       "id": "idempotent-agent-model",
-      "entry_features": ["agent-model"],
-      "requested_features": ["agent-model"],
-      "expected_features": ["agent-model"],
+      "entry_features": ["source-exec", "agent-model"],
+      "requested_features": ["source-exec", "agent-model"],
+      "expected_features": ["source-exec", "agent-model"],
       "expected_edits": 0,
       "expected_write": false
     },
     {
       "id": "revert-channels-preserves-agent",
       "entry_features": ["agent-model", "source-exec", "channels"],
-      "requested_features": ["agent-model"],
-      "expected_features": ["agent-model"],
-      "expected_edits": 9,
+      "requested_features": ["source-exec", "agent-model"],
+      "expected_features": ["source-exec", "agent-model"],
+      "expected_edits": 4,
       "expected_write": true
     },
     {

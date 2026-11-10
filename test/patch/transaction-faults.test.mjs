@@ -180,7 +180,7 @@ describe('transaction rollback boundary', () => {
       codesign: async (binaryPath) => appendFile(binaryPath, 'ADHOC-SIGNATURE'),
       verifyBaseline: async ({ current }) => verifications.push(current.length),
     }))
-    expect(result).toMatchObject({ applied: ['agent-model'], resigned: true })
+    expect(result).toMatchObject({ applied: ['source-exec', 'agent-model'], resigned: true })
     expect((await readFile(input.binaryPath)).subarray(-15).toString()).toBe('ADHOC-SIGNATURE')
     expect(verifications).toHaveLength(3)
   })
@@ -249,7 +249,7 @@ describe('transaction rollback boundary', () => {
     }
     const result = await runPatchTransaction(transactionInput(input, createAtomicWriteAdapter(), { lock }))
 
-    expect(result).toMatchObject({ applied: ['agent-model'] })
+    expect(result).toMatchObject({ applied: ['source-exec', 'agent-model'] })
     expect(result.releaseError).toEqual({ code: 'target_locked', message: 'target_locked: release failure' })
     // 字节确实落盘了——这正是不能把它报成失败的原因。
     expect(await readFile(input.binaryPath)).not.toEqual(clean)

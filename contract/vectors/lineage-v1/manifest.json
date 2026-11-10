@@ -22,7 +22,7 @@
         "mixed-unreplayable": "incomplete",
         "different-build": "non-feature-byte-diff"
       },
-      "expected_output_sha256": "8657410def6af624b96cdf0b6a7864508c8c1c56b3dbc6f165bc7104384cb874",
+      "expected_output_sha256": "d048a6ea4bc8d10328ac4962b8a56f9ae77647f24d8288b9039b216ad24242a8",
       "expected_code": "baseline_stale_build",
       "expected_exit": 2,
       "coverage": [
@@ -40,7 +40,7 @@
       ],
       "files": [
         { "path": "fixtures/lineage-cases.json", "size": 934, "sha256": "23a160e1a9d23168e36be2f48a7e3cb85adcf73cfe72f6a797badc17b54b5466" },
-        { "path": "fixtures/lineage-expected.json", "size": 653, "sha256": "8657410def6af624b96cdf0b6a7864508c8c1c56b3dbc6f165bc7104384cb874" },
+        { "path": "fixtures/lineage-expected.json", "size": 665, "sha256": "d048a6ea4bc8d10328ac4962b8a56f9ae77647f24d8288b9039b216ad24242a8" },
         { "path": "../../golden/claude-v1/synthetic-2.1.175-clean.bin", "size": 1031, "sha256": "0a067e12954675a56d6a2aa25c4180c1746005d5cd9e438607d0fb913355ff61" },
         { "path": "../../golden/claude-v1/synthetic-2.1.175-all-patched.bin", "size": 1031, "sha256": "3a8abf7b34a7c77f94d87e4939e380d6c075d85f6bedbc387c8ac0d5c9fee650" }
       ]

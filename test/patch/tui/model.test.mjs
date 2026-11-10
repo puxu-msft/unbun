@@ -68,17 +68,17 @@ describe('TUI target model', () => {
       },
       {
         binary: '/srv/claude/canary',
-        targetFeatures: ['agent-model'],
+        targetFeatures: ['source-exec', 'agent-model'],
         entryDigest: 'canary-entry',
         kind: 'patch',
       },
     ])
   })
 
-  test('agent-model is independent while source-dependent features submit closed target sets', () => {
+  test('every source-level feature submits a target set closed over source-exec', () => {
     const clean = createTuiState([{ ...binaries[0], features: featureObservations() }])
     const agent = toggleRow(clean, '0:agent-model')
-    expect(planTargets(agent)[0].targetFeatures).toEqual(['agent-model'])
+    expect(planTargets(agent)[0].targetFeatures).toEqual(['source-exec', 'agent-model'])
 
     const channels = toggleRow(clean, '0:channels')
     expect(planTargets(channels)[0].targetFeatures).toEqual(['source-exec', 'channels'])

@@ -61,6 +61,11 @@ const REQUIRED_COVERAGE = {
     'agent-model:factory-helpers-2.1.226',
     'agent-model:unknown-enum-unsupported',
     'agent-model:multiple-describe-suffixes',
+    'agent-model:hoisted-constant-2.1.314',
+    'agent-model:hoisted-long-identifiers',
+    'agent-model:hoisted-patched',
+    'agent-model:hoisted-no-padding-room',
+    'agent-model:hoisted-string-helper-call',
     'channels:decision-clean',
     'channels:decision-patched',
     'channels:tail-register-decoy',
@@ -83,7 +88,7 @@ const REQUIRED_COVERAGE = {
     'dependency:source-exec-channels',
     'dependency:agent-model-channels',
     'dependency:all',
-    'dependency:allow-remove-source-exec-with-agent-model',
+    'dependency:reject-remove-source-exec-with-agent-model',
     'dependency:reject-remove-source-exec',
   ],
   'store-v1': [
@@ -119,7 +124,6 @@ const REQUIRED_COVERAGE = {
   ],
   'known-bad-v1': [
     'known-bad:hardcoded-e',
-    'known-bad:incorrect-agent-source-dependency',
     'known-bad:channels-revert-erases-agent-model',
     'known-bad:adjacent-bak',
     'known-bad:collapsed-error-exit',
@@ -258,7 +262,8 @@ test('golden checksum inventory is complete and self-consistent', () => {
 
 test('known-bad vectors are executable positive controls against generation-one JS', async () => {
   const { value } = loadManifest('known-bad-v1')
-  expect(value.vectors).toHaveLength(5)
+  // `incorrect-agent-source-dependency` 于 2026-11-05 退役：它把 generation one 的 agent-model -> source-exec 依赖当作缺陷，而 Bun 1.4.x build 上那条依赖恰恰是必要的。退役理由见 docs/contracts.md。
+  expect(value.vectors).toHaveLength(4)
   for (const vector of value.vectors) {
     expect(vector.expected_failure).toBe(true)
     expect(vector.assertion).toEqual({
@@ -271,17 +276,6 @@ test('known-bad vectors are executable positive controls against generation-one 
   const byId = Object.fromEntries(value.vectors.map((vector) => [vector.id, vector]))
   const receiverFixture = readFileSync(resolveFixture(join(VECTOR_ROOT, 'known-bad-v1', 'manifest.json'), byId['hardcoded-e'].files[0].path))
   expect(classifyAgentModel(receiverFixture).status).toBe(byId['hardcoded-e'].assertion.observed_generation_one)
-
-  const dependencyVector = JSON.parse(readFileSync(resolveFixture(join(VECTOR_ROOT, 'known-bad-v1', 'manifest.json'), byId['incorrect-agent-source-dependency'].files[0].path), 'utf8'))
-  const selected = new Set()
-  const add = (feature) => {
-    for (const dependency of dependencyVector.requires[feature]) add(dependency)
-    selected.add(feature)
-  }
-  for (const feature of dependencyVector.request_set) add(feature)
-  const generationOneClosure = dependencyVector.registry_order.filter((feature) => selected.has(feature))
-  expect(generationOneClosure).toEqual(byId['incorrect-agent-source-dependency'].assertion.observed_generation_one)
-  expect(generationOneClosure).not.toEqual(byId['incorrect-agent-source-dependency'].assertion.expected)
 
   const temp = mkdtempSync(join(tmpdir(), 'unbun-known-bad-'))
   created.push(temp)

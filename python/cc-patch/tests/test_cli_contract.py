@@ -86,7 +86,7 @@ def test_public_patch_json_matches_contract_and_uses_shared_store(make_bundle, t
     assert completed.returncode == 0, completed.stderr
     payload = json.loads(completed.stdout)
     _validate(payload, "write-envelope.schema.json")
-    assert payload["results"][0]["applied"] == ["agent-model"]
+    assert payload["results"][0]["applied"] == ["source-exec", "agent-model"]
     assert "agent-model" not in completed.stdout.removeprefix("{").splitlines()[0]
     assert (tmp_path / "shared-store" / "v1" / "targets").is_dir()
 

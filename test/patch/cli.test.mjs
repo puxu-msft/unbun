@@ -140,7 +140,7 @@ describe('unbun cc public process entry', () => {
     expect(writeEnvelope(patched)).toMatchObject({
       success: true,
       action: 'patch',
-      results: [{ binary: target, applied: ['agent-model'], resigned: false }],
+      results: [{ binary: target, applied: ['source-exec', 'agent-model'], resigned: false }],
       errors: [],
     })
     expect((await jsonStatus(target)).features['agent-model'].state).toBe('patched')
@@ -284,7 +284,7 @@ describe('unbun cc public process entry', () => {
       success: false,
       exit_code: 1,
       action: 'patch',
-      results: [{ binary: valid, applied: ['agent-model'] }],
+      results: [{ binary: valid, applied: ['source-exec', 'agent-model'] }],
       errors: [{ code: 'version_probe_failed', binary: invalid }],
     })
   })

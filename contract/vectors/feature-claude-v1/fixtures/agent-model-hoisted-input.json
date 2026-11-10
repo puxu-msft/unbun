@@ -1,0 +1,26 @@
+{
+  "describe_suffix": ".optional().describe(`Optional model override for this agent. any string ok`)",
+  "rule": "model:<enum helper>(<constant>) where the enum helper differs from the string helper named by description:<helper>() in the same object",
+  "variants": [
+    {
+      "id": "hoisted-2.1.314",
+      "ascii": "description:o().describe(dFi),prompt:o().describe(lFi),model:B(cFi).optional().describe(`Optional model override for this agent. any string ok`)"
+    },
+    {
+      "id": "hoisted-long-identifiers",
+      "ascii": "description:$s().describe(x),model:Zq9(MODELS_A).optional().describe(`Optional model override for this agent. any string ok`)"
+    },
+    {
+      "id": "hoisted-patched",
+      "ascii": "description:o().describe(dFi),prompt:o().describe(lFi),model:o()   .optional().describe(`Optional model override for this agent. any string ok`)"
+    },
+    {
+      "id": "hoisted-no-padding-room",
+      "ascii": "description:wide().describe(x),model:B(cF).optional().describe(`Optional model override for this agent. any string ok`)"
+    },
+    {
+      "id": "hoisted-string-helper-call",
+      "ascii": "description:o().describe(dFi),model:o(cFi).optional().describe(`Optional model override for this agent. any string ok`)"
+    }
+  ]
+}

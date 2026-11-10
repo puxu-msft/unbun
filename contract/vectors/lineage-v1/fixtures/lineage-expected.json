@@ -3,7 +3,7 @@
   "target_sets": {
     "empty": "clean",
     "source-exec": "source-exec",
-    "agent-model": "agent-model",
+    "agent-model": "source-exec+agent-model",
     "channels": "source-exec+channels",
     "source-exec-agent-model": "source-exec+agent-model",
     "source-exec-channels": "source-exec+channels",
