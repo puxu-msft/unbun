@@ -64,28 +64,37 @@ def outside(binary: Path) -> int:
     import sandbox
 
     root = Path(tempfile.mkdtemp(prefix="unbun-agent-model-current-", dir="/tmp"))
-    subprocess.run(["bun", str(HERE / "build_variants.mjs"), str(binary), str(root / "variants")], check=True, cwd=REPO, stdout=subprocess.DEVNULL)
-    # 沙箱用空 tmpfs 盖住真实 home，仓库在其下不可见；把本脚本与 mock 所在模块复制进唯一可写的 root 再从那里运行。
-    harness = root / "harness"
-    harness.mkdir()
-    for name in ("run_current.py", "runtime_probe.py"):
-        shutil.copy2(HERE / name, harness / name)
-    completed = sandbox.run(["python3", "-I", str(harness / "run_current.py"), "--inside", str(root)], tmproot=root, timeout=600)
-    if completed.returncode != 0:
-        print(completed.stdout, completed.stderr, file=sys.stderr)
-        return completed.returncode
-    results = json.loads((root / "result.json").read_text())
-    print(json.dumps({"binary": str(binary), "root": str(root), "results": results}, indent=2))
-    # enum 的 JSON schema 同样带 `"type": "string"`，「不受限」必须同时没有 `enum`。
-    string_schema = lambda name: (results[name]["model_schema"] or {}).get("type") == "string" and "enum" not in (results[name]["model_schema"] or {})
-    ok = (
-        results["clean"]["agent_tool_advertised"]
-        and not string_schema("clean")
-        and not string_schema("agent-model")
-        and string_schema("source-exec+agent-model")
-        and results["source-exec+agent-model"]["subagent_request_observed"]
-    )
-    return 0 if ok else 1
+    try:
+        subprocess.run(["bun", str(HERE / "build_variants.mjs"), str(binary), str(root / "variants")], check=True, cwd=REPO, stdout=subprocess.DEVNULL)
+        # 沙箱用空 tmpfs 盖住真实 home，仓库在其下不可见；把本脚本与 mock 所在模块复制进唯一可写的 root 再从那里运行。
+        harness = root / "harness"
+        harness.mkdir()
+        for name in ("run_current.py", "runtime_probe.py"):
+            shutil.copy2(HERE / name, harness / name)
+        completed = sandbox.run(["python3", "-I", str(harness / "run_current.py"), "--inside", str(root)], tmproot=root, timeout=600)
+        if completed.returncode != 0:
+            print(completed.stdout, completed.stderr, file=sys.stderr)
+            return completed.returncode
+        results = json.loads((root / "result.json").read_text())
+        print(json.dumps({"binary": str(binary), "root": str(root), "results": results}, indent=2))
+        # enum 的 JSON schema 同样带 `"type": "string"`，「不受限」必须同时没有 `enum`；负对照必须跑完收到工具调用、显式观测到带 enum 的 string schema 且未发出子请求，不能把启动失败或超时当通过。
+        completed_trial = lambda name: results[name]["exit_code"] == 0 and not results[name]["timed_out"] and results[name]["tool_use_sent"] and results[name]["agent_tool_advertised"]
+        string_schema = lambda name: (results[name]["model_schema"] or {}).get("type") == "string" and "enum" not in (results[name]["model_schema"] or {})
+        enum_schema = lambda name: (results[name]["model_schema"] or {}).get("type") == "string" and isinstance((results[name]["model_schema"] or {}).get("enum"), list) and len(results[name]["model_schema"]["enum"]) > 0
+        ok = (
+            completed_trial("clean")
+            and enum_schema("clean")
+            and not results["clean"]["subagent_request_observed"]
+            and completed_trial("agent-model")
+            and enum_schema("agent-model")
+            and not results["agent-model"]["subagent_request_observed"]
+            and completed_trial("source-exec+agent-model")
+            and string_schema("source-exec+agent-model")
+            and results["source-exec+agent-model"]["subagent_request_observed"]
+        )
+        return 0 if ok else 1
+    finally:
+        shutil.rmtree(root / "variants", ignore_errors=True)
 
 
 if __name__ == "__main__":

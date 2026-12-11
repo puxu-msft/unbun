@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { defaultBinary } from '../lib/bun-binary.mjs'
+import { cachedSplitFixture } from './fixtures/build-fixture.mjs'
 
 const beautifyFile = new URL('../lib/beautify.mjs', import.meta.url)
 const beautifyUrl = beautifyFile.href
@@ -73,11 +73,12 @@ process.exit(9)
 `)
   chmodSync(fakeEsbuild, 0o755)
 
+  const { binPath } = cachedSplitFixture()
   const script = `
     import { existsSync } from 'node:fs'
     import { runExtract } from ${JSON.stringify(cliUrl)}
     try {
-      await runExtract({ bin: ${JSON.stringify(defaultBinary())}, outdir: ${JSON.stringify(outdir)} })
+      await runExtract({ bin: ${JSON.stringify(binPath)}, outdir: ${JSON.stringify(outdir)} })
       process.stdout.write('unexpected success')
       process.exitCode = 2
     } catch (error) {
@@ -118,10 +119,11 @@ test('strings 提前失败仍由 runExtract 调用者捕获', async () => {
   writeFileSync(fakeStrings, '#!/bin/sh\nexit 7\n')
   chmodSync(fakeStrings, 0o755)
 
+  const { binPath } = cachedSplitFixture()
   const script = `
     import { runExtract } from ${JSON.stringify(cliUrl)}
     try {
-      await runExtract({ bin: ${JSON.stringify(defaultBinary())}, outdir: ${JSON.stringify(outdir)} })
+      await runExtract({ bin: ${JSON.stringify(binPath)}, outdir: ${JSON.stringify(outdir)} })
       process.stdout.write('unexpected success')
       process.exitCode = 2
     } catch (error) {

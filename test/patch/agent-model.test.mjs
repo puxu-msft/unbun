@@ -139,4 +139,41 @@ describe('agent-model hoisted-constant variant', () => {
     expect(toClean).toEqual(baseline)
     expect(() => agentModelFeature.replay_substates(patched, agentModelFeature.observe_substates(baseline))).toThrow('substate_unreplayable')
   })
+
+  test('rejects helper leaked from an adjacent property and keeps long-identifier round-trip consistent', () => {
+    const leaked = Buffer.from(
+      'description:z,prompt:q().describe(d),model:B(cFi).optional().describe(`Optional model override for this agent. any string ok`)',
+      'latin1',
+    )
+    expect(agentModelFeature.detect(leaked)).toEqual({ state: 'unsupported', sites: 0, code: 'agent_model_variant_unsupported' })
+    expect(() => agentModelFeature.apply(leaked)).toThrow('agent_model_variant_unsupported')
+
+    const helper = `h${'a'.repeat(64)}`
+    const enumHelper = `e${'b'.repeat(32)}`
+    const constant = `c${'d'.repeat(32)}`
+    const longHoisted = Buffer.from(
+      `description:${helper}().describe(d),model:${enumHelper}(${constant}).optional().describe(\`Optional model override for this agent. any string ok\`)`,
+      'latin1',
+    )
+    expect(agentModelFeature.detect(longHoisted).state).toBe('clean')
+    const applied = agentModelFeature.apply(longHoisted)
+    expect(applied.edits).toBe(1)
+    expect(agentModelFeature.detect(applied.bytes).state).toBe('patched')
+  })
+
+  test('in-place reverse failure on a hoisted site does not leave earlier sites half-reverted and detect_windows deduplicates', () => {
+    const reversiblePatched = agentModelFeature.apply(Buffer.from(input.audited_variants[0].ascii, 'latin1')).bytes
+    const hoistedPatched = bytesOf('hoisted-patched')
+    const combined = Buffer.concat([reversiblePatched, Buffer.from(';'), hoistedPatched])
+    const snapshot = Buffer.from(combined)
+    expect(() => agentModelFeature.reverse(combined, { mutate: true })).toThrow('substate_unreplayable')
+    expect(combined).toEqual(snapshot)
+
+    const dup = agentModelFeature.detect_windows([
+      { offset: 100, bytes: hoistedPatched },
+      { offset: 100, bytes: hoistedPatched },
+    ])
+    expect(dup.state).toBe('patched')
+    expect(dup.sites).toHaveLength(1)
+  })
 })

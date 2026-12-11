@@ -100,3 +100,56 @@ def test_probe_window_covers_records_through_trailer():
     lo, hi = FEATURE.probe_windows(data)[-1]
 
     assert lo <= first_site and hi >= trailer + len(source_exec.TRAILER)
+
+
+def test_fails_closed_on_invalid_payload_without_origins_originless_bytecode_and_tagless_writes():
+    import struct
+
+    def records_offset(buf: bytes) -> int:
+        header = buf.rfind(source_exec.TRAILER) - source_exec.OFFSETS_SIZE
+        byte_count, modules_offset = struct.unpack_from("<QI", buf, header)
+        return header - byte_count + modules_offset
+
+    invalid_payload = bytearray(golden("graph-payload-invalid"))
+    recs = records_offset(invalid_payload)
+    for index in range(3):
+        struct.pack_into("<I", invalid_payload, recs + index * source_exec.RECORD_SIZE + source_exec.RECORD_ORIGIN_LENGTH, 0)
+    status = FEATURE.detect(bytes(invalid_payload))
+    assert status.state == "unsupported"
+    assert status.detail_codes == (source_exec.LAYOUT_UNAUDITED,)
+    with pytest.raises(SubstateReplayError):
+        FEATURE.apply(invalid_payload)
+
+    originless = bytearray(golden("graph-clean"))
+    recs = records_offset(originless)
+    struct.pack_into("<I", originless, recs + source_exec.RECORD_ORIGIN_LENGTH, 0)
+    status = FEATURE.detect(bytes(originless))
+    assert status.state == "unsupported"
+    assert status.detail_codes == (source_exec.RECORD_UNAUDITED,)
+
+    tagless = bytearray(golden("graph-clean").replace(b"@bytecode", b"@unknown!"))
+    snapshot = bytes(tagless)
+    assert FEATURE.detect(snapshot).detail_codes == (source_exec.UNSUPPORTED_CODE,)
+    with pytest.raises(SubstateReplayError):
+        FEATURE.apply(tagless)
+    with pytest.raises(SubstateReplayError):
+        FEATURE.reverse(tagless)
+    with pytest.raises(SubstateReplayError):
+        FEATURE.replay_substates(tagless, FEATURE.observe_substates(snapshot))
+    assert bytes(tagless) == snapshot
+
+    # Bun AOT（HAS_COMPILED_PROGRAM = bit 14）：即使所有记录均无 bytecode，也必须 fail-closed 拒绝，不能因引擎区残留 tag 误报 clean。
+    aot = bytearray(golden("graph-clean"))
+    aot_header = aot.rfind(source_exec.TRAILER) - source_exec.OFFSETS_SIZE
+    aot_recs = records_offset(aot)
+    for index in range(3):
+        struct.pack_into("<I", aot, aot_recs + index * source_exec.RECORD_SIZE + source_exec.RECORD_BYTECODE_LENGTH, 0)
+        struct.pack_into("<I", aot, aot_recs + index * source_exec.RECORD_SIZE + source_exec.RECORD_ORIGIN_LENGTH, 0)
+    (flags,) = struct.unpack_from("<I", aot, aot_header + 28)
+    struct.pack_into("<I", aot, aot_header + 28, (flags & ~(1 << 13)) | (1 << 14))
+    aot_status = FEATURE.detect(bytes(aot))
+    assert aot_status.state == "unsupported"
+    assert aot_status.detail_codes == (source_exec.LAYOUT_UNAUDITED,)
+    with pytest.raises(SubstateReplayError):
+        FEATURE.apply(aot)
+

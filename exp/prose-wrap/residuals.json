@@ -1750,15 +1750,6 @@
     {
       "file": "cli.mjs",
       "kind": "js-line-comment-break",
-      "previous": "app cli.js 本体归 extract/split，不作资产",
-      "next": "文件名 = blob.name 的 basename，同名碰撞用 offset 消歧、null/空回落 blob-<offset>.bin（E4 = A5）。",
-      "occurrence": 0,
-      "category": "suppression",
-      "reason": "adjacent code and comment occupy different syntactic lines; not a prose continuation"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
       "previous": "assertSplitIndex — diff 的配对算法是按 split 的 schema（`handle` 身份 + `hash` 内容指纹）设计的，喂进别的 index 必须**大声拒绝**。",
       "next": "",
       "occurrence": 0,
@@ -1845,15 +1836,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
-    },
-    {
-      "file": "cli.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "E3 = A4：从入口 blob 解 version（复用同一 reader，只 pread 入口 blob）→ outdirName 统一命名",
-      "next": "`claude-code-<version>`（旧版只用 basename(bin)，与 extract 的 version 命名在换名副本下分裂）。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
     },
     {
       "file": "cli.mjs",
@@ -4684,15 +4666,6 @@
     {
       "file": "lib/extract.mjs",
       "kind": "js-line-comment-break",
-      "previous": "layout 复用：它们跑到此处时已 readBinary + parseModuleGraph，复用同一 reader、不重开 fd。",
-      "next": "选入口 blob（selectEntryBlob，与 extract 同一判据）→ pread 其 app 源（~18MB）→ parseVersion。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "previous physical line ends a complete sentence"
-    },
-    {
-      "file": "lib/extract.mjs",
-      "kind": "js-line-comment-break",
       "previous": "lib/extract.mjs — 从 Bun --compile SFX 里权威切出 JS 源码（入口 bundle + 代码分割 chunk）+ best-effort version。",
       "next": "",
       "occurrence": 0,
@@ -4716,15 +4689,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "lib/extract.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "versionFromBlobs(reader, blobs) — 从**已解析的 module-graph blobs** 里拿 claude version，供 assets /",
-      "next": "layout 复用：它们跑到此处时已 readBinary + parseModuleGraph，复用同一 reader、不重开 fd。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
     },
     {
       "file": "lib/extract.mjs",
@@ -4801,29 +4765,11 @@
     {
       "file": "lib/extract.mjs",
       "kind": "js-line-comment-break",
-      "previous": "无锚（通用 SFX）→ null（下游 outdirName 回落 basename）。这样 assets/layout 与 extract 对同一二进制",
-      "next": "解出**同一个** version、命出**同一个** `claude-code-<version>` 目录（E3 = A4）。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
-    },
-    {
-      "file": "lib/extract.mjs",
-      "kind": "js-line-comment-break",
       "previous": "裸 `VERSION:` 有噪声（依赖版本号），必须用完整 PACKAGE_URL 前缀锚定。无锚 → null（best-effort，不阻塞）。",
       "next": "代码分割形态下该锚仍在**入口 shim** 里（`--version` 分支内联了整个元数据对象，2.1.251 实测命中），故 version 解析对两种形态同码路、无需改动。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "lib/extract.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "选入口 blob（selectEntryBlob，与 extract 同一判据）→ pread 其 app 源（~18MB）→ parseVersion。",
-      "next": "无锚（通用 SFX）→ null（下游 outdirName 回落 basename）。这样 assets/layout 与 extract 对同一二进制",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "previous physical line ends a complete sentence"
     },
     {
       "file": "lib/extract.mjs",
@@ -5107,15 +5053,6 @@
     {
       "file": "lib/layout.mjs",
       "kind": "js-line-comment-break",
-      "previous": "version：从入口 blob 解出（复用同一 reader，只 pread 入口 blob）。供 cli `layout` 命令用 outdirName",
-      "next": "统一命名 `claude-code-<version>`（E3 = A4），并顺带写进 layout.json（richest-context）。无锚 → null。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "independent complete declaration, constraint, or labeled explanation"
-    },
-    {
-      "file": "lib/layout.mjs",
-      "kind": "js-line-comment-break",
       "previous": "拆之前这些 chunk 全被算进 `bunAssets`，于是 layout report 会说「bun app js 0.02MB / bun assets 37.72MB」—— 数字都对，读者却会得出「这个二进制里几乎没有 JS 代码」的错误结论。",
       "next": "源码份额必须自己成一行，才看得出代码到底在哪。",
       "occurrence": 0,
@@ -5346,15 +5283,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
-    },
-    {
-      "file": "lib/module-graph.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "每条模块记录 13×u32",
-      "next": "Bun `Loader` enum（byte[record+49]）。分类只用 byte[49]（FINDINGS 降级项 #3）。",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "相邻注释分别说明不同声明、阶段、断言或记录项；物理换行承载结构边界。"
     },
     {
       "file": "lib/module-graph.mjs",
@@ -6053,7 +5981,7 @@
       "file": "lib/patch/targets/claude/agent-model.mjs",
       "kind": "js-line-comment-break",
       "previous": "同一个 schema 对象里 `description:` 用的是 string 工厂（`description:$().describe(...)`），它就是补丁要换上的 helper。",
-      "next": "回看规则与 Python 逐字一致：`description:` 必须整个落在 `model:` 之前 256 字节内，其后第一个 `()` 也必须在 `model:` 之前。",
+      "next": "回看规则与 Python 逐字一致：`description:` 必须整个落在 `model:` 之前 256 字节内，且紧跟其后的就是 `<helper>()`（中间不允许跨过别的属性）。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
@@ -6061,7 +5989,7 @@
     {
       "file": "lib/patch/targets/claude/agent-model.mjs",
       "kind": "js-line-comment-break",
-      "previous": "回看规则与 Python 逐字一致：`description:` 必须整个落在 `model:` 之前 256 字节内，其后第一个 `()` 也必须在 `model:` 之前。",
+      "previous": "回看规则与 Python 逐字一致：`description:` 必须整个落在 `model:` 之前 256 字节内，且紧跟其后的就是 `<helper>()`（中间不允许跨过别的属性）。",
       "next": "曾写成 `indexOf('()', from, modelOffset)`，而 `Buffer#indexOf` 的第三个参数是 encoding、不是终点，上界从未生效。",
       "occurrence": 0,
       "category": "intentional-boundary",
@@ -8797,15 +8725,6 @@
     {
       "file": "python/cc-patch/src/cc_patch/probe.py",
       "kind": "python-docstring-break",
-      "previous": "``data`` 可为 ``bytes`` 或 ``mmap`` 视图（二者都支持 ``rfind`` 与切片）。",
-      "next": "锚定内嵌文档 URL 后紧跟的 ``VERSION:\"<ver>\"`` 字面量。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "python/cc-patch/src/cc_patch/probe.py",
-      "kind": "python-docstring-break",
       "previous": "从二进制字节里**只读**抽取自报版本（如 ``2.1.175``）；取不到返回 None。",
       "next": "",
       "occurrence": 0,
@@ -8838,15 +8757,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "前一行以完整句结束，保留句末边界。"
-    },
-    {
-      "file": "python/cc-patch/src/cc_patch/probe.py",
-      "kind": "python-docstring-break",
-      "previous": "锚定内嵌文档 URL 后紧跟的 ``VERSION:\"<ver>\"`` 字面量。",
-      "next": "",
-      "occurrence": 0,
-      "category": "structural",
-      "reason": "空行形成 prose 段落或结构分隔。"
     },
     {
       "file": "python/cc-patch/src/cc_patch/tui/app.py",
@@ -10314,15 +10224,6 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "independent complete declaration, constraint, or labeled explanation"
-    },
-    {
-      "file": "test/cli-assets.test.mjs",
-      "kind": "js-line-comment-break",
-      "previous": "独立 oracle：直接解 graph，非入口 blob 集就是资产集（不依赖被测函数自证的 assets）。",
-      "next": "P4 后 readBinary 是按需 pread 的 reader、不再全读；buf 用 readFileSync 自读作字节比对 oracle。",
-      "occurrence": 0,
-      "category": "intentional-boundary",
-      "reason": "previous physical line ends a complete sentence"
     },
     {
       "file": "test/cli-assets.test.mjs",
@@ -15990,6 +15891,60 @@
       "kind": "js-line-comment-break",
       "previous": "默认产物根目录：未设置 `UNBUN_REFS_ROOT` 时是仓库内 gitignored 的 `refs/`；设置后四条命令（extract / split / assets / layout）的默认 outdir 都落在它下面。",
       "next": "取值规则与 `UNBUN_CC_STORE` 相同：必须是已经展开的绝对路径，不展开 `~` 或 `$VAR`，也不相对 cwd 解释——同一个变量在不同 cwd 下指向不同目录，是一类安静的错误。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "cli.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "AOT 入口占位记录不含源码字节，不写出空壳 .js 文件。",
+      "next": "文件名 = blob.name 的 basename，同名碰撞用 offset 消歧、null/空回落 blob-<offset>.bin（E4 = A5）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/extract.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "versionFromBlobs(reader, blobs, compiledProgram) — 从**已解析的 module-graph** 里拿 claude version，供 assets / layout 复用：它们跑到此处时已 readBinary + parseModuleGraph，复用同一 reader、不重开 fd。",
+      "next": "非 AOT 选入口 blob（selectEntryBlob）→ parseVersion；AOT（入口长度 0、源码已编译为 BUNAOT01）只读 Text 字符串段按 User-Agent 锚解析。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/module-graph.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "每条模块记录 13×u32。",
+      "next": "Offsets.flags 可选记录链（按位序排列，与 Bun StandaloneModuleGraph::from_bytes 一致；bit 0–4 与 bit 10 无附加记录）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/probe.py",
+      "kind": "python-docstring-break",
+      "previous": "``data`` 可为 ``bytes`` 或 ``mmap`` 视图（二者都支持 ``rfind`` 与切片）。",
+      "next": "锚定内嵌文档 URL 后紧跟的 ``VERSION:\"<ver>\"`` 字面量；若缺失且存在 ``BUNAOT01`` 镜像，则从其 Text 段的 UA 常量提取。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "python/cc-patch/src/cc_patch/probe.py",
+      "kind": "python-docstring-break",
+      "previous": "锚定内嵌文档 URL 后紧跟的 ``VERSION:\"<ver>\"`` 字面量；若缺失且存在 ``BUNAOT01`` 镜像，则从其 Text 段的 UA 常量提取。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank-line paragraph boundary in docstring"
+    },
+    {
+      "file": "test/cli-assets.test.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "独立 oracle：直接解 graph，非入口 blob 集就是资产集（AOT 二进制下排除 0 字节 JS 入口占位记录）。",
+      "next": "P4 后 readBinary 是按需 pread 的 reader、不再全读；buf 用 readFileSync 自读作字节比对 oracle。",
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"

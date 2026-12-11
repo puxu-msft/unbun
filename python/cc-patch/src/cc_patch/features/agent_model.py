@@ -117,21 +117,8 @@ def _factory_variant(
             local_offset == model_offset + len(b"model:")
             and data[local_offset:suffix_offset] == clean
         ):
-            description_offset = data.rfind(b"description:", max(0, model_offset - 256), model_offset)
-            call_offset = (
-                -1
-                if description_offset == -1
-                else data.find(b"()", description_offset, model_offset)
-            )
-            string_ident = (
-                None
-                if call_offset == -1
-                else _identifier_before(
-                    data, call_offset, description_offset + len(b"description:")
-                )
-            )
-            if string_ident is not None:
-                _, string_helper = string_ident
+            string_helper = _description_string_helper(data, model_offset)
+            if string_helper is not None:
                 patched = _factory_patched_core(enum_helper, string_helper)
                 if patched is not None and len(patched) == len(clean):
                     return (
@@ -164,19 +151,21 @@ def _factory_variant(
 
 
 HOISTED_RECEIVER_PREFIX = "hoisted->"
+_IDENT = re.compile(rb"[A-Za-z_$][A-Za-z0-9_$]*")
 _HOISTED_CLEAN = re.compile(rb"([A-Za-z_$][A-Za-z0-9_$]*)\(([A-Za-z_$][A-Za-z0-9_$]*)\)")
 
 
 def _description_string_helper(data: bytes, model_offset: int) -> bytes | None:
-    """同一对象里 ``description:<S>()`` 的 string helper 名；回看规则与 factory variant 相同。"""
+    """同一对象里紧跟 ``description:`` 的 ``<S>()`` string helper 名；不允许跨过其它属性。"""
     description_offset = data.rfind(b"description:", max(0, model_offset - 256), model_offset)
     if description_offset == -1:
         return None
-    call_offset = data.find(b"()", description_offset, model_offset)
+    start = description_offset + len(b"description:")
+    call_offset = data.find(b"()", start, model_offset)
     if call_offset == -1:
         return None
-    ident = _identifier_before(data, call_offset, description_offset + len(b"description:"))
-    return None if ident is None else ident[1]
+    candidate = data[start:call_offset]
+    return candidate if _IDENT.fullmatch(candidate) else None
 
 
 def _hoisted_patched_core(string_helper: bytes, length: int) -> bytes | None:
@@ -439,17 +428,18 @@ class AgentModelFeature:
             for site in substates
         ]
         validate_replay(current_substates, desired_substates)
-        edits = 0
+        snapshot = bytes(data)
+        hoisted = {
+            site: (clean, patched)
+            for site, clean, patched, _receiver, _state in _hoisted_sites(snapshot)
+        }
+        planned: list[tuple[int, int, bytes, bytes]] = []
         for index, substate in enumerate(desired_substates):
             desired = substate.state
-            current = bytes(data[substate.offset : substate.offset + substate.length])
+            current = snapshot[substate.offset : substate.offset + substate.length]
             if substate.receiver != current_substates[index].receiver:
                 raise ValueError(f"receiver mismatch: {substate.receiver}")
             if (substate.receiver or "").startswith(HOISTED_RECEIVER_PREFIX):
-                hoisted = {
-                    site: (clean, patched)
-                    for site, clean, patched, _receiver, _state in _hoisted_sites(bytes(data))
-                }
                 if substate.offset not in hoisted:
                     raise SubstateReplayError(f"hoisted variant mismatch for {substate.identity}")
                 clean, patched = hoisted[substate.offset]
@@ -472,8 +462,11 @@ class AgentModelFeature:
             replacement = replacements[desired]
             if len(replacement) != substate.length:
                 raise ValueError(f"variant length mismatch: {substate.identity}")
+            planned.append((substate.offset, substate.length, current, replacement))
+        edits = 0
+        for offset, length, current, replacement in planned:
             if current != replacement:
-                data[substate.offset : substate.offset + substate.length] = replacement
+                data[offset : offset + length] = replacement
                 edits += 1
         return edits
 

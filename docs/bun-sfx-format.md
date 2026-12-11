@@ -106,10 +106,13 @@ Claude 版本号解析是产品专属能力。它从入口 bundle 中的 `@anthr
 | 11 | 预链接模块图指针、条数与下标表 | 12 + 条数 × 4 |
 | 12 | runtime options | 8 |
 | 13 | linked bytecode payload：指针加 6 个 u32 region end（`HAS_LINKED_BYTECODE_PAYLOAD`） | 32 |
+| 14 | AOT 编译程序记录（`HAS_COMPILED_PROGRAM`）：`BUNAOT01` 镜像指针、入口数、flags 及入口表 | 16 + 入口数 × 16 + 后续字段 |
 
 linked payload 布局下全部模块共用一段 bytecode，记录里的 `bytecode` 写成 `offset = payload.offset + entry`、`length = payload.length - entry`，每条都延伸到 payload 末尾。Bun 只在 region end 单调且末项等于 payload 长度时承认这段 payload。Claude 2.1.314／2.1.316／2.1.318 的 `flags` 均为 `0x3BFF`，三者的 payload 都通过这条校验，且每条带 bytecode 的记录都恰好结束于 payload 末尾。
 
-静态工具链（`lib/module-graph.mjs`）只读 `name`、`contents` 与 `loader`。bytecode 记录与可选记录链只由 `source-exec` 消费，两侧实现各自解析，共享的 oracle 是 `contract/vectors/feature-claude-v1/_generate_source_exec_graph.py` 按此布局生成的合成产物。
+Claude 2.1.339 起切换为 **Bun AOT 编译镜像**（`flags = 0x417f`，设置 bit 14 `HAS_COMPILED_PROGRAM`）：应用 JS 被提前编译成 `BUNAOT01` 原生镜像（`JSC::AOT::ImageHeader`，2.1.341 实测约 200.5MB，其中元数据与 `Text` 字符串段约 53.8MB、原生机器码约 146.7MB），模块表中的 JS 入口记录 `contents.length` 与 `bytecode.length` 均为 0，不再内嵌任何 JS 源码或字节码；其余记录仅保留 `.zst` 等文件资产与 `.node` 原生模块。版本号改从 `BUNAOT01` 第 13 号段（`Text`）中的 `Claude-User (claude-code/<ver>;` 常量提取。
+
+静态工具链（`lib/module-graph.mjs`）读取 `name`、`contents`、`loader` 以及 bit 14 的 `BUNAOT01` 镜像头与入口表。bytecode 记录与可选记录链由 `source-exec` 消费，遇到 `HAS_COMPILED_PROGRAM` 时直接 fail-closed 拒绝（`source_exec_bytecode_layout_unaudited`），避免因引擎区残留 `@bytecode` 标记而误报 `clean`。
 
 ## 源码与字节码：谁决定执行哪一份
 

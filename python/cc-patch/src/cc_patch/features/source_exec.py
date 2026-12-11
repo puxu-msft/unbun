@@ -35,7 +35,7 @@ RECORD_BYTECODE_OFFSET = 24
 RECORD_BYTECODE_LENGTH = 28
 RECORD_ORIGIN_LENGTH = 44
 REGION_COUNT = 6
-# 可选记录紧跟模块表、按 Flags 位序链式排列。只走到 linked payload；更高位的记录排在它后面，不影响这里。
+# 可选记录紧跟模块表、按 Flags 位序链式排列。bit 0–4 与 bit 10（`CROSS_COMPILED_BYTECODE`）是纯布尔标志、无附加记录；只走到 linked payload，更高位的记录排在它后面，不影响这里。
 FLAG_SOURCE_HASHES = 1 << 5
 FLAG_BUILTIN_BYTECODE = 1 << 6
 FLAG_BYTECODE_STRING_TABLE = 1 << 7
@@ -44,6 +44,7 @@ FLAG_MODULE_INFO_STRING_TABLE = 1 << 9
 FLAG_PRELINKED_MODULE_GRAPH = 1 << 11
 FLAG_RUNTIME_OPTIONS = 1 << 12
 FLAG_LINKED_BYTECODE_PAYLOAD = 1 << 13
+FLAG_COMPILED_PROGRAM = 1 << 14
 _FIXED_RECORDS = (
     (FLAG_BYTECODE_STRING_TABLE, 8),
     (FLAG_STARTUP_MODULE_COUNT, 4),
@@ -124,6 +125,9 @@ def _locate_graph(data: bytes, base_offset: int = 0) -> _Graph | None:
     records_start = graph_base + modules_offset
     if records_start < 0:
         return failure(GRAPH_UNPARSABLE, True)
+    # Bun AOT（HAS_COMPILED_PROGRAM / BUNAOT01）不含可切换回源码执行的字节码记录，绝不能因引擎区残留 tag 而误报 clean。
+    if flags & FLAG_COMPILED_PROGRAM:
+        return failure(LAYOUT_UNAUDITED)
 
     def u32(local: int) -> int:
         return struct.unpack_from("<I", data, local)[0]
@@ -171,18 +175,21 @@ def _locate_graph(data: bytes, base_offset: int = 0) -> _Graph | None:
         length = u32(graph_base + at + 4)
         ends = [u32(graph_base + at + 8 + index * 4) for index in range(REGION_COUNT)]
         # 与 Bun 自身的校验一致：payload 在图内、region ends 单调、末项等于 payload 长度。不合格的 payload 被 Bun 当作「编辑过的可执行文件」整体停用 bytecode，我们无法据此还原，所以拒绝。
-        if length > 0 and offset + length <= byte_count and ends == sorted(ends) and ends[-1] == length:
-            payload = (offset, length)
+        if not (length > 0 and offset + length <= byte_count and ends == sorted(ends) and ends[-1] == length):
+            return failure(LAYOUT_UNAUDITED)
+        payload = (offset, length)
 
     sites: list[_Site] = []
     for index in range(count):
         record = records_start + index * RECORD_SIZE
+        bytecode_length = u32(record + RECORD_BYTECODE_LENGTH)
         if u32(record + RECORD_ORIGIN_LENGTH) == 0:
+            if bytecode_length != 0:
+                return failure(RECORD_UNAUDITED)
             continue
         if payload is None:
             return failure(LAYOUT_UNAUDITED)
         bytecode_offset = u32(record + RECORD_BYTECODE_OFFSET)
-        bytecode_length = u32(record + RECORD_BYTECODE_LENGTH)
         entry = bytecode_offset - payload[0]
         if entry < 0 or entry >= payload[1]:
             return failure(RECORD_UNAUDITED)
@@ -337,6 +344,8 @@ class SourceExecFeature:
         tags, graph = self._analyze(data)
         if graph is not None and graph.code is not None:
             raise SubstateReplayError(f"module graph is not auditable ({graph.code})")
+        if not tags and graph is not None and graph.sites:
+            raise SubstateReplayError(f"essential tag is absent ({UNSUPPORTED_CODE})")
         return tags, graph
 
     def replay_substates(

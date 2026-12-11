@@ -60,14 +60,24 @@ test('computeLayout：module-graph 精确边界分解 .bun + ELF section，各�
   expect(bd.bunBytecodeAndMeta.bytes).toBe(bytecodeOracle)
   expect(bd.otherSections.bytes).toBe(otherOracle)
 
-  // ── 契约核心断言：各项 >0、复现 exp 量级 ───────────────────────────────────
-  expect(bd.engine.bytes).toBeGreaterThan(40 * MB)          // .text+.rodata 引擎，exp ~77MB 级
-  // **JS 源码总量**（入口 + 代码分割 chunk）才是形态无关的那个量：单体形态下几乎全在 bunAppJs（2.1.214 约 18MB），代码分割形态下几乎全在 bunJsChunks（2.1.251 实测入口仅 19KB、chunk 合计 31.84MB）。
-  // 只断言 bunAppJs 会把「入口塌成 shim」误判成回归，只断言 bunJsChunks 又对旧版恒假。
-  expect(bd.bunAppJs.bytes + bd.bunJsChunks.bytes).toBeGreaterThan(5 * MB)
-  expect(bd.bunAppJs.bytes).toBeGreaterThan(0)              // 入口 blob 恒非空
+  // ── 契约核心断言：复现量级；AOT（2.1.339+）无内嵌 JS 源码，由 BUNAOT01 镜像占主块 ──
+  if (layout.compiledProgram) {
+    expect(bd.engine.bytes).toBeGreaterThan(10 * MB)
+    expect(bd.bunAppJs.bytes).toBe(0)
+    expect(bd.bunJsChunks.bytes).toBe(0)
+    expect(layout.compiledProgram.length).toBeGreaterThan(50 * MB)
+    expect(layout.compiledProgram.codeSize).toBeGreaterThan(0)
+    expect(layout.compiledProgram.textBytes).toBeGreaterThan(0)
+    expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThanOrEqual(layout.compiledProgram.length)
+  } else {
+    expect(bd.engine.bytes).toBeGreaterThan(40 * MB)          // .text+.rodata 引擎，exp ~77MB 级
+    // **JS 源码总量**（入口 + 代码分割 chunk）才是形态无关的那个量：单体形态下几乎全在 bunAppJs（2.1.214 约 18MB），代码分割形态下几乎全在 bunJsChunks（2.1.251 实测入口仅 19KB、chunk 合计 31.84MB）。
+    // 只断言 bunAppJs 会把「入口塌成 shim」误判成回归，只断言 bunJsChunks 又对旧版恒假。
+    expect(bd.bunAppJs.bytes + bd.bunJsChunks.bytes).toBeGreaterThan(5 * MB)
+    expect(bd.bunAppJs.bytes).toBeGreaterThan(0)              // 入口 blob 恒非空
+  }
   expect(bd.bunAssets.bytes).toBeGreaterThan(0)             // .node + mermaid + md/txt 数据
-  expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(0)    // JSC 字节码 + 元数据
+  expect(bd.bunBytecodeAndMeta.bytes).toBeGreaterThan(0)    // JSC 字节码 / BUNAOT01 镜像 + 元数据
   expect(bd.otherSections.bytes).toBeGreaterThanOrEqual(0)  // ELF 头 / 符号表 / 其余段（余量）
 
   // .bun 是大头：.bun 派生总量 > 引擎，字节码块是 .bun 内的最大单项。

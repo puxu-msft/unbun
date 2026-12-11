@@ -56,28 +56,26 @@ test('outdirName helper：version 优先、回落 basename（纯单测）', () =
 test('真二进制：extract / assets·layout / layout 三条 version 解析路径一致 → 同名', () => {
   const bin = defaultBinary()
 
-  // extract 的路径（extractApp）
-  const vExtract = extractApp(bin).version
-
   // assets 的路径（runAssets 内部：readBinary → parseModuleGraph → versionFromBlobs）
   const pre = readBinary(bin)
-  const { blobs } = parseModuleGraph(bin, pre)
-  const vAssets = versionFromBlobs(pre, blobs) // P4：versionFromBlobs 取 reader（非 buf），复用同一 fd
+  const { blobs, compiledProgram } = parseModuleGraph(bin, pre)
+  const vAssets = versionFromBlobs(pre, blobs, compiledProgram) // P4：versionFromBlobs 取 reader（非 buf），复用同一 fd
   pre.close()
 
   // layout 的路径（computeLayout 内部解出 version 并透出）
   const vLayout = computeLayout(bin).version
 
-  // 三条路径解出同一 version（活二进制 P0-d 锚必命中，非空 x.y.z）
-  expect(vExtract).toMatch(/^\d+\.\d+\.\d+$/)
-  expect(vAssets).toBe(vExtract)
-  expect(vLayout).toBe(vExtract)
-
-  // → outdirName 三者一致（4 命令对同一二进制产出同一 `claude-code-<version>` 目录段）
-  const nExtract = outdirName(bin, vExtract)
-  expect(outdirName(bin, vAssets)).toBe(nExtract)
-  expect(outdirName(bin, vLayout)).toBe(nExtract)
-  expect(nExtract).toBe(`claude-code-${vExtract}`)
+  // assets 与 layout 在非 AOT 与 AOT（BUNAOT01）上都能解出同一版本；extract 仅在含内嵌 JS 源码的二进制上适用。
+  expect(vAssets).toMatch(/^\d+\.\d+\.\d+$/)
+  expect(vLayout).toBe(vAssets)
+  const nAssets = outdirName(bin, vAssets)
+  expect(outdirName(bin, vLayout)).toBe(nAssets)
+  expect(nAssets).toBe(`claude-code-${vAssets}`)
+  if (!compiledProgram) {
+    const vExtract = extractApp(bin).version
+    expect(vExtract).toBe(vAssets)
+    expect(outdirName(bin, vExtract)).toBe(nAssets)
+  }
 }, 30_000)
 
 test('核心非空：basename≠version 的换名副本 → 4 命令仍同名 `claude-code-<version>`（暴露改前分歧）', () => {

@@ -15,7 +15,7 @@ import { dirname, join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultBinary, readBinary, bufferReader } from './lib/bun-binary.mjs'
 import { parseModuleGraph } from './lib/module-graph.mjs'
-import { extractApp, extractJsModules, versionFromBlobs, parseVersion } from './lib/extract.mjs'
+import { extractApp, extractJsModules, isJsModuleBlob, versionFromBlobs, parseVersion } from './lib/extract.mjs'
 import { defaultRefsRoot, outdirName, refsOutdir, uniqueAssetName } from './lib/naming.mjs'
 import { splitModules } from './lib/split.mjs'
 import { beautify } from './lib/beautify.mjs'
@@ -411,7 +411,7 @@ export async function runSplit({ input, outdir, app, version, tempOutdir } = {})
 // 验同名碰撞消歧 / null 回落（见 test/cli-assets-collision.test.mjs）；此时须显式给 outdir。注入的 buf
 // 经 bufferReader 包成与真 reader 同接口，写盘循环对「真 pread reader / 注入 buf」走同一码路。
 export function runAssets({ bin, outdir, blobs: injBlobs, buf: injBuf } = {}) {
-  let reader, blobs, version, ownReader = false
+  let reader, blobs, compiledProgram = null, version, ownReader = false
   if (injBlobs) {
     if (!outdir) throw new Error('runAssets: outdir required when injecting blobs (DI seam)')
     reader = bufferReader(injBuf) // 内存后端：reader.slice(off,len) → buf.subarray
@@ -422,10 +422,9 @@ export function runAssets({ bin, outdir, blobs: injBlobs, buf: injBuf } = {}) {
     console.error(`[assets] reading ${bin}`)
     reader = readBinary(bin) // 开 fd + pread 建 sections，复用给 parseModuleGraph（E1），用完 close
     ownReader = true
-    ;({ blobs } = parseModuleGraph(bin, reader))
-    // E3 = A4：从入口 blob 解 version（复用同一 reader，只 pread 入口 blob）→ outdirName 统一命名
-    // `claude-code-<version>`（旧版只用 basename(bin)，与 extract 的 version 命名在换名副本下分裂）。
-    version = versionFromBlobs(reader, blobs)
+    ;({ blobs, compiledProgram } = parseModuleGraph(bin, reader))
+    // E3 = A4：从入口 blob 或 BUNAOT01 Text 段解 version（复用同一 reader）→ outdirName 统一命名 `claude-code-<version>`。
+    version = versionFromBlobs(reader, blobs, compiledProgram)
   }
   try {
     outdir = (outdir || refsOutdir(refsRoot(), outdirName(bin, version), 'assets')).replace(/\/$/, '')
@@ -435,6 +434,7 @@ export function runAssets({ bin, outdir, blobs: injBlobs, buf: injBuf } = {}) {
     const assets = []
     for (const b of blobs) {
       if (b.isEntry) continue // app cli.js 本体归 extract/split，不作资产
+      if (compiledProgram && isJsModuleBlob(b) && b.length === 0) continue // AOT 入口占位记录不含源码字节，不写出空壳 .js 文件。
       // 文件名 = blob.name 的 basename，同名碰撞用 offset 消歧、null/空回落 blob-<offset>.bin（E4 = A5）。
       const file = uniqueAssetName(b.name, b.offset, used)
       writeFileSync(join(outdir, file), reader.slice(b.offset, b.length)) // 只 pread 该资产字节（非整块）

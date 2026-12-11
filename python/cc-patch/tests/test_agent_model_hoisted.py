@@ -86,6 +86,29 @@ def test_unknown_shapes_stay_unsupported_and_refuse_writes():
         assert bytes(data) == VARIANTS[variant_id]
 
 
+def test_rejects_adjacent_property_helper_and_keeps_multi_site_reverse_atomic():
+    leaked = (
+        b"description:z,prompt:q().describe(d),model:B(cFi).optional()"
+        b".describe(`Optional model override for this agent. any string ok`)"
+    )
+    status = FEATURE.detect(leaked)
+    assert status.state == "unsupported"
+    assert status.detail_codes == (agent_model.UNKNOWN_VARIANT_CODE,)
+    with pytest.raises(ValueError, match=agent_model.UNKNOWN_VARIANT_CODE):
+        FEATURE.apply(bytearray(leaked))
+
+    reversible = bytearray(
+        b'model:E.enum(["sonnet","opus","haiku","fable"]).optional()'
+        b".describe(`Optional model override for this agent. any string ok`)"
+    )
+    assert FEATURE.apply(reversible) == 1
+    combined = bytearray(bytes(reversible) + b";" + VARIANTS["hoisted-patched"])
+    snapshot = bytes(combined)
+    with pytest.raises(SubstateReplayError, match="clean baseline"):
+        FEATURE.reverse(combined)
+    assert bytes(combined) == snapshot
+
+
 @pytest.mark.skipif(not INSTALLED, reason="no installed Claude 2.1.314+ build")
 @pytest.mark.parametrize("binary", INSTALLED, ids=lambda path: path.name)
 def test_installed_builds_carry_one_clean_hoisted_site_and_patch_it(binary):

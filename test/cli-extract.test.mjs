@@ -8,6 +8,8 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runExtract, dispatch, PLACEHOLDER } from '../cli.mjs'
+import { defaultBinary } from '../lib/bun-binary.mjs'
+import { parseModuleGraph } from '../lib/module-graph.mjs'
 import { beautify } from '../lib/beautify.mjs'
 import { cachedSplitFixture } from './fixtures/build-fixture.mjs'
 
@@ -23,6 +25,10 @@ afterAll(() => {
 
 test('extract 写四产物；app.js 可重解析；manifest 字段合理', async () => {
   const out = tmp()
+  if (parseModuleGraph(defaultBinary()).compiledProgram) {
+    await expect(runExtract({ outdir: out })).rejects.toThrow(/BUNAOT01.*no embedded JavaScript source.*unbun layout.*unbun assets/)
+    return
+  }
   // runExtract 现为 async（P3：strings 子进程与 beautify 并行提速）：必须 await，否则拿到 Promise、
   // strings 可能未写完就断言 strings-n6.txt = 假绿/竞态。
   const { outdir, manifest } = await runExtract({ outdir: out })

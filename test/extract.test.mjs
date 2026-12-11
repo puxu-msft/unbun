@@ -13,7 +13,12 @@ import { beautify } from '../lib/beautify.mjs'
 import { cachedSplitFixture } from './fixtures/build-fixture.mjs'
 
 test('extracts app entry blob that re-parses; version best-effort', async () => {
-  const { app, version } = extractApp(defaultBinary())
+  const bin = defaultBinary()
+  if (parseModuleGraph(bin).compiledProgram) {
+    expect(() => extractApp(bin)).toThrow(/BUNAOT01.*no embedded JavaScript source.*unbun layout.*unbun assets/)
+    return
+  }
+  const { app, version } = extractApp(bin)
   expect(app.length).toBeGreaterThan(0)
   // 入口恒是 JS bundle：头部必带 bun 的 banner 之一（`// @bun` 通用、`@bun-cjs` 是单体形态特有）。
   expect(app.slice(0, 64)).toContain('@bun')
@@ -31,9 +36,13 @@ test('extracts app entry blob that re-parses; version best-effort', async () => 
 // 独立 oracle 直接从 parseModuleGraph 复刻「哪些 blob 算 JS 源码」（非入口且 loader 属 JS 族，加上入口本身），不复用被测的 isJsModuleBlob —— 拿被测判据当 oracle，判据写错时两边会一起错、测试照绿。
 test('extractJsModules：覆盖 module-graph 里全部 JS blob，逐项 offset/length 相符', () => {
   const bin = defaultBinary()
+  const { blobs, compiledProgram } = parseModuleGraph(bin)
+  if (compiledProgram) {
+    expect(() => extractJsModules(bin)).toThrow(/BUNAOT01.*no embedded JavaScript source.*unbun layout.*unbun assets/)
+    return
+  }
   const result = extractJsModules(bin)
 
-  const { blobs } = parseModuleGraph(bin)
   const JS_LOADERS = ['js', 'jsx', 'ts', 'tsx']
   const oracle = blobs.filter((b) => b.isEntry || JS_LOADERS.includes(b.loader))
   expect(result.count).toBe(oracle.length)

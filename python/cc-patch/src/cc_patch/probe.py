@@ -1,4 +1,5 @@
 import mmap
+import struct
 import time
 from pathlib import Path
 
@@ -7,32 +8,124 @@ from cc_patch.models import FeatureStatus, ProbeSlice
 
 
 VERSION_ANCHOR = b'overview",VERSION:"'
+AOT_VERSION_ANCHOR = b"Claude-User (claude-code/"
+BUN_TRAILER = b"\n---- Bun! ----\n"
+AOT_MAGIC = b"BUNAOT01"
+AOT_TAIL_SCAN = 2 * 1024 * 1024
+AOT_HEADER_MIN = 392
+AOT_TEXT_SECTION_INDEX = 13
+FLAG_COMPILED_PROGRAM = 1 << 14
 VERSION_MAX_LEN = 24  # 版本字符串够长就行，避免误吞后续内容
 VERSION_CHARS = set("0123456789.")
 
 
-def extract_version(data: bytes | mmap.mmap) -> str | None:
-    """从二进制字节里**只读**抽取自报版本（如 ``2.1.175``）；取不到返回 None。
-
-    ``data`` 可为 ``bytes`` 或 ``mmap`` 视图（二者都支持 ``rfind`` 与切片）。
-    锚定内嵌文档 URL 后紧跟的 ``VERSION:"<ver>"`` 字面量。
-
-    用 ``rfind`` **从文件尾部往前扫**：SEA 二进制的 JS bundle 位于尾部(实测版本锚点稳定在 ~99% 处)，故从尾扫只触及最后约 1% 字节，比从头 ``find`` 整扫 240MB 快约一个数量级。该锚点在 bundle 里重复出现且**值全相同**（都是 CLI 自报版本），故取末处与取首处等价。文件名可能与自报版本不符（安装器原地覆盖不改名），此处取的是二进制**真实**自报的版本。
-    """
-    idx = data.rfind(VERSION_ANCHOR)
-    if idx == -1:
-        return None
-    start = idx + len(VERSION_ANCHOR)
-    end = data.find(b'"', start, start + VERSION_MAX_LEN)
-    if end == -1:
-        return None
-    ver = data[start:end].decode("latin-1")  # latin-1 是全集编码，任何字节都可解，不会抛
+def _valid_version(ver: str) -> str | None:
     # 形如 2.1.175：首尾都是数字、其余只允许数字与点（排除空 / "2.1." / "..." 等残缺值）。
     if not ver or not (ver[0].isdigit() and ver[-1].isdigit()):
         return None
     if any(ch not in VERSION_CHARS for ch in ver):
         return None
     return ver
+
+
+def _extract_aot_version(data: bytes | mmap.mmap) -> str | None:
+    """BUNAOT01（Claude 2.1.339+）不再内嵌 JS 源码，版本号位于 AOT 镜像 Text 段的 UA 常量中。"""
+    size = len(data)
+    if size < 48:
+        return None
+    tail_start = max(0, size - AOT_TAIL_SCAN)
+    trailer = data.rfind(BUN_TRAILER, tail_start, size)
+    if trailer == -1:
+        return None
+    header = trailer - 32
+    if header < 0:
+        return None
+    byte_count, modules_offset, modules_length = struct.unpack_from("<QII", data, header)
+    (flags,) = struct.unpack_from("<I", data, header + 28)
+    if not (flags & FLAG_COMPILED_PROGRAM) or byte_count > header:
+        return None
+    if modules_length == 0 or modules_length % 52 or modules_offset + modules_length > byte_count:
+        return None
+    graph_base = header - byte_count
+    count = modules_length // 52
+    at = modules_offset + modules_length
+
+    def fits(n: int) -> bool:
+        return at + n <= byte_count
+
+    if flags & (1 << 5):
+        if not fits(count * 4):
+            return None
+        at += count * 4
+    if flags & (1 << 6):
+        if not fits(4):
+            return None
+        builtins = struct.unpack_from("<I", data, graph_base + at)[0]
+        at += 4
+        if not fits(builtins * 12):
+            return None
+        at += builtins * 12
+    for bit, width in ((7, 8), (8, 4), (9, 8)):
+        if flags & (1 << bit):
+            if not fits(width):
+                return None
+            at += width
+    if flags & (1 << 11):
+        if not fits(12):
+            return None
+        files = struct.unpack_from("<I", data, graph_base + at + 8)[0]
+        at += 12
+        if files > count or not fits(files * 4):
+            return None
+        at += files * 4
+    if flags & (1 << 12):
+        if not fits(8):
+            return None
+        at += 8
+    if flags & (1 << 13):
+        if not fits(32):
+            return None
+        at += 32
+    if not fits(16):
+        return None
+    image_off, image_len = struct.unpack_from("<II", data, graph_base + at)
+    image_abs = graph_base + image_off
+    if image_len < AOT_HEADER_MIN or image_abs + image_len > graph_base + modules_offset:
+        return None
+    if data[image_abs : image_abs + 8] != AOT_MAGIC:
+        return None
+    text_off, text_len = struct.unpack_from("<II", data, image_abs + 112 + AOT_TEXT_SECTION_INDEX * 8)
+    if text_len == 0 or text_off + text_len > image_len:
+        return None
+    text_start = image_abs + text_off
+    text_end = text_start + text_len
+    hit = data.find(AOT_VERSION_ANCHOR, text_start, text_end)
+    if hit == -1:
+        return None
+    start = hit + len(AOT_VERSION_ANCHOR)
+    end = data.find(b";", start, min(text_end, start + VERSION_MAX_LEN))
+    if end == -1:
+        return None
+    return _valid_version(data[start:end].decode("latin-1"))
+
+
+def extract_version(data: bytes | mmap.mmap) -> str | None:
+    """从二进制字节里**只读**抽取自报版本（如 ``2.1.175``）；取不到返回 None。
+
+    ``data`` 可为 ``bytes`` 或 ``mmap`` 视图（二者都支持 ``rfind`` 与切片）。
+    锚定内嵌文档 URL 后紧跟的 ``VERSION:"<ver>"`` 字面量；若缺失且存在 ``BUNAOT01`` 镜像，则从其 Text 段的 UA 常量提取。
+
+    用 ``rfind`` **从文件尾部往前扫**：SEA 二进制的 JS bundle 位于尾部(实测版本锚点稳定在 ~99% 处)，故从尾扫只触及最后约 1% 字节，比从头 ``find`` 整扫 240MB 快约一个数量级。该锚点在 bundle 里重复出现且**值全相同**（都是 CLI 自报版本），故取末处与取首处等价。文件名可能与自报版本不符（安装器原地覆盖不改名），此处取的是二进制**真实**自报的版本。
+    """
+    idx = data.rfind(VERSION_ANCHOR)
+    if idx != -1:
+        start = idx + len(VERSION_ANCHOR)
+        end = data.find(b'"', start, start + VERSION_MAX_LEN)
+        if end != -1:
+            ver = _valid_version(data[start:end].decode("latin-1"))
+            if ver is not None:
+                return ver
+    return _extract_aot_version(data)
 
 
 def _window_slices(view: bytes | mmap.mmap, windows: list[tuple[int, int]]) -> list[ProbeSlice]:

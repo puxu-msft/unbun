@@ -61,10 +61,85 @@ test('walks backward from a later bare magic to the last structurally valid trai
   expect(parsed.blobs.length).toBe(1)
 })
 
+function syntheticAotGraph({ corruptMagic = false, badHeaderSize = false } = {}) {
+  const size = 2048
+  const buf = Buffer.alloc(size)
+  const bunOff = 100
+  const graphBase = 128
+  const imageOff = 16
+  const imageAbs = graphBase + imageOff
+  const imageLen = 512
+  const textOff = 400
+  const textBytes = Buffer.from('Claude-User (claude-code/2.9.9; +https://support.anthropic.com/)', 'latin1')
+  Buffer.from(corruptMagic ? 'NOTBUNA1' : 'BUNAOT01', 'latin1').copy(buf, imageAbs)
+  buf.writeBigUInt64LE(BigInt(badHeaderSize ? imageLen + 16 : imageLen), imageAbs + 32)
+  buf.writeBigUInt64LE(BigInt(464), imageAbs + 40)
+  buf.writeBigUInt64LE(BigInt(48), imageAbs + 48)
+  buf.writeUInt32LE(5, imageAbs + 72)
+  buf.writeUInt32LE(textOff, imageAbs + 112 + 13 * 8)
+  buf.writeUInt32LE(textBytes.length, imageAbs + 112 + 13 * 8 + 4)
+  textBytes.copy(buf, imageAbs + textOff)
+
+  const nameStart = imageAbs + imageLen + 16
+  const nameBytes = Buffer.from('/$bunfs/root/cli', 'latin1')
+  nameBytes.copy(buf, nameStart)
+  const spStart = nameStart + 32
+  const spBytes = Buffer.from('/$bunfs/root/src/cli.js', 'latin1')
+  spBytes.copy(buf, spStart)
+
+  const recordsStart = spStart + 48
+  buf.writeUInt32LE(nameStart - graphBase, recordsStart)
+  buf.writeUInt32LE(nameBytes.length, recordsStart + 4)
+  buf.writeUInt32LE(imageOff + imageLen, recordsStart + 8)
+  buf.writeUInt32LE(0, recordsStart + 12)
+  buf[recordsStart + 49] = 1
+
+  const optStart = recordsStart + 52
+  buf.writeUInt32LE(imageOff, optStart)
+  buf.writeUInt32LE(imageLen, optStart + 4)
+  buf.writeUInt32LE(1, optStart + 8)
+  buf.writeUInt32LE(0, optStart + 12)
+  buf.writeUInt32LE(0, optStart + 16)
+  buf.writeUInt32LE(2, optStart + 20)
+  buf.writeUInt32LE(spStart - graphBase, optStart + 24)
+  buf.writeUInt32LE(spBytes.length, optStart + 28)
+
+  const os = optStart + 32
+  const trailerOffset = os + 32
+  buf.writeBigUInt64LE(BigInt(os - graphBase), os)
+  buf.writeUInt32LE(recordsStart - graphBase, os + 8)
+  buf.writeUInt32LE(52, os + 12)
+  buf.writeUInt32LE(0, os + 16)
+  buf.writeUInt32LE(1 << 14, os + 28)
+  Buffer.from('\n---- Bun! ----\n', 'latin1').copy(buf, trailerOffset)
+
+  const reader = bufferReader(buf)
+  reader.sections = { '.bun': { off: bunOff, size: trailerOffset + 16 - bunOff } }
+  return { reader, imageAbs, imageLen, textOff, textLen: textBytes.length }
+}
+
+test('parses HAS_COMPILED_PROGRAM (BUNAOT01) metadata and rejects corrupt headers', () => {
+  const { reader, imageAbs, imageLen, textOff, textLen } = syntheticAotGraph()
+  const parsed = parseModuleGraph('synthetic-aot', reader)
+  expect(parsed.compiledProgram).toEqual({
+    offset: imageAbs,
+    length: imageLen,
+    formatVersion: 5,
+    codeOffset: 464,
+    codeSize: 48,
+    flags: 0,
+    textSection: { offset: imageAbs + textOff, length: textLen },
+    entryPoints: [{ fileIndex: 0, moduleId: 2, sourcePath: '/$bunfs/root/src/cli.js' }],
+  })
+  expect(parsed.blobs[0].length).toBe(0)
+  expect(() => parseModuleGraph('bad-magic', syntheticAotGraph({ corruptMagic: true }).reader)).toThrow(/BUNAOT01/)
+  expect(() => parseModuleGraph('bad-size', syntheticAotGraph({ badHeaderSize: true }).reader)).toThrow(/header size/)
+})
+
 test('parses module graph; blobs validate by FULL-slice parse (length-sensitive)', () => {
   const bin = defaultBinary()
   const buf = readFileSync(bin) // 独立 oracle：全读整块自行切片校验（P4 后 readBinary 不再全读，测试侧自读）
-  const { blobs } = parseModuleGraph(bin)
+  const { blobs, compiledProgram } = parseModuleGraph(bin)
   expect(blobs.length).toBeGreaterThan(2)
   const slice = (b) => buf.subarray(b.offset, b.offset + b.length)
   // 整块必须 acorn 可解析。截断→SyntaxError；超长→尾部混入下一 blob 字节→SyntaxError。
@@ -81,19 +156,26 @@ test('parses module graph; blobs validate by FULL-slice parse (length-sensitive)
   }
   const app = blobs.find((b) => b.isEntry)
   expect(app).toBeTruthy()
-  const appSrc = slice(app).toString('utf8')
-  expect(() => parseAny(appSrc)).not.toThrow() // 长度对才解析成功
-  // 单体形态才收在外层 wrapper 闭合 `})`；代码分割入口是普通 ESM，没有这层 wrapper。
-  if (appSrc.slice(0, 64).includes('@bun-cjs')) {
-    expect(appSrc.trimEnd().endsWith('})')).toBe(true)
-  }
-  // 非入口 JS blob 同样逐块验：代码分割形态下应用源码全在这里，它们的 offset/length 一样要钉死。
-  // 抽样跨区间若干块（全量解析 31MB 太慢），单体形态下这批可能为空，故只在非空时断言。
-  const JS_LOADERS = ['js', 'jsx', 'ts', 'tsx']
-  const chunks = blobs.filter((b) => !b.isEntry && JS_LOADERS.includes(b.loader))
-  for (const i of [0, chunks.length >> 1, chunks.length - 1]) {
-    if (i < 0 || i >= chunks.length) continue
-    expect(() => parseAny(slice(chunks[i]).toString('utf8'))).not.toThrow()
+  if (compiledProgram && app.length === 0) {
+    // Bun AOT（2.1.339+）不再内嵌 JS 源码，校验 BUNAOT01 镜像魔数与段边界。
+    expect(buf.subarray(compiledProgram.offset, compiledProgram.offset + 8).toString('latin1')).toBe('BUNAOT01')
+    expect(compiledProgram.codeOffset + compiledProgram.codeSize).toBeLessThanOrEqual(compiledProgram.length)
+    expect(compiledProgram.entryPoints.length).toBeGreaterThan(0)
+  } else {
+    const appSrc = slice(app).toString('utf8')
+    expect(() => parseAny(appSrc)).not.toThrow() // 长度对才解析成功
+    // 单体形态才收在外层 wrapper 闭合 `})`；代码分割入口是普通 ESM，没有这层 wrapper。
+    if (appSrc.slice(0, 64).includes('@bun-cjs')) {
+      expect(appSrc.trimEnd().endsWith('})')).toBe(true)
+    }
+    // 非入口 JS blob 同样逐块验：代码分割形态下应用源码全在这里，它们的 offset/length 一样要钉死。
+    // 抽样跨区间若干块（全量解析 31MB 太慢），单体形态下这批可能为空，故只在非空时断言。
+    const JS_LOADERS = ['js', 'jsx', 'ts', 'tsx']
+    const chunks = blobs.filter((b) => !b.isEntry && JS_LOADERS.includes(b.loader))
+    for (const i of [0, chunks.length >> 1, chunks.length - 1]) {
+      if (i < 0 || i >= chunks.length) continue
+      expect(() => parseAny(slice(chunks[i]).toString('utf8'))).not.toThrow()
+    }
   }
   // .node ELF blob：用 ELF 自证大小验 length —— section 表尾必须 ≤ 本 blob 长度且贴合
   const natives = blobs.filter((b) => slice(b).subarray(0, 4).toString('latin1') === '\x7fELF')

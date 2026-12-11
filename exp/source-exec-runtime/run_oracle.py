@@ -55,12 +55,13 @@ def observe(binary: Path, root: Path) -> dict:
     env = {"HOME": str(root / "home"), "DISABLE_AUTOUPDATER": "1"}
     version = sandbox.run([str(binary), "--version"], tmproot=root, env=env, timeout=120)
     help_ = sandbox.run([str(binary), "--help"], tmproot=root, env=env, timeout=120)
-    description = next((line for line in help_.stdout.splitlines() if "interactive session" in line.lower()), "")
     return {
         "version_rc": version.returncode,
+        "entry_original_visible": "(Claude Code)" in version.stdout,
         "entry_edit_visible": "(Claude Cxde)" in version.stdout,
         "help_rc": help_.returncode,
-        "chunk_edit_visible": "STARTS AN INTERACTIVE SESSION" in description,
+        "chunk_original_visible": CHUNK_ANCHOR[0].decode("latin-1") in help_.stdout,
+        "chunk_edit_visible": CHUNK_ANCHOR[1].decode("latin-1") in help_.stdout,
         "stderr": (version.stderr + help_.stderr).strip()[:400],
     }
 
@@ -85,7 +86,12 @@ def main() -> int:
     print(json.dumps({"binary": str(source), "results": results}, indent=2))
     expected = {"edit-only": False, "edit+tags": False, "edit+apply": True}
     ok = all(
-        results[name]["entry_edit_visible"] is visible and results[name]["chunk_edit_visible"] is visible
+        results[name]["version_rc"] == 0
+        and results[name]["help_rc"] == 0
+        and results[name]["entry_edit_visible"] is visible
+        and results[name]["chunk_edit_visible"] is visible
+        and results[name]["entry_original_visible"] is (not visible)
+        and results[name]["chunk_original_visible"] is (not visible)
         for name, visible in expected.items()
     )
     return 0 if ok else 1

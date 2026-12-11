@@ -29,11 +29,12 @@ test('assets：切非入口 blob 落盘（≥2 文件、≥2 ELF、字节自证�
   const { outdir, assets } = runAssets({ bin, outdir: out })
   expect(outdir).toBe(out)
 
-  // 独立 oracle：直接解 graph，非入口 blob 集就是资产集（不依赖被测函数自证的 assets）。
+  // 独立 oracle：直接解 graph，非入口 blob 集就是资产集（AOT 二进制下排除 0 字节 JS 入口占位记录）。
   // P4 后 readBinary 是按需 pread 的 reader、不再全读；buf 用 readFileSync 自读作字节比对 oracle。
   const buf = readFileSync(bin)
-  const { blobs } = parseModuleGraph(bin)
-  const nonEntry = blobs.filter((b) => !b.isEntry)
+  const { blobs, compiledProgram } = parseModuleGraph(bin)
+  const JS_LOADERS = ['js', 'jsx', 'ts', 'tsx']
+  const nonEntry = blobs.filter((b) => !b.isEntry && !(compiledProgram && JS_LOADERS.includes(b.loader) && b.length === 0))
   expect(nonEntry.length).toBeGreaterThanOrEqual(2)
 
   // 返回的 assets 数 === 非入口 blob 数；落盘文件数 === assets 数

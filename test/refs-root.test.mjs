@@ -27,7 +27,7 @@ describe('defaultRefsRoot', () => {
   })
 
   test('rejects relative and unexpanded overrides instead of guessing', () => {
-    for (const value of ['refs', './refs', '~/.claude/refs', '$HOME/.claude/refs', '/x/${HOME}/refs']) {
+    for (const value of ['refs', './refs', '~/.claude/refs', '/tmp/~/refs', '$HOME/.claude/refs', '/x/${HOME}/refs', '/tmp/${1}/refs', '/tmp/%USERPROFILE%/refs']) {
       expect(() => defaultRefsRoot({ env: { UNBUN_REFS_ROOT: value }, repoRoot: '/repo' }), value).toThrow('UNBUN_REFS_ROOT')
     }
   })

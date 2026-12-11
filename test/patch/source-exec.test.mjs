@@ -157,4 +157,74 @@ describe('source-exec module-graph records', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  test('windowed probe keeps bytecode substates without full-file fallback when graphBase precedes the window', () => {
+    // 在记录表前插入 25KB 并同步增大 byte_count 与 modules_offset，使结构窗起点大于 0 且窗内 graphBase < 0、recordsStart >= 0（真实 Bun SEA 的常见布局）。
+    const base = graphBytes('graph-clean')
+    const trailer = base.lastIndexOf(Buffer.from('\n---- Bun! ----\n', 'latin1'))
+    const header = trailer - 32
+    const byteCount = Number(base.readBigUInt64LE(header))
+    const modulesOffset = base.readUInt32LE(header + 8)
+    const recordsOffset = header - byteCount + modulesOffset
+    const pad = Buffer.alloc(25_000)
+    const shifted = Buffer.concat([base.subarray(0, recordsOffset), pad, base.subarray(recordsOffset)])
+    const shiftedHeader = header + pad.length
+    shifted.writeBigUInt64LE(BigInt(byteCount + pad.length), shiftedHeader)
+    shifted.writeUInt32LE(modulesOffset + pad.length, shiftedHeader + 8)
+
+    const reads = []
+    const openReader = () => ({
+      size: shifted.length,
+      slice: (offset, length) => {
+        reads.push([offset, length])
+        return shifted.subarray(offset, offset + length)
+      },
+      close: () => {},
+    })
+    const probed = probeClaudeBinary('virtual', { openReader, features: [sourceExecFeature] }).features['source-exec']
+    // 只有 census 的单块（<32MB）触及整个文件；之后只读两个小窗，不再发生 getFullBytes 回退。
+    expect(reads.filter(([offset, length]) => offset === 0 && length === shifted.length)).toHaveLength(1)
+    expect(probed.state).toBe('clean')
+    expect(probed.sites).toBe(4)
+    expect(probed.substates).toEqual(sourceExecFeature.observe_substates(shifted))
+  })
+
+  test('fails closed on invalid linked payload without origins, originless bytecode record, and missing essential tags', () => {
+    const trailerMarker = Buffer.from('\n---- Bun! ----\n', 'latin1')
+    const recordsOffsetOf = (buf) => {
+      const header = buf.lastIndexOf(trailerMarker) - 32
+      return header - Number(buf.readBigUInt64LE(header)) + buf.readUInt32LE(header + 8)
+    }
+
+    const invalidPayload = Buffer.from(graphBytes('graph-payload-invalid'))
+    const invalidRecs = recordsOffsetOf(invalidPayload)
+    for (let i = 0; i < 3; i++) invalidPayload.writeUInt32LE(0, invalidRecs + i * 52 + 44)
+    expect(sourceExecFeature.detect(invalidPayload)).toEqual({ state: 'unsupported', sites: 2, code: 'source_exec_bytecode_layout_unaudited' })
+    expect(() => sourceExecFeature.apply(invalidPayload)).toThrow('substate_unreplayable')
+
+    const originless = Buffer.from(graphBytes('graph-clean'))
+    const originlessRecs = recordsOffsetOf(originless)
+    originless.writeUInt32LE(0, originlessRecs + 44)
+    expect(sourceExecFeature.detect(originless)).toEqual({ state: 'unsupported', sites: 2, code: 'source_exec_bytecode_record_unaudited' })
+
+    const tagless = Buffer.from(graphBytes('graph-clean').toString('latin1').replaceAll('@bytecode', '@unknown!'), 'latin1')
+    const before = Buffer.from(tagless)
+    expect(sourceExecFeature.detect(tagless).code).toBe('source_exec_variant_unsupported')
+    expect(() => sourceExecFeature.apply(tagless, { mutate: true })).toThrow('substate_unreplayable')
+    expect(() => sourceExecFeature.reverse(tagless, { mutate: true })).toThrow('substate_unreplayable')
+    expect(() => sourceExecFeature.replay_substates(tagless, sourceExecFeature.observe_substates(tagless), { mutate: true })).toThrow('substate_unreplayable')
+    expect(tagless).toEqual(before)
+
+    // Bun AOT（HAS_COMPILED_PROGRAM = bit 14）：即使所有记录 origin_length/bytecode_length 均为 0、仅留引擎区 tag，也必须 fail-closed 拒绝，不能误报 clean。
+    const aot = Buffer.from(graphBytes('graph-clean'))
+    const aotHeader = aot.lastIndexOf(trailerMarker) - 32
+    const aotRecs = recordsOffsetOf(aot)
+    for (let i = 0; i < 3; i++) {
+      aot.writeUInt32LE(0, aotRecs + i * 52 + 28)
+      aot.writeUInt32LE(0, aotRecs + i * 52 + 44)
+    }
+    aot.writeUInt32LE((aot.readUInt32LE(aotHeader + 28) & ~(1 << 13)) | (1 << 14), aotHeader + 28)
+    expect(sourceExecFeature.detect(aot)).toEqual({ state: 'unsupported', sites: 2, code: 'source_exec_bytecode_layout_unaudited' })
+    expect(() => sourceExecFeature.apply(aot)).toThrow('substate_unreplayable')
+  })
 })
