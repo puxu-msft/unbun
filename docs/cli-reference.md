@@ -40,14 +40,15 @@ uv run --directory python/cc-patch ccpatch <command>
 
 **`rebuild` 的适用域是「单体入口」，与容器格式正交。** 它只读 `app.js`，不消费 `js-modules/`；而下一节说的代码分割形态里 `app.js` 只是个 ESM shim，源码都在 chunk 里。所以「提取后重打包回原平台」这条链路目前只对单体形态成立，对代码分割形态会在 `bun build` 阶段以 `Could not resolve` 失败（fail-loud，不产出空壳）。稳定入口是 [`rebuild-code-split-round-trip`](roadmap.md#rebuild-code-split-round-trip)。
 
-### 两种入口形态，决定了 extract 与 split 的分工
+### 三种构建形态，决定了 extract、assets、layout 与 split 的分工
 
-Bun SFX 的入口 blob 有两种形态，`unbun` 对二者的处理方式不同：
+Bun SFX 的应用代码存在三种形态，`unbun` 对它们的处理方式不同：
 
 - **单体形态**：入口 blob 自身就是整个应用（一个 `@bun-cjs` 外层 IIFE，claude ≤2.1.217 约 18MB）。模块边界藏在 bundle 内部的 wrapper 里，靠 `split` 做 AST 切分才能取出。
 - **代码分割形态**：入口 blob 塌成一个约 19KB 的 ESM shim，只做 `import("/$bunfs/root/chunk-<hash>.js")`；应用源码摊在上千个独立 chunk blob 里（claude 2.1.247 起，2.1.251 实测 1795 个、合计 31.86MB）。模块边界就是 blob 边界，无需也无法再做 AST 切分。
+- **AOT 原生镜像形态（`BUNAOT01`）**：claude 2.1.339 起开启 `HAS_COMPILED_PROGRAM`，应用 JS 被编译进 `BUNAOT01` 原生镜像，模块表里 JS 入口记录的 `contents.length` 为 0、不再内嵌任何 JS 源码。`layout`（分账 AOT 元数据/字符串池与机器码）与 `assets`（抽取 `.zst`/`.node` 等真实资产，跳过 0 字节 AOT 入口占位）照常可用；`extract` 会显式报错说明无内嵌 JS 源码并指引改用 `layout` 或 `assets`。
 
-`extract` 覆盖**两种形态**：它取出全部 JS 源码 blob（入口加所有 chunk）写进 `<outdir>/js-modules/`，并附一份 `index.json` 记录每个模块的 `$bunfs` 名、权威 offset/length 与内容哈希。`app.js` 与 `app.pretty.js` 保留为入口视图。
+`extract` 覆盖前两种**含内嵌 JS 源码的形态**：它取出全部 JS 源码 blob（入口加所有 chunk）写进 `<outdir>/js-modules/`，并附一份 `index.json` 记录每个模块的 `$bunfs` 名、权威 offset/length 与内容哈希。`app.js` 与 `app.pretty.js` 保留为入口视图。
 
 `split` 只对**单体形态**有意义。对代码分割形态的入口，它会明确拒绝并把你指向 `extract`，而不是产出一份空结果。
 
@@ -88,8 +89,11 @@ Bun SFX 的入口 blob 有两种形态，`unbun` 对二者的处理方式不同�
 | 保存／列出／删除 snapshot | `unbun cc snapshot ...` | `ccpatch snapshot ...` |
 | 查看 store root | `unbun cc store root` | `ccpatch store root` |
 | 检查／清理 lock | `unbun cc lock ...` | `ccpatch lock ...` |
+| Bun AOT (`BUNAOT01`) 状态 | `unbun cc aot status` | `ccpatch aot status` |
+| Bun AOT 模式 1 等长解锁／还原 | `unbun cc aot unlock\|lock` | `ccpatch aot unlock\|lock` |
+| Bun AOT 模式 2 ELF 自包含嵌入／还原 | `unbun cc aot embed\|restore` | `ccpatch aot embed\|restore` |
 
-两边允许保留各自命令风格，但映射后的行为、JSON schema、稳定错误 code 和退出严重度必须一致。
+两边允许保留各自命令风格，但映射后的行为、JSON schema、稳定错误 code 和退出严重度必须一致。针对 Claude `2.1.339+`（`BUNAOT01`）的 `aot` 命令按需提供两种模式：模式 1 只改 18 字节且逐字节可逆，运行时用 `BUN_OPTIONS="--preload=..."` 挂载脚本；模式 2 将脚本（支持内置预设 `--preload agent-model` 或自定义路径）直接嵌入 ELF `.bun` 段，运行时无需环境变量。所有写操作均要求显式传入 `--out <path>` 或 `--in-place`（`--in-place` 先在共享 store 的 `aot-backups/` 落盘并校验原件备份）。
 
 ## TTY 规则
 

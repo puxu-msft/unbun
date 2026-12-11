@@ -15948,6 +15948,186 @@
       "occurrence": 0,
       "category": "intentional-boundary",
       "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "Dual-mode Bun AOT (BUNAOT01, Claude 2.1.339+) runtime oracle inside the bubblewrap barrier.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank-line paragraph boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Builds two temporary copies using the repository's own production CLI (`unbun cc aot unlock` and `unbun cc aot embed --preload agent-model`) alongside the untouched clean copy, then runs all three against the isolated mock Messages API from `exp/agent-model-runtime/runtime_probe.py`:",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank-line paragraph boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "Builds two temporary copies using the repository's own production CLI (`unbun cc aot unlock` and `unbun cc aot embed --preload agent-model`) alongside the untouched clean copy, then runs all three against the isolated mock Messages API from `exp/agent-model-runtime/runtime_probe.py`:",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank-line paragraph boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "- `clean`: untouched binary (with `BUN_OPTIONS` set to prove `--no-env-options` blocks preload, enum stays restricted, and no `gpt-5.5` subagent request is sent).",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "list item boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "- `clean`: untouched binary (with `BUN_OPTIONS` set to prove `--no-env-options` blocks preload, enum stays restricted, and no `gpt-5.5` subagent request is sent).",
+      "next": "- `mode1-unlock`: 18-byte equal-length unlock + `BUN_OPTIONS=\"--preload=lib/patch/preloads/agent-model.js\"`.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "list item boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "- `mode1-unlock`: 18-byte equal-length unlock + `BUN_OPTIONS=\"--preload=lib/patch/preloads/agent-model.js\"`.",
+      "next": "- `mode2-embed`: self-contained ELF `.bun` embedded preload, run with NO `BUN_OPTIONS` at all.",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "list item boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "- `mode2-embed`: self-contained ELF `.bun` embedded preload, run with NO `BUN_OPTIONS` at all.",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank-line paragraph boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "",
+      "next": "Usage: UNBUN_CC_ALLOW_BINARY_EXECUTION=1 python3 -I exp/aot-preload-runtime/run_oracle.py <clean-aot-claude-binary>",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "usage line boundary in docstring"
+    },
+    {
+      "file": "exp/aot-preload-runtime/run_oracle.py",
+      "kind": "python-docstring-break",
+      "previous": "Usage: UNBUN_CC_ALLOW_BINARY_EXECUTION=1 python3 -I exp/aot-preload-runtime/run_oracle.py <clean-aot-claude-binary>",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "closing delimiter of docstring"
+    },
+    {
+      "file": "lib/patch/aot/embed-elf.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "模式 2：容器级 ELF64 `.bun` 自包含 preload 追加器（无需 BUN_OPTIONS 环境变量）。",
+      "next": "核心不变量：绝不移动 AOT 原始载荷的任何字节——只原地翻转 BUNAOT01 头里 +0x59=0、+0x5C=1 两字节，在模块表前追加 `/$bunfs/root/__unbun_preload.js` 源码，在模块表末尾追加一条 52 字节 JS 模块记录，若设置了 HAS_SOURCE_HASHES 则在 hash 表尾追加一个 0u32，向 compile_exec_argv 追加 `--preload=...`，清除 FLAG_SOURCE_TEXT_CONTIGUOUS，并只延伸尾部 PT_LOAD 与 PT_BUN_AOT（保持 rodata 与 RX AOT 段地址不变）。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/aot/preload.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "模式 1：Bun AOT（BUNAOT01 v5，Claude 2.1.339+）等长可逆 preload 解锁。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/aot/preload.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "仅改 3 处共 18 字节，不改变二进制体积、不重写容器段、100% 逐字节可逆：",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/aot/preload.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "仅改 3 处共 18 字节，不改变二进制体积、不重写容器段、100% 逐字节可逆：",
+      "next": "1. BUNAOT01 ImageHeader +0x59：0x01 → 0x00（解除 --no-compile-function-source）",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "numbered list item in comment"
+    },
+    {
+      "file": "lib/patch/aot/preload.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "1. BUNAOT01 ImageHeader +0x59：0x01 → 0x00（解除 --no-compile-function-source）",
+      "next": "2. BUNAOT01 ImageHeader +0x5C：0x00 → 0x01（允许加载外部 preload 代码）",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "numbered list item in comment"
+    },
+    {
+      "file": "lib/patch/aot/preload.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "2. BUNAOT01 ImageHeader +0x5C：0x00 → 0x01（允许加载外部 preload 代码）",
+      "next": "3. Offsets.compile_exec_argv：`--no-env-options`（16B）→ 16 个 ASCII 空格（放行 BUN_OPTIONS=\"--preload=...\"）",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "numbered list item in comment"
+    },
+    {
+      "file": "lib/patch/cli/aot.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "`unbun cc aot <status|unlock|lock|embed|restore>` — Bun AOT（BUNAOT01 v5，Claude 2.1.339+）双模式补丁命令。",
+      "next": "模式 1（unlock / lock）：18 字节等长可逆解锁，零体积增长，运行时配合 BUN_OPTIONS=\"--preload=...\"。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/cli/aot.mjs",
+      "kind": "js-line-comment-break",
+      "previous": "模式 1（unlock / lock）：18 字节等长可逆解锁，零体积增长，运行时配合 BUN_OPTIONS=\"--preload=...\"。",
+      "next": "模式 2（embed / restore）：ELF64 `.bun` 自包含 preload 追加，运行时无需任何环境变量。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
+    },
+    {
+      "file": "lib/patch/preloads/agent-model.js",
+      "kind": "js-line-comment-break",
+      "previous": "Bun AOT（Claude 2.1.339+）preload 扩展：放开 Agent 工具的 model 参数枚举白名单，并把非白名单模型名透明透传到出站子 agent Messages API 请求。",
+      "next": "",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/preloads/agent-model.js",
+      "kind": "js-line-comment-break",
+      "previous": "",
+      "next": "兼容模式 1（unbun cc aot unlock + BUN_OPTIONS=\"--preload=...\"）与模式 2（unbun cc aot embed --preload agent-model）。",
+      "occurrence": 0,
+      "category": "structural",
+      "reason": "blank comment line or block boundary"
+    },
+    {
+      "file": "lib/patch/preloads/agent-model.js",
+      "kind": "js-line-comment-break",
+      "previous": "兼容模式 1（unbun cc aot unlock + BUN_OPTIONS=\"--preload=...\"）与模式 2（unbun cc aot embed --preload agent-model）。",
+      "next": "设置 UNBUN_PRELOAD_SENTINEL=1 时向 stderr 输出探针标记供启动验收使用；默认静默。",
+      "occurrence": 0,
+      "category": "intentional-boundary",
+      "reason": "previous physical line ends a complete sentence"
     }
   ]
 }

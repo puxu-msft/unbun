@@ -6,7 +6,7 @@ import mmap
 import sys
 from pathlib import Path
 
-from cc_patch import atomicio, orchestrate, snapshots
+from cc_patch import aot_cli, atomicio, orchestrate, snapshots
 from cc_patch.binaries import detect_binaries
 from cc_patch.features import REGISTRY, resolve_closure
 from cc_patch.interactive import select_binaries
@@ -80,6 +80,25 @@ def build_parser() -> argparse.ArgumentParser:
     lock_cleanup.add_argument("--binary", required=True)
     lock_cleanup.add_argument("--force", action="store_true")
     lock_cleanup.add_argument("--json", action="store_true")
+
+    aot = subparsers.add_parser("aot", help="Manage Bun AOT (BUNAOT01) preload patching (Mode 1 unlock / Mode 2 embed)")
+    aot_subparsers = aot.add_subparsers(dest="aot_command", required=True)
+    for aot_name in ("status", "restore"):
+        sub = aot_subparsers.add_parser(aot_name)
+        sub.add_argument("--binary")
+        sub.add_argument("--json", action="store_true")
+    for aot_name in ("unlock", "lock"):
+        sub = aot_subparsers.add_parser(aot_name)
+        sub.add_argument("--binary")
+        sub.add_argument("--out")
+        sub.add_argument("--in-place", action="store_true")
+        sub.add_argument("--json", action="store_true")
+    aot_embed = aot_subparsers.add_parser("embed")
+    aot_embed.add_argument("--binary")
+    aot_embed.add_argument("--preload", required=True)
+    aot_embed.add_argument("--out")
+    aot_embed.add_argument("--in-place", action="store_true")
+    aot_embed.add_argument("--json", action="store_true")
     return parser
 
 
@@ -486,6 +505,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     command = args.command or "patch"
+    if command == "aot":
+        return aot_cli.run_aot_command(args)
+
     if command == "store":
         try:
             print(resolve_store_root())
